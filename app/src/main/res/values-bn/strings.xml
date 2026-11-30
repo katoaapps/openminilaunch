@@ -593,6 +593,8 @@
     <string name="messaging_conditional_support_description">যোগাযোগ এবং বার্তা সমর্থন ইনস্টল করা সংস্করণের উপর নির্ভর করে</string>
     <string name="see_more_messaging_options">আরও বিকল্প দেখুন...</string>
     <string name="send_with">সাথে পাঠান</string>
+    <string name="start_message">বার্তা শুরু করুন</string>
+    <string name="open_message_draft">বার্তার খসড়া খুলুন</string>
     <string name="selected_label">নির্বাচিত</string>
     <string name="choose_recipient_in_preferred_app">মেসেজিং অ্যাপে %1$s বেছে নিন।</string>
     <string name="preferred_messaging_fallback">ইন্টিগ্রেটেড অ্যাপ্লিকেশন অনুপলব্ধ. পরিবর্তে সিস্টেম বার্তা খুলুন.</string>

@@ -2,16 +2,15 @@ package com.katoaapps.openminilaunch.ui.settings
 
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
-import com.katoaapps.openminilaunch.features.messaging.MessagingSupportTier
 import com.katoaapps.openminilaunch.features.messaging.canOpenInstallPage
 import com.katoaapps.openminilaunch.features.messaging.isDraftReady
-import com.katoaapps.openminilaunch.ui.components.AppIcon
 import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
+import com.katoaapps.openminilaunch.ui.components.MessagingProviderIcon
+import com.katoaapps.openminilaunch.ui.components.messagingProviderSubtitle
 import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.Muted
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,11 +25,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -48,7 +45,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -212,7 +208,7 @@ private fun MessagingProviderRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    providerSubtitle(option),
+                    messagingProviderSubtitle(option),
                     color = Muted,
                     fontSize = Dimens.sp11,
                     maxLines = 2,
@@ -237,48 +233,4 @@ private fun MessagingProviderRow(
             }
         }
     }
-}
-
-@Composable
-private fun MessagingProviderIcon(option: MessagingProviderOption) {
-    when {
-        option.installedPackageName != null -> AppIcon(
-            packageName = option.installedPackageName,
-            actions = null,
-            size = Dimens.dp46,
-            contentDescription = option.label,
-        )
-        option.bundledIconRes != null -> Image(
-            painter = painterResource(option.bundledIconRes),
-            contentDescription = option.label,
-            modifier = Modifier.size(Dimens.dp46),
-        )
-        option.systemDefault -> Icon(
-            Icons.Default.Sms,
-            contentDescription = option.label,
-            modifier = Modifier.size(Dimens.dp40),
-        )
-        else -> Icon(
-            Icons.AutoMirrored.Filled.Send,
-            contentDescription = option.label,
-            modifier = Modifier.size(Dimens.dp40),
-        )
-    }
-}
-
-@Composable
-private fun providerSubtitle(option: MessagingProviderOption): String = when {
-    option.systemDefault -> stringResource(R.string.messaging_system_default_description)
-    !option.installed -> stringResource(R.string.messaging_not_installed)
-    option.betaCompatibility -> stringResource(R.string.messaging_beta_compatibility)
-    option.supportTier == MessagingSupportTier.CONTACT_AND_DRAFT &&
-        option.supportsRecentChatDrafts ->
-        stringResource(R.string.messaging_contact_and_recent_draft_support)
-    option.supportsRecentChatDrafts ->
-        stringResource(R.string.messaging_recent_draft_support)
-    option.supportTier == MessagingSupportTier.RECIPIENT_IN_APP ->
-        stringResource(R.string.messaging_body_only_support)
-    option.supportTier == MessagingSupportTier.CONDITIONAL ->
-        stringResource(R.string.messaging_conditional_support_description)
-    else -> stringResource(R.string.messaging_contact_and_body_support)
 }
