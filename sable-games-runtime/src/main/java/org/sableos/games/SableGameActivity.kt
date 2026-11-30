@@ -22,10 +22,12 @@ open class SableGameActivity : ComponentActivity() {
 
     private val keyHost = GameKeyHost()
     private val consumedKeyCodes = mutableSetOf<Int>()
+    private val trackpadPacer = TrackpadPacer()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         SableGames.initialize(applicationContext)
+        InputFeel.load(this)
         val route = gameRoute
         SableGames.entry(route)?.let { entry ->
             @Suppress("DEPRECATION")
@@ -50,9 +52,20 @@ open class SableGameActivity : ComponentActivity() {
             when (event.action) {
                 KeyEvent.ACTION_DOWN -> {
                     val press = event.toGameKeyPress()
-                    (keyHost.gate?.invoke(press) ?: (keyHost.handler?.invoke(press) == true)).also { consumed ->
-                        if (consumed) consumedKeyCodes += event.keyCode
+                    val inputProfile = DeviceProfile.current(resources.configuration)
+                    val steps =
+                        if (InputFeel.fromTrackpad(event.keyCode, event.source, inputProfile)) {
+                            trackpadPacer.steps(event.keyCode, event.eventTime, InputFeel.ticksPerStep())
+                        } else {
+                            1
+                        }
+                    var consumed = steps == 0
+                    repeat(steps) {
+                        consumed =
+                            (keyHost.gate?.invoke(press) ?: (keyHost.handler?.invoke(press) == true)) ||
+                                consumed
                     }
+                    consumed.also { if (it) consumedKeyCodes += event.keyCode }
                 }
                 KeyEvent.ACTION_UP -> {
                     keyHost.upHandler?.invoke(event.toGameKeyPress())
@@ -80,6 +93,8 @@ private fun SableGameContent(route: String) {
         "cards" -> GameShell(GameCatalog.cards) { IndianGamesApp("Sable Card Games", CARD_GAMES, emptyList()) }
         "snakesladders" -> GameShell(GameCatalog.snakesLadders) { BoardGameApp("snakes") }
         "ludo" -> GameShell(GameCatalog.ludo) { BoardGameApp("ludo") }
+        "melons" -> GameShell(GameCatalog.melons) { MelonsScreen() }
+        "gravelgears" -> GameShell(GameCatalog.gravelGears) { GravelGearsScreen() }
         "scaffold" -> ScaffoldApp()
         else -> error("Unsupported Sable game route: $route")
     }

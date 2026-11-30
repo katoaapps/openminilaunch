@@ -58,6 +58,14 @@ class LudoActivity : SableGameActivity() {
     override val gameRoute = "ludo"
 }
 
+class MelonsActivity : SableGameActivity() {
+    override val gameRoute = "melons"
+}
+
+class GravelGearsActivity : SableGameActivity() {
+    override val gameRoute = "gravelgears"
+}
+
 class ScaffoldActivity : SableGameActivity() {
     override val gameRoute = "scaffold"
 }

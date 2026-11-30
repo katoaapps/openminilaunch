@@ -1,7 +1,5 @@
 package org.sableos.games
 
-import android.content.Context
-import android.content.ContextWrapper
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -677,7 +675,7 @@ private fun PlayScreen(
     }
 
     // The activity's own pause (a call, the app switcher) pauses the game and lets go of every key.
-    val activity = LocalContext.current.findComponentActivity()
+    val activity = LocalContext.current as? ComponentActivity
     DisposableEffect(activity) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) pause(true) }
         activity?.lifecycle?.addObserver(observer)
@@ -829,13 +827,6 @@ private fun PlayScreen(
         }
     }
 }
-
-private tailrec fun Context.findComponentActivity(): ComponentActivity? =
-    when (this) {
-        is ComponentActivity -> this
-        is ContextWrapper -> baseContext.findComponentActivity()
-        else -> null
-    }
 
 @Composable
 private fun ScaffoldBoard(

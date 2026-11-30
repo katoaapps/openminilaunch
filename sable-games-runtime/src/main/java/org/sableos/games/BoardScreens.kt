@@ -11,15 +11,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -33,14 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,7 +61,7 @@ private val TileShadow = Color(0xFFB89A70)
 private val WordsField = Color(0xFF141428)
 private val WordsTile = Color(0xFF262B4A)
 private val WordsEdge = Color(0xFF33407A)
-private val MarkAbsent = Color(0xFF3A4560)
+private val MarkAbsent = Color(0xFF5A5F70)
 private val SuitMarks = listOf("●", "▮", "✦")
 private val MarkRight = Color(0xFF2FD0B5)
 private val MarkElsewhere = Color(0xFFFF8A3D)
@@ -81,11 +73,10 @@ private const val BLOCKED_ALPHA = 0.55f
 private fun BoardSurface(
     side: Dp,
     color: Color,
-    modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Surface(
-        modifier = modifier.size(side),
+        modifier = Modifier.size(side),
         shape = MaterialTheme.shapes.large,
         color = color,
         border = BorderStroke(1.dp, color.copy(alpha = 0.6f)),
@@ -653,16 +644,9 @@ private fun MahjongTile(
 internal fun WordsScreen() {
     val random = remember { Random(System.nanoTime()) }
     var game by remember { mutableStateOf(WordsGame.start(random)) }
-    val inputFocus = remember { FocusRequester() }
-    val keyboard = LocalSoftwareKeyboardController.current
 
     fun reset() {
         game = WordsGame.start(random)
-    }
-
-    fun openTouchKeyboard() {
-        inputFocus.requestFocus()
-        keyboard?.show()
     }
 
     GameKeyHandler(GameKind.Words) { command ->
@@ -695,40 +679,20 @@ internal fun WordsScreen() {
             },
         hint = t("green_right_place_amber_in"),
         actions = listOf(GameAction(tab = true, label = t("new_label"), key = "Enter", onClick = ::reset)),
+        // Phones without a keyboard (the tall layout) type on these keys, coloured by what each letter scored.
+        tallExtras = {
+            WordsKeys(marks) { key ->
+                game =
+                    when (key) {
+                        '⌫' -> game.erase()
+                        '⏎' -> if (game.over) WordsGame.start(random) else game.submit()
+                        else -> game.type(key)
+                    }
+            }
+        },
     ) { side ->
         val colors = MaterialTheme.colorScheme
-        BoardSurface(
-            side = side,
-            color = WordsField,
-            modifier = Modifier.clickable(onClick = ::openTouchKeyboard),
-        ) {
-            // The board remains the only visible source of truth. This tiny editor exists solely to
-            // bridge slab and foldable software keyboards into the same WordsGame state used by
-            // physical-key events.
-            BasicTextField(
-                value = game.typing,
-                onValueChange = { entered -> game = game.replaceTyping(entered) },
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(1.dp)
-                        .alpha(0f)
-                        .focusRequester(inputFocus),
-                keyboardOptions =
-                    KeyboardOptions(
-                        capitalization = KeyboardCapitalization.Characters,
-                        autoCorrectEnabled = false,
-                        keyboardType = KeyboardType.Text,
-                        imeAction = ImeAction.Done,
-                    ),
-                keyboardActions =
-                    KeyboardActions(
-                        onDone = {
-                            game = if (game.over) WordsGame.start(random) else game.submit()
-                        },
-                    ),
-                singleLine = true,
-            )
+        BoardSurface(side, WordsField) {
             Column(
                 Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
@@ -787,22 +751,48 @@ internal fun WordsScreen() {
                 }
                 Spacer(Modifier.height(2.dp))
             }
-            Surface(
-                onClick = ::openTouchKeyboard,
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(4.dp),
-                shape = RoundedCornerShape(5.dp),
-                color = Gold,
-                contentColor = WordsField,
-            ) {
-                Text(
-                    text = "Aa",
-                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                )
+        }
+    }
+}
+
+private val WordsRows = listOf("QWERTYUIOP", "ASDFGHJKL", "⏎ZXCVBNM⌫")
+
+/** An on-screen keyboard for Words: each key shows its letter's mark from the guesses so far. */
+@Composable
+private fun WordsKeys(
+    marks: Map<Char, LetterMark>,
+    onKey: (Char) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        WordsRows.forEach { keys ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
+                keys.forEach { key ->
+                    val mark = marks[key]
+                    val fill =
+                        when (mark) {
+                            LetterMark.Right -> MarkRight
+                            LetterMark.Elsewhere -> MarkElsewhere
+                            LetterMark.Absent -> MarkAbsent
+                            null -> WordsTile
+                        }
+                    val wide = key == '⏎' || key == '⌫'
+                    Box(
+                        Modifier
+                            .weight(if (wide) 1.5f else 1f)
+                            .height(40.dp)
+                            .background(fill, RoundedCornerShape(4.dp))
+                            .border(1.dp, if (mark == null) WordsEdge else fill, RoundedCornerShape(4.dp))
+                            .clickable { onKey(key) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            key.toString(),
+                            color = if (mark == LetterMark.Right || mark == LetterMark.Elsewhere) WordsField else Color.White,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                        )
+                    }
+                }
             }
         }
     }

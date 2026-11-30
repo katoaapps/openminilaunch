@@ -64,7 +64,7 @@ internal data class GameKeyPress(
     val repeatCount: Int = 0,
 )
 
-internal enum class GameKind { Sudoku, Minesweeper, Game2048, Bricks, Snake, Blocks, Reversi, Solitaire, Mahjong, Words, Indian }
+internal enum class GameKind { Sudoku, Minesweeper, Game2048, Bricks, Snake, Blocks, Reversi, Solitaire, Mahjong, Words, Melons, GravelGears, Indian }
 
 internal object GameKeymap {
     fun command(
@@ -82,7 +82,8 @@ internal object GameKeymap {
             }
             if (press.keyCode in bound.controls.defaultKeys(profile)) return null
         }
-        if (profile.letterMoves && game != GameKind.Words && !press.alt) {
+        if ((profile.letterMoves && game != GameKind.Words || game == GameKind.GravelGears) && !press.alt) {
+            // Gravel & Gears steers with I J K L on every phone, and a held key keeps steering.
             DeviceProfile.LETTER_MOVES[press.keyCode]?.let { return it }
         }
         // A held key repeats only cursor moves.
@@ -96,6 +97,8 @@ internal object GameKeymap {
             GameKind.Solitaire -> solitaire(press)
             GameKind.Mahjong -> mahjong(press)
             GameKind.Words -> words(press)
+            GameKind.Melons -> melons(press)
+            GameKind.GravelGears -> gravelGears(press)
             GameKind.Indian -> indian(press)
         }
     }
@@ -210,6 +213,35 @@ internal object GameKeymap {
             press.keyCode == KeyEvent.KEYCODE_SPACE -> GameCommand.Draw
             press.keyCode == KeyEvent.KEYCODE_ENTER || press.keyCode == KeyEvent.KEYCODE_DPAD_CENTER -> GameCommand.Primary
             press.keyCode == KeyEvent.KEYCODE_A -> GameCommand.Auto
+            press.keyCode == KeyEvent.KEYCODE_DEL || press.keyCode == KeyEvent.KEYCODE_ESCAPE -> GameCommand.Erase
+            else -> common(press)
+        }
+
+    /** Bitter Melons: Space or Enter fires (and bursts in the air), V or Tab looks ahead, R restarts, P pauses. */
+    private fun melons(press: GameKeyPress): GameCommand? =
+        when {
+            press.alt -> null
+            isPrimary(press.keyCode) -> GameCommand.Primary
+            press.keyCode == KeyEvent.KEYCODE_V || press.keyCode == KeyEvent.KEYCODE_TAB -> GameCommand.Hint
+            press.keyCode == KeyEvent.KEYCODE_R -> GameCommand.Undo
+            press.keyCode == KeyEvent.KEYCODE_P -> GameCommand.Pause
+            else -> common(press)
+        }
+
+    /**
+     * Gravel & Gears, a nonstop ride: A S D F (or 1 to 4) fire a card at once, Space hops with the first air card,
+     * Enter continues or retries, R redraws, T turns tilt steering on and off, Del or Esc skips a draft. The trackpad,
+     * the arrows or I J K L steer (above). The card keys can be rebound in Controls.
+     */
+    private fun gravelGears(press: GameKeyPress): GameCommand? =
+        when {
+            press.alt -> null
+            press.char in '1'..'4' -> GameCommand.Digit(press.char!! - '0')
+            press.keyCode == KeyEvent.KEYCODE_SPACE -> GameCommand.Select
+            isPrimary(press.keyCode) -> GameCommand.Primary
+            press.keyCode == KeyEvent.KEYCODE_R -> GameCommand.Draw
+            press.keyCode == KeyEvent.KEYCODE_T -> GameCommand.Hint
+            press.keyCode == KeyEvent.KEYCODE_P -> GameCommand.Pause
             press.keyCode == KeyEvent.KEYCODE_DEL || press.keyCode == KeyEvent.KEYCODE_ESCAPE -> GameCommand.Erase
             else -> common(press)
         }

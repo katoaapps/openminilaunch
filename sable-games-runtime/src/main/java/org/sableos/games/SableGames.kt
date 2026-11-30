@@ -60,6 +60,20 @@ object SableGames {
                 R.drawable.ic_game_snakes_ladders,
             ),
             game("ludo", "Ludo", "Bring every piece home.", 0xFF5B8DEF, R.drawable.ic_game_ludo),
+            game(
+                "melons",
+                "Bitter Melons",
+                "Fling angry melons and topple the AI Slop.",
+                0xFF4CC936,
+                R.drawable.ic_game_melons,
+            ),
+            game(
+                "gravelgears",
+                "Gravel & Gears",
+                "Play your cards and race the trail.",
+                0xFFFFB347,
+                R.drawable.ic_game_gravel_gears,
+            ),
             game("scaffold", "Scaffold", "Climb, explore and keep moving.", 0xFFFF9F43, R.drawable.ic_game_scaffold),
             game(
                 "console",
@@ -116,6 +130,8 @@ object SableGames {
             "cards" -> CardGamesActivity::class.java
             "snakesladders" -> SnakesAndLaddersActivity::class.java
             "ludo" -> LudoActivity::class.java
+            "melons" -> MelonsActivity::class.java
+            "gravelgears" -> GravelGearsActivity::class.java
             "scaffold" -> ScaffoldActivity::class.java
             else -> error("Unsupported Sable game task route: $gameId")
         }
