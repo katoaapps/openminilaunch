@@ -43,6 +43,22 @@ internal fun settingsRoutesTo(destination: SettingsDestination): List<SettingsRo
     return settingsPathTo(destination).map { SettingsRoute(section, it) }
 }
 
+/**
+ * Builds the initial stack for Settings.
+ *
+ * Most Settings launches preserve the normal breadcrumb path back to the section overview. A
+ * feature-owned launch can instead make its destination the entry root so Back returns directly
+ * to that feature rather than detouring through Settings Home.
+ */
+internal fun settingsEntryRoutes(
+    destination: SettingsDestination,
+    destinationIsRoot: Boolean,
+): List<SettingsRoute> = if (destinationIsRoot) {
+    listOf(SettingsRoute(settingsSectionFor(destination), destination))
+} else {
+    settingsRoutesTo(destination)
+}
+
 internal fun pushSettingsRoute(
     stack: List<SettingsRoute>,
     route: SettingsRoute,

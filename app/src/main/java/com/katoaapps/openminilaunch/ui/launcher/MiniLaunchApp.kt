@@ -77,6 +77,11 @@ private const val HOME_FEATURE_TOUR_ID = "home_spotlight_tour_v2"
 private const val GOOGLE_PLAY_BETA_NOTICE_ID = "google_play_beta_v1"
 private const val PACKAGE_REMOVAL_CONFIRMATION_MS = 750L
 
+private enum class SettingsReturnTarget {
+    CLOSE_WORKSPACE,
+    TODOS,
+}
+
 @Composable
 internal fun MiniLaunchApp(
     store: LauncherStore,
@@ -98,6 +103,9 @@ internal fun MiniLaunchApp(
         mutableStateOf(
             workspaceRequest?.settingsDestination ?: SettingsDestination.OVERVIEW,
         )
+    }
+    var settingsReturnTarget by rememberSaveable {
+        mutableStateOf(SettingsReturnTarget.CLOSE_WORKSPACE)
     }
     var showTutorial by rememberSaveable {
         mutableStateOf(!isWorkspaceHost && !store.onboardingComplete)
@@ -145,6 +153,7 @@ internal fun MiniLaunchApp(
         workspaceRequest?.let { request ->
             screen = request.screen
             settingsDestination = request.settingsDestination
+            settingsReturnTarget = SettingsReturnTarget.CLOSE_WORKSPACE
         }
     }
     LaunchedEffect(homeRequest?.token) {
@@ -403,6 +412,8 @@ internal fun MiniLaunchApp(
                                 )
                             },
                             initialDestination = settingsDestination,
+                            initialDestinationIsRoot =
+                                settingsReturnTarget == SettingsReturnTarget.TODOS,
                             onIconStyleApplied = {
                                 settingsDestination = SettingsDestination.OVERVIEW
                                 animateHomeEntrance = true
@@ -445,8 +456,16 @@ internal fun MiniLaunchApp(
                             },
                             goBack = {
                                 settingsDestination = SettingsDestination.OVERVIEW
-                                if (isWorkspaceHost) closeWorkspace()
-                                else screen = Screen.HOME
+                                when (settingsReturnTarget) {
+                                    SettingsReturnTarget.TODOS -> {
+                                        settingsReturnTarget = SettingsReturnTarget.CLOSE_WORKSPACE
+                                        screen = Screen.TODOS
+                                    }
+                                    SettingsReturnTarget.CLOSE_WORKSPACE -> {
+                                        if (isWorkspaceHost) closeWorkspace()
+                                        else screen = Screen.HOME
+                                    }
+                                }
                             },
                         )
                     }
@@ -455,6 +474,7 @@ internal fun MiniLaunchApp(
                         modifier = Modifier.fillMaxSize(),
                         onOpenSettings = {
                             settingsDestination = SettingsDestination.TODOS_HOME
+                            settingsReturnTarget = SettingsReturnTarget.TODOS
                             screen = Screen.SETTINGS
                         },
                     )
