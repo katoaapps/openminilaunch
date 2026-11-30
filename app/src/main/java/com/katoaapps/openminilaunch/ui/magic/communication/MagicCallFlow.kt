@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.communication
 
 import android.Manifest
 import android.content.pm.PackageManager

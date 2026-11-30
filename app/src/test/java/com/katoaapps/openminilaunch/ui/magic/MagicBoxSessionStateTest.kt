@@ -2,6 +2,7 @@ package com.katoaapps.openminilaunch.ui.magic
 
 import com.katoaapps.openminilaunch.features.magic.MagicBoxRoute
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

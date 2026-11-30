@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.results
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +45,8 @@ import com.katoaapps.openminilaunch.model.LauncherAppTarget
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.LauncherTargetIcon
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicResultSectionTitle
+import com.katoaapps.openminilaunch.ui.magic.communication.RecentConversationResults
 import com.katoaapps.openminilaunch.ui.magic.tutorial.MagicBoxTourTarget
 import com.katoaapps.openminilaunch.ui.magic.tutorial.MagicBoxTourTargetRegistry
 import com.katoaapps.openminilaunch.ui.magic.tutorial.magicBoxTourTarget

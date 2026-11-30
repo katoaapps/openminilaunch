@@ -61,6 +61,9 @@ import com.katoaapps.openminilaunch.ui.onboarding.homeTourTarget
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.magic.MagicBoxRoute
 import com.katoaapps.openminilaunch.features.magic.printableHardwareText
+import com.katoaapps.openminilaunch.ui.magic.input.MagicActionVisuals
+import com.katoaapps.openminilaunch.ui.magic.input.MagicInputField
+import com.katoaapps.openminilaunch.ui.magic.results.CommandChip
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.DestructiveColor
 import com.katoaapps.openminilaunch.ui.theme.Muted

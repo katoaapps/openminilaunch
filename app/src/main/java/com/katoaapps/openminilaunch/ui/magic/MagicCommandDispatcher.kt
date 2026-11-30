@@ -7,6 +7,7 @@ import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraft
 import com.katoaapps.openminilaunch.features.messaging.MessagingSendRoute
 import com.katoaapps.openminilaunch.features.messaging.messagingSendRoute
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 
 /** Executes a parsed Magic Box command while the composable owns UI handoff state. */
 internal fun dispatchMagicCommand(

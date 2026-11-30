@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.calendar
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.clickable

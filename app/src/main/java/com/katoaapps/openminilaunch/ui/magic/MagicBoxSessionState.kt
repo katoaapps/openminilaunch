@@ -11,6 +11,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.katoaapps.openminilaunch.features.magic.MagicBoxRoute
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
+import com.katoaapps.openminilaunch.ui.magic.communication.recipientFromSnapshot
+import com.katoaapps.openminilaunch.ui.magic.communication.snapshot
 
 /**
  * The editable part of a Magic Box session.
