@@ -10,9 +10,11 @@ import java.io.File
 class SableGamesTest {
     @Test
     fun `top level catalog exposes all stable routes once`() {
-        assertEquals(15, SableGames.catalog.size)
+        assertEquals(17, SableGames.catalog.size)
         assertEquals(SableGames.catalog.size, SableGames.catalog.map { it.id }.toSet().size)
-        listOf("sudoku", "cards", "console").forEach { assertNotNull(SableGames.entry(it)) }
+        listOf("sudoku", "cards", "melons", "gravelgears", "console").forEach {
+            assertNotNull(SableGames.entry(it))
+        }
         assertEquals("Tilt Games", SableGames.entry("console")?.title)
         assertEquals(SableGames.catalog.size, SableGames.catalog.map { it.iconRes }.toSet().size)
     }
