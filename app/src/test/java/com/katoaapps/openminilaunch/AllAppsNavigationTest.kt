@@ -2,6 +2,8 @@ package com.katoaapps.openminilaunch
 
 import com.katoaapps.openminilaunch.features.apps.*
 import com.katoaapps.openminilaunch.model.*
+import com.katoaapps.openminilaunch.ui.apps.ALL_APPS_MAX_FLING_PAGES
+import com.katoaapps.openminilaunch.ui.apps.allAppsFlingPageLimit
 import com.katoaapps.openminilaunch.ui.apps.allAppsDpadLetterStep
 import com.katoaapps.openminilaunch.ui.apps.isAllAppsDpadSelectKey
 
@@ -18,6 +20,16 @@ class AllAppsNavigationTest {
         LaunchableApp("Maps Beta", "maps.two"),
         LaunchableApp("Notes", "notes"),
     )
+
+    @Test
+    fun carouselFlingDistanceIsBoundedByTheAvailableApps() {
+        assertEquals(0, allAppsFlingPageLimit(0))
+        assertEquals(0, allAppsFlingPageLimit(1))
+        assertEquals(1, allAppsFlingPageLimit(2))
+        assertEquals(4, allAppsFlingPageLimit(5))
+        assertEquals(19, allAppsFlingPageLimit(20))
+        assertEquals(ALL_APPS_MAX_FLING_PAGES, allAppsFlingPageLimit(300))
+    }
 
     @Test
     fun letterJumpUsesFirstMatchingApp() {

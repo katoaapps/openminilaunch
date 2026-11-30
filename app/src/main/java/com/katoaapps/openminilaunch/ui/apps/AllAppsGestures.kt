@@ -18,6 +18,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 
+internal const val ALL_APPS_MAX_FLING_PAGES = 20
+
+/** Allows short app lists to settle naturally without making long lists fly across the alphabet. */
+internal fun allAppsFlingPageLimit(appCount: Int): Int =
+    (appCount - 1).coerceIn(0, ALL_APPS_MAX_FLING_PAGES)
+
 /** Keeps the app carousel's close gesture separate from its visual layout. */
 @Composable
 internal fun Modifier.dismissAllAppsOnSwipeDown(onDismiss: () -> Unit): Modifier {

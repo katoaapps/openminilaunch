@@ -300,6 +300,7 @@ internal class WidgetWallScrollRail(
     private var downY = 0f
     private var lastX = 0f
     private var totalX = 0f
+    private var thumbGrabOffsetY: Float? = null
     private var velocityTracker: VelocityTracker? = null
 
     init {
@@ -324,37 +325,59 @@ internal class WidgetWallScrollRail(
         super.onDraw(canvas)
         val (range, extent, offset) = recyclerView.verticalMetrics()
         if (range <= extent || extent <= 0) return
-        val trackTop = height * .16f
-        val trackBottom = height * .84f
-        val trackHeight = trackBottom - trackTop
+        val geometry = widgetScrollRailGeometry(
+            viewHeight = height.toFloat(),
+            range = range,
+            extent = extent,
+            offset = offset,
+            minimumThumbHeight = context.dp(32).toFloat(),
+        )
         paint.color = withAlpha(palette.muted, .35f)
         paint.strokeWidth = context.dp(3).toFloat()
         paint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(width / 2f, trackTop, width / 2f, trackBottom, paint)
-        val thumbHeight = (trackHeight * extent / range).coerceAtLeast(context.dp(32).toFloat())
-        val travel = trackHeight - thumbHeight
-        val fraction = offset.toFloat() / (range - extent).coerceAtLeast(1)
-        val thumbTop = trackTop + travel * fraction
+        canvas.drawLine(
+            width / 2f,
+            geometry.trackTop,
+            width / 2f,
+            geometry.trackBottom,
+            paint,
+        )
         paint.color = palette.primary
         paint.strokeWidth = context.dp(6).toFloat()
         canvas.drawLine(
             width / 2f,
-            thumbTop,
+            geometry.thumbTop,
             width / 2f,
-            thumbTop + thumbHeight,
+            geometry.thumbBottom,
             paint,
         )
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         val (range, extent, offset) = recyclerView.verticalMetrics()
-        if (range <= extent) return false
+        if (range <= extent || extent <= 0) return false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 resetGesture()
                 downX = event.x
                 downY = event.y
                 lastX = event.x
+                val geometry = widgetScrollRailGeometry(
+                    viewHeight = height.toFloat(),
+                    range = range,
+                    extent = extent,
+                    offset = offset,
+                    minimumThumbHeight = context.dp(32).toFloat(),
+                )
+                thumbGrabOffsetY = if (geometry.isThumbHit(event.y, touchSlop.toFloat())) {
+                    // Keep the exact grab point, including the padded hit area just outside the
+                    // visible line, so the thumb does not shift when the drag begins.
+                    event.y - geometry.thumbTop
+                } else {
+                    // Dragging elsewhere on the track remains a direct seek, centered under the
+                    // finger. Grabbing the thumb itself always preserves the exact grab point.
+                    geometry.thumbHeight / 2f
+                }
                 velocityTracker = VelocityTracker.obtain().also { it.addMovement(event) }
                 parent?.requestDisallowInterceptTouchEvent(true)
             }
@@ -406,16 +429,26 @@ internal class WidgetWallScrollRail(
     }
 
     private fun scrollToRailPosition(y: Float, range: Int, extent: Int, offset: Int) {
-        val trackTop = height * .16f
-        val trackHeight = height * .68f
-        val fraction = ((y - trackTop) / trackHeight).coerceIn(0f, 1f)
-        val target = ((range - extent) * fraction).roundToInt()
+        val geometry = widgetScrollRailGeometry(
+            viewHeight = height.toFloat(),
+            range = range,
+            extent = extent,
+            offset = offset,
+            minimumThumbHeight = context.dp(32).toFloat(),
+        )
+        val target = widgetScrollOffsetForThumbDrag(
+            fingerY = y,
+            grabOffsetY = thumbGrabOffsetY ?: geometry.thumbHeight / 2f,
+            geometry = geometry,
+            maxScrollOffset = (range - extent).coerceAtLeast(0),
+        )
         recyclerView.scrollBy(0, target - offset)
     }
 
     private fun resetGesture() {
         axis = WidgetGestureAxis.UNDECIDED
         totalX = 0f
+        thumbGrabOffsetY = null
         velocityTracker?.recycle()
         velocityTracker = null
     }
@@ -461,6 +494,67 @@ internal class WidgetWallScrollRail(
             else -> super.performAccessibilityAction(action, arguments)
         }
     }
+}
+
+internal data class WidgetScrollRailGeometry(
+    val trackTop: Float,
+    val trackBottom: Float,
+    val thumbTop: Float,
+    val thumbHeight: Float,
+) {
+    val trackHeight: Float get() = trackBottom - trackTop
+    val thumbBottom: Float get() = thumbTop + thumbHeight
+    val thumbTravel: Float get() = (trackHeight - thumbHeight).coerceAtLeast(0f)
+
+    fun isThumbHit(y: Float, padding: Float): Boolean =
+        y >= thumbTop - padding && y <= thumbBottom + padding
+}
+
+internal fun widgetScrollRailGeometry(
+    viewHeight: Float,
+    range: Int,
+    extent: Int,
+    offset: Int,
+    minimumThumbHeight: Float,
+): WidgetScrollRailGeometry {
+    val trackTop = viewHeight * .16f
+    val trackBottom = viewHeight * .84f
+    val trackHeight = (trackBottom - trackTop).coerceAtLeast(0f)
+    val thumbHeight = if (range > 0) {
+        (trackHeight * extent.coerceAtLeast(0) / range.toFloat())
+            .coerceAtLeast(minimumThumbHeight)
+            .coerceAtMost(trackHeight)
+    } else {
+        trackHeight
+    }
+    val maxScrollOffset = (range - extent).coerceAtLeast(0)
+    val fraction = if (maxScrollOffset > 0) {
+        offset.coerceIn(0, maxScrollOffset).toFloat() / maxScrollOffset
+    } else {
+        0f
+    }
+    val thumbTravel = (trackHeight - thumbHeight).coerceAtLeast(0f)
+    return WidgetScrollRailGeometry(
+        trackTop = trackTop,
+        trackBottom = trackBottom,
+        thumbTop = trackTop + thumbTravel * fraction,
+        thumbHeight = thumbHeight,
+    )
+}
+
+internal fun widgetScrollOffsetForThumbDrag(
+    fingerY: Float,
+    grabOffsetY: Float,
+    geometry: WidgetScrollRailGeometry,
+    maxScrollOffset: Int,
+): Int {
+    if (maxScrollOffset <= 0 || geometry.thumbTravel <= 0f) return 0
+    val desiredThumbTop = (fingerY - grabOffsetY).coerceIn(
+        geometry.trackTop,
+        geometry.trackTop + geometry.thumbTravel,
+    )
+    val fraction = (desiredThumbTop - geometry.trackTop) / geometry.thumbTravel
+    return (maxScrollOffset * fraction).roundToInt()
 }
 
 private class DragHandleDrawable : Drawable() {

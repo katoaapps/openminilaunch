@@ -24,6 +24,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PageSize
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -159,6 +161,14 @@ internal fun AllAppsScreen(
         }
     }
     val pagerState = rememberPagerState(pageCount = { apps.size })
+    val flingPageLimit = allAppsFlingPageLimit(apps.size)
+    val pagerSnapDistance = remember(flingPageLimit) {
+        PagerSnapDistance.atMost(flingPageLimit)
+    }
+    val pagerFlingBehavior = PagerDefaults.flingBehavior(
+        state = pagerState,
+        pagerSnapDistance = pagerSnapDistance,
+    )
     val scope = rememberCoroutineScope()
     var managementTarget by remember { mutableStateOf<LauncherTarget?>(null) }
     var iconPickerTarget by remember { mutableStateOf<LauncherTarget?>(null) }
@@ -168,12 +178,22 @@ internal fun AllAppsScreen(
     }
 
     val focusedApp = apps.getOrNull(pagerState.currentPage)
+    val settledApp = apps.getOrNull(pagerState.settledPage)
     val availableLetters = remember(apps) {
         apps.mapNotNull { letterForLauncherTarget(it) }.toSet()
     }
     val fallbackAccent = Color(store.effectiveHomePanelColorArgb)
-    val targetAccent = remember(focusedApp?.selectionKey, fallbackAccent) {
-        focusedApp?.let { dominantAppColor(actions.launcherTargetIcon(it)) } ?: fallbackAccent
+    var targetAccent by remember { mutableStateOf(fallbackAccent) }
+    LaunchedEffect(
+        settledApp?.selectionKey,
+        fallbackAccent,
+        launcherAppsRevision,
+        launcherShortcutsRevision,
+    ) {
+        val accent = withContext(Dispatchers.Default) {
+            settledApp?.let { dominantAppColor(actions.launcherTargetIcon(it)) }
+        } ?: fallbackAccent
+        targetAccent = accent
     }
     val accent by animateColorAsState(
         targetValue = targetAccent,
@@ -304,6 +324,7 @@ internal fun AllAppsScreen(
                         pageSpacing = if (compact) Dimens.dp4 else Dimens.dp8,
                         modifier = Modifier.fillMaxWidth().weight(1f),
                         verticalAlignment = Alignment.CenterVertically,
+                        flingBehavior = pagerFlingBehavior,
                     ) { page ->
                         val pageOffset = abs(
                             (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction,
