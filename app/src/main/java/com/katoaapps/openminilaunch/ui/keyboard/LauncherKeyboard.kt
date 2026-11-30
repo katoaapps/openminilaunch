@@ -135,7 +135,7 @@ internal fun LauncherKeyboard(
             } else {
                 LauncherKeyboardGeometry.wideHorizontalPadding
             }
-            val splitGap = (maxWidth * .18f).coerceIn(72.dp, 180.dp)
+            val splitGeometry = if (split) resolveSplitKeyboardGeometry(maxWidth) else null
             val keyboardRows = launcherKeyboardRows(preferences.layout, symbols)
             Column(
                 Modifier.fillMaxSize().padding(
@@ -152,10 +152,10 @@ internal fun LauncherKeyboard(
             ) {
                 val hotkeyKeys = launcherKeyboardHotkeys.map(::LauncherKeyboardKey)
                 val numberKeys = launcherKeyboardNumberKeys(symbols)
-                if (split) {
+                if (splitGeometry != null) {
                     SplitKeyboardKeyRow(
                         keys = hotkeyKeys,
-                        splitGap = splitGap,
+                        geometry = splitGeometry,
                         uppercaseLabels = false,
                         colors = colors,
                         style = style,
@@ -167,7 +167,7 @@ internal fun LauncherKeyboard(
                     )
                     SplitKeyboardKeyRow(
                         keys = numberKeys,
-                        splitGap = splitGap,
+                        geometry = splitGeometry,
                         uppercaseLabels = false,
                         colors = colors,
                         style = style,
@@ -202,8 +202,7 @@ internal fun LauncherKeyboard(
                     when {
                         isBottomLetterRow -> KeyboardBottomLetterRow(
                             keys = row,
-                            split = split,
-                            splitGap = splitGap,
+                            splitGeometry = splitGeometry,
                             uppercaseLabels = uppercase,
                             supportsCase = preferences.layout.supportsCase,
                             shiftSelected = uppercase,
@@ -222,11 +221,14 @@ internal fun LauncherKeyboard(
                             onAlternateKey = ::insertAlternateKey,
                         )
 
-                        split -> {
+                        splitGeometry != null -> {
                             val splitRow = splitLauncherKeyboardRow(row)
                             Row(
                                 Modifier
                                     .fillMaxWidth()
+                                    .padding(
+                                        horizontal = splitGeometry.letterRowOuterInset(rowIndex),
+                                    )
                                     .weight(LauncherKeyboardGeometry.letterRowWeight),
                                 horizontalArrangement = Arrangement.spacedBy(
                                     LauncherKeyboardGeometry.horizontalGap,
@@ -245,7 +247,7 @@ internal fun LauncherKeyboard(
                                 )
                                 InvisibleReachKeyGap(
                                     splitRow = splitRow,
-                                    width = splitGap,
+                                    width = splitGeometry.centerGap,
                                     haptic = preferences.hapticFeedbackEnabled,
                                     onKey = ::insertKey,
                                 )
@@ -280,8 +282,7 @@ internal fun LauncherKeyboard(
                     }
                 }
                 KeyboardUtilityRow(
-                    split = split,
-                    splitGap = splitGap,
+                    splitGeometry = splitGeometry,
                     symbols = symbols,
                     multiline = multiline,
                     colors = colors,
