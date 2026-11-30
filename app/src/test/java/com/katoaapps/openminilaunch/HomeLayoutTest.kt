@@ -158,6 +158,13 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun minkAppGridOnlyHandsClearlyUpwardSwipesToHome() {
+        assertTrue(isMinkAppGridSwipeUp(8f, -80f, 48f))
+        assertFalse(isMinkAppGridSwipeUp(8f, -40f, 48f))
+        assertFalse(isMinkAppGridSwipeUp(90f, -80f, 48f))
+        assertFalse(isMinkAppGridSwipeUp(8f, 80f, 48f))
+    }
+
     @Test fun classicHomeDefaultsToConnectUntilAFolderIsSelected() {
         val pages = classicLauncherPages(configurableAppGridSlots)
 

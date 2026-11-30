@@ -23,6 +23,13 @@ internal enum class ClassicFolderEdgeAction {
     EXPAND_NOTIFICATIONS,
 }
 
+internal fun isMinkAppGridSwipeUp(
+    horizontalDistance: Float,
+    verticalDistance: Float,
+    thresholdPx: Float,
+): Boolean = verticalDistance <= -thresholdPx &&
+    abs(verticalDistance) > abs(horizontalDistance)
+
 internal fun classicFolderEdgeAction(
     horizontalDistance: Float,
     verticalDistance: Float,
@@ -85,6 +92,41 @@ internal fun Modifier.classicFolderEdgeGestures(
                 ClassicFolderEdgeAction.OPEN_ALL_APPS -> currentSwipeUp()
                 ClassicFolderEdgeAction.EXPAND_NOTIFICATIONS -> currentSwipeDown()
                 null -> Unit
+            }
+        }
+    }
+}
+
+/**
+ * Observes upward drags over Mink's clickable app-grid tiles before the tile consumes the pointer
+ * stream. The observer never consumes events, so taps and long presses remain owned by the tile.
+ */
+@Composable
+internal fun Modifier.minkAppGridSwipeUp(onSwipeUp: () -> Unit): Modifier {
+    val density = LocalDensity.current
+    val thresholdPx = with(density) { Dimens.dp48.toPx() }
+    val currentSwipeUp by rememberUpdatedState(onSwipeUp)
+    return pointerInput(thresholdPx) {
+        awaitEachGesture {
+            val first = awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial,
+            )
+            var lastPosition = first.position
+            do {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                    .firstOrNull { it.id == first.id }
+                if (change != null) lastPosition = change.position
+            } while (change?.pressed == true)
+
+            if (
+                isMinkAppGridSwipeUp(
+                    horizontalDistance = lastPosition.x - first.position.x,
+                    verticalDistance = lastPosition.y - first.position.y,
+                    thresholdPx = thresholdPx,
+                )
+            ) {
+                currentSwipeUp()
             }
         }
     }
