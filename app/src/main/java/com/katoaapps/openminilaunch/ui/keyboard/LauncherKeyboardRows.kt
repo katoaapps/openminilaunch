@@ -69,6 +69,7 @@ internal fun RowScope.KeyboardSplitGroup(
     weight: Float,
     keyColors: ((LauncherKeyboardKey) -> LauncherKeyboardColors?)? = null,
     solidKeysWhenFlat: Boolean = false,
+    onTapKey: ((List<LauncherKeyboardKey>, Int, Float) -> Unit)? = null,
 ) {
     Row(
         Modifier.weight(weight).fillMaxHeight(),
@@ -76,7 +77,7 @@ internal fun RowScope.KeyboardSplitGroup(
             if (style.isFlatKeyboardStyle && solidKeysWhenFlat) 0.dp else LauncherKeyboardGeometry.horizontalGap,
         ),
     ) {
-        keys.forEach { key ->
+        keys.forEachIndexed { index, key ->
             val displayLabel = launcherKeyboardDisplayLabel(
                 key = key,
                 uppercase = uppercaseLabels,
@@ -90,6 +91,9 @@ internal fun RowScope.KeyboardSplitGroup(
                 haptic = haptic,
                 solidWhenFlat = solidKeysWhenFlat,
                 onLongClick = alternateKeyAction(key, onAlternateKey),
+                onTapFraction = onTapKey?.let { handler ->
+                    { fraction -> handler(keys, index, fraction) }
+                },
             ) { onKey(key) }
         }
     }
@@ -108,6 +112,7 @@ internal fun ColumnScope.SplitKeyboardKeyRow(
     rowWeight: Float,
     keyColors: ((LauncherKeyboardKey) -> LauncherKeyboardColors?)? = null,
     solidKeysWhenFlat: Boolean = false,
+    onTapKey: ((List<LauncherKeyboardKey>, Int, Float) -> Unit)? = null,
 ) {
     val splitIndex = (keys.size + 1) / 2
     val leftKeys = keys.take(splitIndex)
@@ -128,6 +133,7 @@ internal fun ColumnScope.SplitKeyboardKeyRow(
             weight = leftKeys.size.toFloat(),
             keyColors = keyColors,
             solidKeysWhenFlat = solidKeysWhenFlat,
+            onTapKey = onTapKey,
         )
         Spacer(Modifier.width(geometry.centerGap))
         KeyboardSplitGroup(
@@ -142,6 +148,7 @@ internal fun ColumnScope.SplitKeyboardKeyRow(
             weight = rightKeys.size.toFloat(),
             keyColors = keyColors,
             solidKeysWhenFlat = solidKeysWhenFlat,
+            onTapKey = onTapKey,
         )
     }
 }
@@ -200,6 +207,7 @@ internal fun ColumnScope.KeyboardKeyRow(
     centerOnTenKeyGrid: Boolean = false,
     keyColors: ((LauncherKeyboardKey) -> LauncherKeyboardColors?)? = null,
     solidKeysWhenFlat: Boolean = false,
+    onTapKey: ((List<LauncherKeyboardKey>, Int, Float) -> Unit)? = null,
 ) {
     val edgeInsetWeight = if (centerOnTenKeyGrid) ((10f - keys.size) / 2f).coerceAtLeast(0f) else 0f
     Row(
@@ -209,7 +217,7 @@ internal fun ColumnScope.KeyboardKeyRow(
         ),
     ) {
         if (edgeInsetWeight > 0f) Spacer(Modifier.weight(edgeInsetWeight))
-        keys.forEach { key ->
+        keys.forEachIndexed { index, key ->
             KeyboardTextActionKey(
                 label = launcherKeyboardDisplayLabel(key, uppercaseLabels, supportsCase),
                 secondaryLabel = key.secondaryLabel,
@@ -218,6 +226,9 @@ internal fun ColumnScope.KeyboardKeyRow(
                 haptic = haptic,
                 solidWhenFlat = solidKeysWhenFlat,
                 onLongClick = alternateKeyAction(key, onAlternateKey),
+                onTapFraction = onTapKey?.let { handler ->
+                    { fraction -> handler(keys, index, fraction) }
+                },
             ) { onKey(key) }
         }
         if (edgeInsetWeight > 0f) Spacer(Modifier.weight(edgeInsetWeight))
@@ -238,6 +249,7 @@ internal fun ColumnScope.KeyboardBottomLetterRow(
     onBackspace: () -> Unit,
     onKey: (LauncherKeyboardKey) -> Unit,
     onAlternateKey: (LauncherKeyboardKey) -> Unit,
+    onTapKey: ((List<LauncherKeyboardKey>, Int, Float) -> Unit)? = null,
 ) {
     val innerInsetWeight = ((7f - keys.size) / 2f).coerceAtLeast(0f)
     Row(
@@ -267,6 +279,7 @@ internal fun ColumnScope.KeyboardBottomLetterRow(
                 onKey = onKey,
                 onAlternateKey = onAlternateKey,
                 weight = splitRow.left.size.toFloat(),
+                onTapKey = onTapKey,
             )
             InvisibleReachKeyGap(splitRow, splitGeometry.centerGap, haptic, onKey)
             KeyboardSplitGroup(
@@ -279,9 +292,10 @@ internal fun ColumnScope.KeyboardBottomLetterRow(
                 onKey = onKey,
                 onAlternateKey = onAlternateKey,
                 weight = splitRow.right.size.toFloat(),
+                onTapKey = onTapKey,
             )
         } else {
-            keys.forEach { key ->
+            keys.forEachIndexed { index, key ->
                 KeyboardTextActionKey(
                     label = launcherKeyboardDisplayLabel(key, uppercaseLabels, supportsCase),
                     secondaryLabel = key.secondaryLabel,
@@ -289,6 +303,9 @@ internal fun ColumnScope.KeyboardBottomLetterRow(
                     style = style,
                     haptic = haptic,
                     onLongClick = alternateKeyAction(key, onAlternateKey),
+                    onTapFraction = onTapKey?.let { handler ->
+                        { fraction -> handler(keys, index, fraction) }
+                    },
                     onClick = { onKey(key) },
                 )
             }

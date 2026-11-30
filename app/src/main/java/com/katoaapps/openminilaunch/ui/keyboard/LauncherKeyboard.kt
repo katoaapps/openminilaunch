@@ -12,11 +12,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.katoaapps.openminilaunch.features.keyboard.LauncherKeyboardKey
+import com.katoaapps.openminilaunch.features.keyboard.ContextAwareKeyHitResolver
+import com.katoaapps.openminilaunch.features.keyboard.KeyboardLanguageModelRepository
 import com.katoaapps.openminilaunch.features.keyboard.deleteLauncherKeyboardText
 import com.katoaapps.openminilaunch.features.keyboard.insertLauncherKeyboardText
+import com.katoaapps.openminilaunch.features.keyboard.keyboardKeyCodePoint
+import com.katoaapps.openminilaunch.features.keyboard.keyboardPreviousCodePoint
 import com.katoaapps.openminilaunch.features.keyboard.launcherKeyboardHotkeys
 import com.katoaapps.openminilaunch.features.keyboard.launcherKeyboardNumberKeys
 import com.katoaapps.openminilaunch.features.keyboard.launcherKeyboardOutput
@@ -24,6 +29,7 @@ import com.katoaapps.openminilaunch.features.keyboard.launcherKeyboardRows
 import com.katoaapps.openminilaunch.features.keyboard.launcherKeyboardUsesUppercase
 import com.katoaapps.openminilaunch.features.keyboard.shouldCapitalizeLauncherKeyboardSentence
 import com.katoaapps.openminilaunch.features.keyboard.splitLauncherKeyboardRow
+import com.katoaapps.openminilaunch.features.localization.SupportedAppLanguages
 import com.katoaapps.openminilaunch.model.LauncherKeyboardPreferences
 import com.katoaapps.openminilaunch.ui.theme.MagicAppColor
 import com.katoaapps.openminilaunch.ui.theme.MagicCallColor
@@ -55,6 +61,7 @@ internal fun LauncherKeyboard(
         editValue = value
     }
     val configuration = LocalConfiguration.current
+    val context = LocalContext.current
     val split = preferences.splitOnWideDisplays && (
         configuration.screenWidthDp >= 600 ||
             configuration.screenWidthDp > configuration.screenHeightDp
@@ -69,6 +76,14 @@ internal fun LauncherKeyboard(
         shouldCapitalizeLauncherKeyboardSentence(editValue)
     val uppercase = !symbols && preferences.layout.supportsCase &&
         launcherKeyboardUsesUppercase(shiftOverride, sentenceCaps)
+    val keyboardLanguageTag = SupportedAppLanguages.activeLanguageTag(context)
+    val languageModel = remember(preferences.layout, keyboardLanguageTag) {
+        KeyboardLanguageModelRepository.model(
+            context = context.applicationContext,
+            layout = preferences.layout,
+            languageTag = keyboardLanguageTag,
+        )
+    }
     @Composable
     fun actionColors(actionColor: Color, contentColor: Color? = null) =
         colors.forAction(actionColor, contentColor)
@@ -110,6 +125,32 @@ internal fun LauncherKeyboard(
         key.secondaryLabel?.let(::insert)
         shiftOverride = null
     }
+
+    fun insertContextAwareKey(
+        row: List<LauncherKeyboardKey>,
+        primaryIndex: Int,
+        touchFraction: Float,
+    ) {
+        val model = languageModel
+        val previousCodePoint = model?.let { keyboardPreviousCodePoint(editValue, it) }
+        val resolved = if (!symbols && model != null && previousCodePoint != null) {
+            ContextAwareKeyHitResolver.resolve(
+                row = row,
+                primaryIndex = primaryIndex,
+                touchFraction = touchFraction,
+            ) { candidate ->
+                keyboardKeyCodePoint(candidate)?.let { candidateCodePoint ->
+                    model.logLikelihood(previousCodePoint, candidateCodePoint)
+                }
+            }
+        } else {
+            row[primaryIndex]
+        }
+        insertKey(resolved)
+    }
+
+    val contextAwareTapHandler: ((List<LauncherKeyboardKey>, Int, Float) -> Unit)? =
+        if (!symbols && languageModel != null) ::insertContextAwareKey else null
 
     fun activateHotkey(key: LauncherKeyboardKey) {
         val trigger = key.label.singleOrNull()?.takeIf { it.toString() in launcherKeyboardHotkeys }
@@ -219,6 +260,7 @@ internal fun LauncherKeyboard(
                             },
                             onKey = ::insertKey,
                             onAlternateKey = ::insertAlternateKey,
+                            onTapKey = contextAwareTapHandler,
                         )
 
                         splitGeometry != null -> {
@@ -244,6 +286,7 @@ internal fun LauncherKeyboard(
                                     onKey = ::insertKey,
                                     onAlternateKey = ::insertAlternateKey,
                                     weight = splitRow.left.size.toFloat(),
+                                    onTapKey = contextAwareTapHandler,
                                 )
                                 InvisibleReachKeyGap(
                                     splitRow = splitRow,
@@ -261,6 +304,7 @@ internal fun LauncherKeyboard(
                                     onKey = ::insertKey,
                                     onAlternateKey = ::insertAlternateKey,
                                     weight = splitRow.right.size.toFloat(),
+                                    onTapKey = contextAwareTapHandler,
                                 )
                             }
                         }
@@ -277,6 +321,7 @@ internal fun LauncherKeyboard(
                                 onAlternateKey = ::insertAlternateKey,
                                 rowWeight = LauncherKeyboardGeometry.letterRowWeight,
                                 centerOnTenKeyGrid = true,
+                                onTapKey = contextAwareTapHandler,
                             )
                         }
                     }
