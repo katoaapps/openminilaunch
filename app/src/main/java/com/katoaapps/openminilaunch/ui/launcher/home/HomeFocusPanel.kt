@@ -186,6 +186,7 @@ internal fun BoxScope.HomeFocusPanel(
                             itemContainerColor = contentColor.copy(alpha = .09f),
                             modifier = Modifier.fillMaxSize(),
                             openDrawer = onOpenDrawer,
+                            onSwipeUp = actions::openAllApps,
                         )
                     }
                 }
