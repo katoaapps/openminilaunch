@@ -78,13 +78,29 @@ internal fun resolveLauncherKeyboardHeightDp(
     return if (screenHeightDp > screenWidthDp) {
         (screenHeightDp * preferences.portraitHeightPreset.portraitFraction)
             .coerceAtLeast(MIN_KEYBOARD_HEIGHT_DP)
+    } else if (isMidSizedLandscapeWindow(screenWidthDp, screenHeightDp)) {
+        (screenHeightDp * MID_SIZED_LANDSCAPE_KEYBOARD_FRACTION).coerceIn(
+            MID_SIZED_LANDSCAPE_KEYBOARD_MIN_DP,
+            MID_SIZED_LANDSCAPE_KEYBOARD_MAX_DP,
+        )
     } else {
         normalizeLauncherKeyboardHeight(preferences.heightDp)
     }
 }
 
+private fun isMidSizedLandscapeWindow(screenWidthDp: Int, screenHeightDp: Int): Boolean =
+    screenWidthDp in EXPANDED_WIDTH_MIN_DP until LARGE_WIDTH_MIN_DP &&
+        screenHeightDp in MEDIUM_HEIGHT_MIN_DP until EXPANDED_HEIGHT_MIN_DP
+
 internal const val MIN_KEYBOARD_HEIGHT_DP = 210f
 internal const val MAX_KEYBOARD_HEIGHT_DP = 360f
 internal const val DEFAULT_KEYBOARD_HEIGHT_DP = 276f
+private const val EXPANDED_WIDTH_MIN_DP = 840
+private const val LARGE_WIDTH_MIN_DP = 1_200
+private const val MEDIUM_HEIGHT_MIN_DP = 480
+private const val EXPANDED_HEIGHT_MIN_DP = 900
+private const val MID_SIZED_LANDSCAPE_KEYBOARD_FRACTION = .45f
+private const val MID_SIZED_LANDSCAPE_KEYBOARD_MIN_DP = 300f
+private const val MID_SIZED_LANDSCAPE_KEYBOARD_MAX_DP = 330f
 internal const val DEFAULT_KEYBOARD_PRIMARY_ARGB: Int = 0xFF4B250F.toInt()
 internal const val DEFAULT_KEYBOARD_SECONDARY_ARGB: Int = 0xFFFFE9CB.toInt()

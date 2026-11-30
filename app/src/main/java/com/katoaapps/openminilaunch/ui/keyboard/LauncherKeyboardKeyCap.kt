@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -100,6 +101,7 @@ internal fun RowScope.KeyboardActionKey(
     haptic: Boolean,
     selected: Boolean = false,
     solidWhenFlat: Boolean = false,
+    iconSize: Dp = 19.dp,
     weight: Float = 1f,
     repeatOnHold: Boolean = false,
     onClick: () -> Unit,
@@ -125,7 +127,7 @@ internal fun RowScope.KeyboardActionKey(
                 Icon(
                     imageVector = it,
                     contentDescription = null,
-                    modifier = Modifier.size(19.dp),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }
