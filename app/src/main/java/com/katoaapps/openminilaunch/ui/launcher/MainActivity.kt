@@ -28,7 +28,7 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.model.Screen
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.applyLargeDisplayOrientation
-import com.katoaapps.openminilaunch.ui.magic.MagicHardwareHotkeyHost
+import com.katoaapps.openminilaunch.ui.magic.input.MagicHardwareHotkeyHost
 import com.katoaapps.openminilaunch.ui.settings.SettingsDestination
 import com.katoaapps.openminilaunch.ui.widgets.InteractiveAppWidgetHost
 import com.katoaapps.openminilaunch.ui.widgets.MINK_WIDGET_HOST_ID

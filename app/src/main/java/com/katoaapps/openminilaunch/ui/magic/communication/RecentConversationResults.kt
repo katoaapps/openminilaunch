@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.communication
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -20,6 +20,7 @@ import com.katoaapps.openminilaunch.features.messaging.filteredRecentConversatio
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.DrawableIcon
+import com.katoaapps.openminilaunch.ui.magic.results.SuggestionRow
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.Muted
 

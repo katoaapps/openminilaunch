@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.input
 
 import android.view.KeyEvent as AndroidKeyEvent
 import androidx.compose.ui.input.key.KeyEvent

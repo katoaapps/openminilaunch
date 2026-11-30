@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.communication
 
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget

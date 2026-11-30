@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.results
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement

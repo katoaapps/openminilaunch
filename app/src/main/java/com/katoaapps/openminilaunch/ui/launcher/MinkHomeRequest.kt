@@ -3,9 +3,9 @@ package com.katoaapps.openminilaunch.ui.launcher
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
-import com.katoaapps.openminilaunch.ui.magic.SelectedMessageRecipient
-import com.katoaapps.openminilaunch.ui.magic.recipientFromSnapshot
-import com.katoaapps.openminilaunch.ui.magic.snapshot
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
+import com.katoaapps.openminilaunch.ui.magic.communication.recipientFromSnapshot
+import com.katoaapps.openminilaunch.ui.magic.communication.snapshot
 
 /** One explicit handoff from a Recents-visible Mink workspace to the excluded Home task. */
 internal sealed interface MinkHomeRequest {

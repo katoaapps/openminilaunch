@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.input
 
 import android.os.SystemClock
 import androidx.compose.ui.text.TextRange

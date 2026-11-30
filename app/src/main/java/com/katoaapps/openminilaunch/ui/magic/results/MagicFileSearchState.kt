@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.magic
+package com.katoaapps.openminilaunch.ui.magic.results
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
