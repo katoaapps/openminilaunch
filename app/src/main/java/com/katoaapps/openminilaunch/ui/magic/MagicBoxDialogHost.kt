@@ -9,11 +9,11 @@ import com.katoaapps.openminilaunch.features.ai.AiProviderOption
 import com.katoaapps.openminilaunch.features.messaging.MessageDraft
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.LaunchableApp
+import com.katoaapps.openminilaunch.ui.magic.communication.NewMessageChooserDialog
 import com.katoaapps.openminilaunch.ui.onboarding.FileSearchScopeDialog
 import com.katoaapps.openminilaunch.ui.settings.AiProviderPickerDialog
 import com.katoaapps.openminilaunch.ui.settings.AppPickerDialog
 import com.katoaapps.openminilaunch.ui.settings.AssistantDisclosureDialog
-import com.katoaapps.openminilaunch.ui.settings.MessagingProviderPickerDialog
 
 @Composable
 internal fun MagicDraftDialogHost(
@@ -86,6 +86,7 @@ internal fun MagicPickerDialogHost(
     allAiAppsLoaded: Boolean,
     preferredAiPackage: String?,
     onMessagingProvider: (MessageDraft, MessagingProviderOption) -> Unit,
+    onMessagingDraftChange: (MessageDraft) -> Unit,
     onInstallMessagingProvider: (MessagingProviderOption) -> Unit,
     onSeeAllMessagingApps: (MessageDraft) -> Unit,
     onDismissMessaging: () -> Unit,
@@ -97,17 +98,17 @@ internal fun MagicPickerDialogHost(
     onDismissAllAi: () -> Unit,
 ) {
     messageDraft?.let { draft ->
-        MessagingProviderPickerDialog(
-            title = stringResource(R.string.send_with),
+        NewMessageChooserDialog(
+            draft = draft,
             options = messagingOptions,
             loading = !messagingOptionsLoaded,
-            selectedProviderId = MessagingProviderCatalog.providerForPackage(
+            initialProviderId = MessagingProviderCatalog.providerForPackage(
                 preferredMessagingPackage,
             )?.id ?: MessagingProviderCatalog.SYSTEM_DEFAULT_PROVIDER_ID,
-            showUnavailable = true,
-            onProvider = { onMessagingProvider(draft, it) },
+            onMessageChange = onMessagingDraftChange,
+            onProvider = onMessagingProvider,
             onInstall = onInstallMessagingProvider,
-            onSeeAllApps = { onSeeAllMessagingApps(draft) },
+            onSeeAllApps = onSeeAllMessagingApps,
             onDismiss = onDismissMessaging,
         )
     }

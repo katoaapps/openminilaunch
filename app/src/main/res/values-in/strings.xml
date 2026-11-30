@@ -593,6 +593,8 @@
     <string name="messaging_conditional_support_description">Dukungan kontak dan pesan tergantung pada versi yang diinstal</string>
     <string name="see_more_messaging_options">Lihat opsi lainnya…</string>
     <string name="send_with">Kirim dengan</string>
+    <string name="start_message">Mulai pesan</string>
+    <string name="open_message_draft">Buka draf pesan</string>
     <string name="selected_label">Dipilih</string>
     <string name="choose_recipient_in_preferred_app">Pilih %1$s di aplikasi perpesanan.</string>
     <string name="preferred_messaging_fallback">Aplikasi terintegrasi tidak tersedia. Buka Pesan Sistem sebagai gantinya.</string>

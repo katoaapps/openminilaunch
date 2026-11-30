@@ -200,7 +200,7 @@ internal fun MagicBoxContent(
     }
     val messagingProviders by produceState(
         initialValue = MessagingOptionsLoadState(),
-        key1 = pendingMessagingChoice,
+        key1 = pendingMessagingChoice?.recipient?.address,
         key2 = launcherAppsRevision,
     ) {
         if (pendingMessagingChoice != null) {
@@ -296,6 +296,13 @@ internal fun MagicBoxContent(
             ).show()
         }
         if (result == PreferredMessageDraftResult.FAILED) refocus()
+    }
+
+    fun showMessagingChooser(draft: MessageDraft) {
+        pendingMessagingChoice = draft
+        minkKeyboardMinimized = true
+        keyboard?.hide()
+        focusManager.clearFocus(force = true)
     }
     val mediaPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         hasMediaAccess = hasMediaReadAccess(context)
@@ -902,8 +909,7 @@ internal fun MagicBoxContent(
                         )
                     }
                     MessagingSendRoute.PROVIDER_PICKER -> {
-                        keyboard?.hide()
-                        pendingMessagingChoice = draft
+                        showMessagingChooser(draft)
                     }
                 }
             },
@@ -1466,6 +1472,15 @@ internal fun MagicBoxContent(
                 providerPackage = if (option.systemDefault) null else option.preferencePackageName,
             )
         },
+        onMessagingDraftChange = { draft ->
+            pendingMessagingChoice = draft
+            if (route == MagicBoxRoute.MESSAGE && selectedRecipient != null) {
+                text = TextFieldValue(
+                    text = draft.body,
+                    selection = TextRange(draft.body.length),
+                )
+            }
+        },
         onInstallMessagingProvider = { option ->
             option.preferencePackageName?.let(actions::openMessagingProviderInstallPage)
         },
@@ -1501,7 +1516,7 @@ internal fun MagicBoxContent(
         onChooseCallingApp = { callFlow.chooseCallingApp() },
         onDismissCall = callFlow::dismiss,
         onSendSms = { smsFlow.confirmDraft() },
-        onChooseMessagingApp = { smsFlow.chooseMessagingApp { pendingMessagingChoice = it } },
+        onChooseMessagingApp = { smsFlow.chooseMessagingApp(::showMessagingChooser) },
         onDismissSms = { smsFlow.dismissDraft(onSessionComplete) },
     )
     pendingCalendarReview?.let { review ->
