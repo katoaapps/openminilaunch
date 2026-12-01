@@ -12,7 +12,7 @@ import java.util.UUID
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
-/** Owns the non-exportable HMAC key used to fingerprint route endpoints for this installation. */
+/** Owns the non-exportable HMAC key used to fingerprint route identities for this installation. */
 internal class AndroidKeystoreIntegratedMessageRouteHmacKeyProvider(
     private val alias: String,
 ) {
@@ -62,8 +62,11 @@ internal class AndroidIntegratedMessageRouteStorage private constructor(
     fun endpointFingerprinter(): IntegratedMessageEndpointFingerprinter =
         HmacSha256IntegratedMessageEndpointFingerprinter(hmacKeyProvider.secretKey())
 
-    /** Rotates endpoint identity only after the corresponding ledger has been cleared. */
-    fun clearLearnedRoutesAndRotateEndpointKey(): IntegratedMessageRouteLedgerMutationResult {
+    fun identityFingerprinter(): IntegratedMessageRouteIdentityFingerprinter =
+        HmacSha256IntegratedMessageRouteIdentityFingerprinter(hmacKeyProvider.secretKey())
+
+    /** Rotates route identity only after the corresponding ledger has been cleared. */
+    fun clearLearnedRoutesAndRotateIdentityKey(): IntegratedMessageRouteLedgerMutationResult {
         val clearResult = ledger.clearLearnedRoutes()
         if (clearResult is IntegratedMessageRouteLedgerMutationResult.Failed) return clearResult
         return try {
@@ -99,7 +102,7 @@ internal class AndroidIntegratedMessageRouteStorage private constructor(
                     },
                 ),
                 hmacKeyProvider = AndroidKeystoreIntegratedMessageRouteHmacKeyProvider(
-                    ENDPOINT_HMAC_KEY_ALIAS,
+                    ROUTE_IDENTITY_HMAC_KEY_ALIAS,
                 ),
             )
         }
@@ -107,7 +110,8 @@ internal class AndroidIntegratedMessageRouteStorage private constructor(
         private const val LEDGER_FILE_NAME = "integrated_message_routes_v1.bin"
         private const val LEDGER_KEY_ALIAS =
             "openmink_integrated_message_route_ledger_aes_v1"
-        private const val ENDPOINT_HMAC_KEY_ALIAS =
+        // Keep this alias stable: Phase 2 originally named the shared identity key for endpoints.
+        private const val ROUTE_IDENTITY_HMAC_KEY_ALIAS =
             "openmink_integrated_message_route_endpoint_hmac_v1"
         private const val LEDGER_AAD =
             "com.katoaapps.openminilaunch:integrated-message-route-ledger:v1"

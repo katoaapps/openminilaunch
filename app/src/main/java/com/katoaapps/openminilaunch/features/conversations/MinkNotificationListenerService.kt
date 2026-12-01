@@ -11,6 +11,7 @@ import android.provider.ContactsContract
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
+import com.katoaapps.openminilaunch.integratedMessageRouteRuntime
 import com.katoaapps.openminilaunch.model.ProviderAddressType
 
 /** Converts supported notification payloads into the local conversation model. */
@@ -18,7 +19,10 @@ class MinkNotificationListenerService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         connectedService = this
-        refreshActiveNotifications()
+        val active = runCatching { activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
+        val snoozed = runCatching { snoozedNotifications.orEmpty().toList() }.getOrDefault(emptyList())
+        replaceActiveConversations(active)
+        integratedMessageRouteRuntime.prime(active = active, snoozed = snoozed)
     }
 
     override fun onListenerDisconnected() {
@@ -28,19 +32,25 @@ class MinkNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        integratedMessageRouteRuntime.notificationPosted(sbn)
         toConversationNotification(sbn)?.let(ConversationNotificationStore::upsertNotification)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        integratedMessageRouteRuntime.notificationRemoved(sbn)
         ConversationNotificationStore.removeNotification(sbn.key)
     }
 
     /** Reconciles Mink's in-memory view with Android's authoritative active notification set. */
     internal fun refreshActiveNotifications(): Boolean = runCatching {
-        ConversationNotificationStore.replaceNotifications(
-            activeNotifications.orEmpty().mapNotNull(::toConversationNotification),
-        )
+        replaceActiveConversations(activeNotifications.orEmpty().toList())
     }.isSuccess
+
+    private fun replaceActiveConversations(active: List<StatusBarNotification>) {
+        ConversationNotificationStore.replaceNotifications(
+            active.mapNotNull(::toConversationNotification),
+        )
+    }
 
     @Suppress("DEPRECATION")
     private fun toConversationNotification(sbn: StatusBarNotification): ConversationNotification? {

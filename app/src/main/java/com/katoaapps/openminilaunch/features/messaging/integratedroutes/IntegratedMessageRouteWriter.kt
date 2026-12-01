@@ -10,6 +10,8 @@ internal data class IntegratedMessageRouteWriteCandidate<Action : Any, Input : A
     val freeFormInputs: List<Input>,
     val sourceNotificationKey: String,
     val observedAtEpochMillis: Long,
+    val observationSource: IntegratedMessageRouteObservationSource =
+        IntegratedMessageRouteObservationSource.LIVE,
     val creatorPackageName: String,
     val creatorUserSerial: Long,
 )
@@ -17,6 +19,7 @@ internal data class IntegratedMessageRouteWriteCandidate<Action : Any, Input : A
 internal sealed interface IntegratedMessageRouteWriteResult {
     data class Learned(
         val availability: IntegratedMessageRouteAvailability,
+        val generation: Long,
         val created: Boolean,
         val evictedRouteId: IntegratedMessageRouteId?,
     ) : IntegratedMessageRouteWriteResult
@@ -58,8 +61,12 @@ internal class IntegratedMessageRouteWriter<Action : Any, Input : Any>(
         ) {
             is IntegratedMessageRouteLedgerUpsertResult.Rejected ->
                 IntegratedMessageRouteWriteResult.Rejected(ledgerResult.reason)
-            is IntegratedMessageRouteLedgerUpsertResult.IgnoredStale ->
-                IntegratedMessageRouteWriteResult.IgnoredStale(ledgerResult.current)
+            is IntegratedMessageRouteLedgerUpsertResult.IgnoredStale -> installHandle(
+                candidate = candidate,
+                record = ledgerResult.current,
+                durability = IntegratedMessageRouteDurability.DURABLE,
+                created = false,
+            )
             is IntegratedMessageRouteLedgerUpsertResult.Persisted -> installHandle(
                 candidate = candidate,
                 record = ledgerResult.record,
@@ -160,6 +167,7 @@ internal class IntegratedMessageRouteWriter<Action : Any, Input : Any>(
                 freeFormInputs = candidate.freeFormInputs.toList(),
                 sourceNotificationKey = candidate.sourceNotificationKey,
                 observedAtEpochMillis = candidate.observedAtEpochMillis,
+                observationSource = candidate.observationSource,
                 lifecycle = IntegratedMessageRouteHandleLifecycle.ACTIVE,
                 creatorPackageName = candidate.creatorPackageName,
                 creatorUserSerial = candidate.creatorUserSerial,
@@ -173,6 +181,7 @@ internal class IntegratedMessageRouteWriter<Action : Any, Input : Any>(
                         state = IntegratedMessageRouteRuntimeState.READY_ACTIVE,
                         durability = durability,
                     ),
+                    generation = installResult.snapshot.generation,
                     created = created,
                     evictedRouteId = installResult.evictedRouteId,
                 )
