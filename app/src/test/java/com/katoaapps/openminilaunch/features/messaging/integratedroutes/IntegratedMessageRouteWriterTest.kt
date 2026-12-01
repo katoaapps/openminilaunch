@@ -128,6 +128,26 @@ class IntegratedMessageRouteWriterTest {
         assertEquals("live", vault.snapshot(key)?.replyAction)
     }
 
+    @Test fun olderActiveSnapshotCanRearmDurableRouteAfterProcessRestart() = runBlocking {
+        val storage = MemoryRouteBlobStorage()
+        val key = testRouteKey()
+        IntegratedMessageRouteWriter(
+            testLedger(storage),
+            IntegratedMessageRouteHandleVault<String, String>(),
+        ).ingest(candidate(key, observedAt = 2_000L, action = "snoozed"))
+        val restartedVault = IntegratedMessageRouteHandleVault<String, String>()
+        val restartedWriter = IntegratedMessageRouteWriter(testLedger(storage), restartedVault)
+
+        val result = restartedWriter.ingest(
+            candidate(key, observedAt = 1_000L, action = "active").copy(
+                observationSource = IntegratedMessageRouteObservationSource.ACTIVE_PRIMER,
+            ),
+        )
+
+        assertTrue(result is IntegratedMessageRouteWriteResult.Learned)
+        assertEquals("active", restartedVault.snapshot(key)?.replyAction)
+    }
+
     @Test fun siblingProvidersNeverReplaceOneAnother() = runBlocking {
         val recipient = "same-person"
         val whatsapp = testRouteKey(recipient = recipient)

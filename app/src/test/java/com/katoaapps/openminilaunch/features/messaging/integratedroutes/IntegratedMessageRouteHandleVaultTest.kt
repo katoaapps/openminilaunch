@@ -88,6 +88,57 @@ class IntegratedMessageRouteHandleVaultTest {
         assertEquals("live", vault.snapshot(key)?.replyAction)
     }
 
+    @Test fun newerPrimerSnapshotStillCannotReplaceLiveHandle() {
+        val vault = IntegratedMessageRouteHandleVault<String, String>()
+        val key = testRouteKey()
+        vault.install(handle(key, generation = 1L, observedAt = 1L, action = "live"))
+
+        val result = vault.install(
+            handle(key, generation = 2L, observedAt = 2_000L, action = "primer").copy(
+                observationSource = IntegratedMessageRouteObservationSource.ACTIVE_PRIMER,
+            ),
+        )
+
+        assertTrue(result is IntegratedMessageRouteHandleInstallResult.IgnoredStale)
+        assertEquals("live", vault.snapshot(key)?.replyAction)
+    }
+
+    @Test fun activePrimerOutranksNewerSnoozedSnapshot() {
+        val vault = IntegratedMessageRouteHandleVault<String, String>()
+        val key = testRouteKey()
+        vault.install(
+            handle(key, generation = 1L, observedAt = 1L, action = "active").copy(
+                observationSource = IntegratedMessageRouteObservationSource.ACTIVE_PRIMER,
+            ),
+        )
+
+        val result = vault.install(
+            handle(key, generation = 2L, observedAt = 2_000L, action = "snoozed").copy(
+                observationSource = IntegratedMessageRouteObservationSource.SNOOZED_PRIMER,
+            ),
+        )
+
+        assertTrue(result is IntegratedMessageRouteHandleInstallResult.IgnoredStale)
+        assertEquals("active", vault.snapshot(key)?.replyAction)
+    }
+
+    @Test fun liveCallbackReplacesPrimerAtTheSameObservationTime() {
+        val vault = IntegratedMessageRouteHandleVault<String, String>()
+        val key = testRouteKey()
+        vault.install(
+            handle(key, generation = 1L, observedAt = 1_000L, action = "primer").copy(
+                observationSource = IntegratedMessageRouteObservationSource.ACTIVE_PRIMER,
+            ),
+        )
+
+        val result = vault.install(
+            handle(key, generation = 2L, observedAt = 1_000L, action = "live"),
+        )
+
+        assertTrue(result is IntegratedMessageRouteHandleInstallResult.Installed)
+        assertEquals("live", vault.snapshot(key)?.replyAction)
+    }
+
     @Test fun installedHandleDoesNotShareItsInputListWithTheCaller() {
         val vault = IntegratedMessageRouteHandleVault<String, String>()
         val key = testRouteKey()
@@ -115,6 +166,7 @@ class IntegratedMessageRouteHandleVaultTest {
             freeFormInputs = listOf("input"),
             sourceNotificationKey = source,
             observedAtEpochMillis = observedAt,
+            observationSource = IntegratedMessageRouteObservationSource.LIVE,
             lifecycle = IntegratedMessageRouteHandleLifecycle.ACTIVE,
             creatorPackageName = key.packageName,
             creatorUserSerial = key.userSerial,

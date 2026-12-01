@@ -5,6 +5,13 @@ internal enum class IntegratedMessageRouteHandleLifecycle {
     RETAINED,
 }
 
+/** Live callbacks outrank reconnect snapshots; active snapshots outrank snoozed snapshots. */
+internal enum class IntegratedMessageRouteObservationSource(val priority: Int) {
+    SNOOZED_PRIMER(1),
+    ACTIVE_PRIMER(2),
+    LIVE(3),
+}
+
 /** Immutable dispatch snapshot. Android executable objects never leave this process-local type. */
 internal data class IntegratedMessageRouteHandleSnapshot<Action : Any, Input : Any>(
     val routeId: IntegratedMessageRouteId,
@@ -14,6 +21,7 @@ internal data class IntegratedMessageRouteHandleSnapshot<Action : Any, Input : A
     val freeFormInputs: List<Input>,
     val sourceNotificationKey: String,
     val observedAtEpochMillis: Long,
+    val observationSource: IntegratedMessageRouteObservationSource,
     val lifecycle: IntegratedMessageRouteHandleLifecycle,
     val creatorPackageName: String,
     val creatorUserSerial: Long,
@@ -72,10 +80,13 @@ internal class IntegratedMessageRouteHandleVault<Action : Any, Input : Any>(
     ): IntegratedMessageRouteHandleInstallResult<Action, Input> {
         val existing = handles[snapshot.key]
         if (existing != null && (
-                snapshot.observedAtEpochMillis < existing.observedAtEpochMillis ||
+                snapshot.observationSource.priority < existing.observationSource.priority ||
+                    (
+                        snapshot.observationSource == existing.observationSource &&
+                            snapshot.observedAtEpochMillis < existing.observedAtEpochMillis
+                        ) ||
                     snapshot.generation <= existing.generation
-                )
-        ) {
+                )) {
             return IntegratedMessageRouteHandleInstallResult.IgnoredStale(existing.generation)
         }
         if (handles.any { (key, value) -> key != snapshot.key && value.routeId == snapshot.routeId }) {
@@ -157,6 +168,7 @@ internal class IntegratedMessageRouteHandleVault<Action : Any, Input : Any>(
 
         val EVICTION_ORDER = compareBy<IntegratedMessageRouteHandleSnapshot<*, *>>(
             { if (it.lifecycle == IntegratedMessageRouteHandleLifecycle.RETAINED) 0 else 1 },
+            { it.observationSource.priority },
             IntegratedMessageRouteHandleSnapshot<*, *>::observedAtEpochMillis,
             IntegratedMessageRouteHandleSnapshot<*, *>::generation,
         )
