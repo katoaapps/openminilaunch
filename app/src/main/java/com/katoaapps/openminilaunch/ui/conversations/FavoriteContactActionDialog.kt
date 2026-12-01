@@ -44,6 +44,7 @@ import androidx.compose.ui.window.Dialog
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.contacts.CallingAppOption
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
 import com.katoaapps.openminilaunch.model.AndroidContactPhone
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
@@ -70,7 +71,7 @@ internal fun FavoriteAndroidContactActionDialog(
     attentionColorArgb: Int?,
     onAction: (FavoriteContactAction) -> Unit,
     onPreferredPhone: (AndroidContactPhone?) -> Unit,
-    onMessageRoute: (ContactAppRoute) -> Unit,
+    onMessageRoute: (IntegratedMessageRoutePreference) -> Unit,
     onCallRoute: (ContactAppRoute) -> Unit,
     onAttentionColor: (Int?) -> Unit,
     onOpenContact: () -> Unit,
@@ -263,7 +264,7 @@ private fun ContactActionAppsSection(
     callingOptions: List<CallingAppOption>,
     attentionColorArgb: Int?,
     showActionRoutes: Boolean,
-    onMessageRoute: (ContactAppRoute) -> Unit,
+    onMessageRoute: (IntegratedMessageRoutePreference) -> Unit,
     onCallRoute: (ContactAppRoute) -> Unit,
     onAttentionColor: (Int?) -> Unit,
     modifier: Modifier = Modifier,
@@ -335,19 +336,19 @@ private fun FavoriteContactPrimaryActions(
 
 @Composable
 private fun MessageRoutePicker(
-    route: ContactAppRoute,
+    route: IntegratedMessageRoutePreference,
     options: List<MessagingProviderOption>,
-    onRoute: (ContactAppRoute) -> Unit,
+    onRoute: (IntegratedMessageRoutePreference) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val systemOption = options.firstOrNull(MessagingProviderOption::systemDefault)
     val packageOptions = options.filter { !it.systemDefault && it.installedPackageName != null }
     val currentLabel = when (route) {
-        ContactAppRoute.Inherit -> stringResource(R.string.use_messaging_setting)
-        ContactAppRoute.SystemDefault -> systemOption?.label
+        IntegratedMessageRoutePreference.Inherit -> stringResource(R.string.use_messaging_setting)
+        IntegratedMessageRoutePreference.SystemMessages -> systemOption?.label
             ?: stringResource(R.string.system_messages)
-        is ContactAppRoute.Package -> options.firstOrNull {
-            it.installedPackageName == route.packageName
+        is IntegratedMessageRoutePreference.Integration -> options.firstOrNull {
+            it.installedPackageName == route.target.packageName
         }?.label ?: stringResource(R.string.app_unavailable)
     }
     PersonRouteDropdown(
@@ -358,18 +359,18 @@ private fun MessageRoutePicker(
     ) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.use_messaging_setting)) },
-            onClick = { onRoute(ContactAppRoute.Inherit); expanded = false },
+            onClick = { onRoute(IntegratedMessageRoutePreference.Inherit); expanded = false },
         )
         DropdownMenuItem(
             text = { Text(systemOption?.label ?: stringResource(R.string.system_messages)) },
-            onClick = { onRoute(ContactAppRoute.SystemDefault); expanded = false },
+            onClick = { onRoute(IntegratedMessageRoutePreference.SystemMessages); expanded = false },
         )
         packageOptions.forEach { option ->
             val packageName = checkNotNull(option.installedPackageName)
             DropdownMenuItem(
                 text = { Text(option.label) },
                 onClick = {
-                    onRoute(ContactAppRoute.Package(packageName))
+                    onRoute(IntegratedMessageRoutePreference.fromLegacyPackage(packageName))
                     expanded = false
                 },
             )

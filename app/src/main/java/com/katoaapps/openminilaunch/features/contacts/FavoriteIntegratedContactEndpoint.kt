@@ -1,6 +1,8 @@
 package com.katoaapps.openminilaunch.features.contacts
 
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
@@ -48,6 +50,14 @@ internal fun IntegratedContactCallEndpoint.isValid(): Boolean = when (this) {
     is IntegratedContactCallEndpoint.PhoneNumber ->
         number.cleanCallNumber() == number &&
             (packageName == null || packageName.isNotBlank())
+}
+
+internal fun FavoriteIntegratedContact.hasValidKindShape(): Boolean = when (kind) {
+    FavoriteIntegratedContactKind.PERSON -> true
+    FavoriteIntegratedContactKind.CONVERSATION_GROUP ->
+        callEndpoint == null &&
+            endpoints.isNotEmpty() &&
+            endpoints.all { it is IntegratedContactEndpoint.ConversationShortcut }
 }
 
 internal fun String.cleanCallNumber(): String? {

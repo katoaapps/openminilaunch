@@ -1,12 +1,15 @@
 package com.katoaapps.openminilaunch.model
 
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
 import java.security.MessageDigest
 
 /**
- * An optional app override for one person's action.
+ * A package-level app override used by calling and the current compose handoff boundary.
  *
  * Inherit keeps the launcher-wide setting authoritative. SystemDefault deliberately bypasses a
  * launcher-wide app choice, while Package selects one installed handler for this person only.
+ * Favorite messaging preferences use IntegratedMessageRoutePreference so exact provider/profile
+ * identity can be retained without overloading this legacy package-only contract.
  */
 internal sealed interface ContactAppRoute {
     data object Inherit : ContactAppRoute
@@ -22,7 +25,7 @@ internal fun ContactAppRoute.resolvePackage(inheritedPackage: String?): String? 
 }
 
 internal data class FavoriteContactActionRoutes(
-    val message: ContactAppRoute = ContactAppRoute.Inherit,
+    val message: IntegratedMessageRoutePreference = IntegratedMessageRoutePreference.Inherit,
     val call: ContactAppRoute = ContactAppRoute.Inherit,
     val preferredPhoneFingerprint: String? = null,
 )

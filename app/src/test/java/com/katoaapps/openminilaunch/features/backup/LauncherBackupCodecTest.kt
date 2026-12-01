@@ -19,6 +19,7 @@ import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FontSource
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
 import com.katoaapps.openminilaunch.model.IconAppearance
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
@@ -708,6 +709,7 @@ class LauncherBackupCodecTest {
                 ),
             ),
             nameSource = FavoriteIntegratedContactNameSource.PROVIDER,
+            kind = FavoriteIntegratedContactKind.CONVERSATION_GROUP,
         )
         val encoded = LauncherBackupCodec.encode(
             sampleBackup(twoPanelMode = true).copy(integratedContacts = listOf(favorite)),
