@@ -1,6 +1,7 @@
 package com.katoaapps.openminilaunch.features.contacts
 
 import android.content.Context
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
@@ -14,7 +15,7 @@ import java.io.File
  * contact records are never copied into this store. Preferred phone routing uses only a one-way
  * fingerprint scoped to the person's opaque lookup identity.
  */
-internal class FavoriteContactRouteStore private constructor(
+internal class FavoriteContactRouteStore internal constructor(
     private val persistence: EncryptedFavoriteContactRoutePersistence,
 ) {
     private var cachedRoutes: Map<String, FavoriteContactActionRoutes>? = null
@@ -26,9 +27,10 @@ internal class FavoriteContactRouteStore private constructor(
         allRoutes()[contactId.storageKey] ?: FavoriteContactActionRoutes()
 
     @Synchronized
-    fun updateMessage(contactId: FavoriteContactId, route: ContactAppRoute) {
-        update(contactId) { it.copy(message = route.normalized()) }
-    }
+    fun updateMessage(
+        contactId: FavoriteContactId,
+        preference: IntegratedMessageRoutePreference,
+    ): Boolean = update(contactId) { it.copy(message = preference.normalized()) }
 
     @Synchronized
     fun updateCall(contactId: FavoriteContactId, route: ContactAppRoute) {
@@ -45,19 +47,21 @@ internal class FavoriteContactRouteStore private constructor(
     private fun update(
         contactId: FavoriteContactId,
         transform: (FavoriteContactActionRoutes) -> FavoriteContactActionRoutes,
-    ) {
+    ): Boolean {
         val storageKey = contactId.storageKey
-        if (storageKey.isBlank()) return
+        if (storageKey.isBlank()) return false
         val current = allRoutes()
         val updatedRoutes = transform(current[storageKey] ?: FavoriteContactActionRoutes())
         val updated = current.toMutableMap().apply {
             if (updatedRoutes.isInherited()) remove(storageKey) else put(storageKey, updatedRoutes)
         }
-        if (updated == current) return
+        if (updated == current) return true
 
         // Keep the last successfully persisted snapshot authoritative. A storage or Keystore
         // failure must not make the UI claim a route was saved when it was not.
-        if (persistence.save(updated)) cachedRoutes = updated
+        if (!persistence.save(updated)) return false
+        cachedRoutes = updated
+        return true
     }
 
     private fun allRoutes(): Map<String, FavoriteContactActionRoutes> = cachedRoutes
@@ -94,7 +98,14 @@ private fun ContactAppRoute.normalized(): ContactAppRoute = when (this) {
     else -> this
 }
 
+private fun IntegratedMessageRoutePreference.normalized(): IntegratedMessageRoutePreference =
+    when (this) {
+        is IntegratedMessageRoutePreference.Integration ->
+            if (target.packageName.isBlank()) IntegratedMessageRoutePreference.Inherit else this
+        else -> this
+    }
+
 private fun FavoriteContactActionRoutes.isInherited(): Boolean =
-    message == ContactAppRoute.Inherit &&
+    message == IntegratedMessageRoutePreference.Inherit &&
         call == ContactAppRoute.Inherit &&
         preferredPhoneFingerprint == null

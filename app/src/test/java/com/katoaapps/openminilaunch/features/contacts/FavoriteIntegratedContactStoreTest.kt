@@ -3,6 +3,7 @@ package com.katoaapps.openminilaunch.features.contacts
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
@@ -11,6 +12,9 @@ import com.katoaapps.openminilaunch.model.ProviderAddressType
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.util.Locale
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteFingerprintPurpose
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteIdentityFingerprinter
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
 import javax.crypto.KeyGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -394,6 +398,162 @@ class FavoriteIntegratedContactStoreTest {
         assertEquals(emptyList<FavoriteIntegratedContact>(), store.contacts())
     }
 
+    @Test fun groupShortcutCreatesAnExplicitGroupFavorite() {
+        val store = FavoriteIntegratedContactStore(
+            EncryptedFavoriteIntegratedContactPersistence(
+                MemoryContactDataStorage(),
+                testCipher(),
+            ),
+        )
+
+        val result = store.addOrAttachShortcut(
+            shortcut = shortcut("family", "Family chat"),
+            kind = FavoriteIntegratedContactKind.CONVERSATION_GROUP,
+        )
+
+        assertTrue(result is FavoriteShortcutMutationResult.Added)
+        assertEquals(
+            FavoriteIntegratedContactKind.CONVERSATION_GROUP,
+            store.contacts().single().kind,
+        )
+    }
+
+    @Test fun directShortcutCanEnrichAnExistingFavoriteWithoutReplacingMetadata() {
+        val persistence = EncryptedFavoriteIntegratedContactPersistence(
+            MemoryContactDataStorage(),
+            testCipher(),
+        )
+        assertTrue(persistence.save(listOf(may)))
+        val store = FavoriteIntegratedContactStore(persistence)
+
+        val result = store.addOrAttachShortcut(
+            shortcut = shortcut("may-whatsapp", "Provider May"),
+            displayName = "Ignored replacement",
+            kind = FavoriteIntegratedContactKind.PERSON,
+            existingFavoriteId = may.id,
+        )
+
+        assertTrue(result is FavoriteShortcutMutationResult.Attached)
+        val enriched = store.contacts().single()
+        assertEquals("May Wong", enriched.displayName)
+        assertEquals(FavoriteIntegratedContactNameSource.USER, enriched.nameSource)
+        assertEquals(2, enriched.endpoints.size)
+    }
+
+    @Test fun unstarringSoleShortcutRequiresConfirmationInsteadOfDeletingFavorite() {
+        val persistence = EncryptedFavoriteIntegratedContactPersistence(
+            MemoryContactDataStorage(),
+            testCipher(),
+        )
+        assertTrue(persistence.save(listOf(may)))
+        val store = FavoriteIntegratedContactStore(persistence)
+
+        assertEquals(
+            FavoriteShortcutMutationResult.NeedsRemovalConfirmation(may.id),
+            store.detachShortcut(may.id, shortcut("conversation-42", "May")),
+        )
+        assertEquals(listOf(may), store.contacts())
+    }
+
+    @Test fun shortcutCoordinatorDeduplicatesAndSavesExactProviderPreference() {
+        val contactStore = FavoriteIntegratedContactStore(
+            EncryptedFavoriteIntegratedContactPersistence(
+                MemoryContactDataStorage(),
+                testCipher(),
+            ),
+        )
+        val routeStore = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(
+                CoordinatorRouteStorage(),
+                testRouteCipher(),
+            ),
+        )
+        val coordinator = FavoriteConversationShortcutCoordinator(
+            integratedContacts = contactStore,
+            preferences = routeStore,
+            identityFingerprinter = TestIdentityFingerprinter,
+        )
+        val shortcut = shortcut("family", "Family chat")
+
+        val first = coordinator.star(
+            shortcut = shortcut,
+            integrationId = "example-chat",
+            matchedFavoriteId = null,
+            group = true,
+        )
+        val favoriteId = (first as FavoriteConversationShortcutStarResult.Starred).favoriteId
+        assertEquals(1, contactStore.contacts().size)
+        assertEquals(
+            FavoriteIntegratedContactKind.CONVERSATION_GROUP,
+            contactStore.contacts().single().kind,
+        )
+        val preference = routeStore.routes(favoriteId).message
+            as IntegratedMessageRoutePreference.Integration
+        assertTrue(preference.target.isExactConversation)
+        assertEquals("example-chat", preference.target.integrationId)
+
+        assertEquals(
+            FavoriteConversationShortcutStarResult.AlreadyStarred(favoriteId),
+            coordinator.star(
+                shortcut = shortcut,
+                integrationId = "example-chat",
+                matchedFavoriteId = favoriteId,
+                group = true,
+            ),
+        )
+        assertEquals(1, contactStore.contacts().size)
+    }
+
+    @Test fun starringMatchedAndroidFavoriteDoesNotCreateAnIntegratedDuplicate() {
+        val contactStore = FavoriteIntegratedContactStore(
+            EncryptedFavoriteIntegratedContactPersistence(
+                MemoryContactDataStorage(),
+                testCipher(),
+            ),
+        )
+        val routeStore = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(
+                CoordinatorRouteStorage(),
+                testRouteCipher(),
+            ),
+        )
+        val coordinator = FavoriteConversationShortcutCoordinator(
+            integratedContacts = contactStore,
+            preferences = routeStore,
+            identityFingerprinter = TestIdentityFingerprinter,
+        )
+        val androidFavoriteId = FavoriteContactId.Android("lookup-may")
+
+        assertEquals(
+            FavoriteConversationShortcutStarResult.Starred(androidFavoriteId),
+            coordinator.star(
+                shortcut = shortcut("may-whatsapp", "May"),
+                integrationId = "whatsapp",
+                matchedFavoriteId = androidFavoriteId,
+                group = false,
+            ),
+        )
+        assertTrue(contactStore.contacts().isEmpty())
+        val preference = routeStore.routes(androidFavoriteId).message
+            as IntegratedMessageRoutePreference.Integration
+        assertEquals("whatsapp", preference.target.integrationId)
+        assertTrue(preference.target.isExactConversation)
+
+        assertEquals(
+            FavoriteConversationShortcutUnstarResult.Unstarred(androidFavoriteId),
+            coordinator.unstar(
+                shortcut = shortcut("may-whatsapp", "May"),
+                integrationId = "whatsapp",
+                favoriteId = androidFavoriteId,
+                group = false,
+            ),
+        )
+        assertEquals(
+            IntegratedMessageRoutePreference.Inherit,
+            routeStore.routes(androidFavoriteId).message,
+        )
+    }
+
     private fun testCipher(): AesGcmContactDataCipher {
         val generator = KeyGenerator.getInstance("AES")
         generator.init(256)
@@ -406,6 +566,18 @@ class FavoriteIntegratedContactStoreTest {
         )
     }
 
+    private fun testRouteCipher(): AesGcmContactDataCipher {
+        val generator = KeyGenerator.getInstance("AES")
+        generator.init(256)
+        val key = generator.generateKey()
+        return AesGcmContactDataCipher(
+            keyProvider = { key },
+            envelopeMagic = 0x4D_52_54_45,
+            authenticatedContext =
+                "openmink:favorite-person-action-routes:v1".toByteArray(Charsets.UTF_8),
+        )
+    }
+
     private fun shortcut(id: String, label: String) = LauncherShortcutTarget(
         label = label,
         packageName = "com.example.chat",
@@ -413,6 +585,27 @@ class FavoriteIntegratedContactStoreTest {
         userSerial = 0L,
         isWorkProfile = false,
     )
+}
+
+private object TestIdentityFingerprinter : IntegratedMessageRouteIdentityFingerprinter {
+    override fun fingerprint(
+        purpose: IntegratedMessageRouteFingerprintPurpose,
+        canonicalValue: String,
+    ): String = "${purpose.domain}:$canonicalValue"
+}
+
+private class CoordinatorRouteStorage : ContactDataBlobStorage {
+    private var bytes: ByteArray? = null
+
+    override fun read(): ByteArray? = bytes?.copyOf()
+
+    override fun write(bytes: ByteArray) {
+        this.bytes = bytes.copyOf()
+    }
+
+    override fun clear() {
+        bytes = null
+    }
 }
 
 private fun versionOnePayload(contact: FavoriteIntegratedContact): ByteArray =

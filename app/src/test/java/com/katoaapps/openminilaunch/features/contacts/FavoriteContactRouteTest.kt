@@ -5,6 +5,9 @@ import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.favoritePhoneFingerprint
 import com.katoaapps.openminilaunch.model.resolvePackage
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteKind
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreferenceTarget
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -35,7 +38,9 @@ class FavoriteContactRouteTest {
         val phoneNumber = "+15551234567"
         val routes = mapOf(
             contactKey to FavoriteContactActionRoutes(
-                message = ContactAppRoute.Package("com.example.messages"),
+                message = IntegratedMessageRoutePreference.fromLegacyPackage(
+                    "com.example.messages",
+                ),
                 call = ContactAppRoute.SystemDefault,
                 preferredPhoneFingerprint = favoritePhoneFingerprint(
                     FavoriteContactId.Android("opaque-contact-key"),
@@ -74,7 +79,7 @@ class FavoriteContactRouteTest {
         assertEquals(
             mapOf(
                 contactKey to FavoriteContactActionRoutes(
-                    message = ContactAppRoute.Package(packageName),
+                    message = IntegratedMessageRoutePreference.fromLegacyPackage(packageName),
                 ),
             ),
             FavoriteContactRouteCodec.decode(payload),
@@ -84,7 +89,9 @@ class FavoriteContactRouteTest {
     @Test fun identicalRouteSnapshotsProduceDifferentCiphertext() {
         val plaintext = FavoriteContactRouteCodec.encode(
             mapOf(
-                "android-contact:key" to FavoriteContactActionRoutes(ContactAppRoute.SystemDefault),
+                "android-contact:key" to FavoriteContactActionRoutes(
+                    message = IntegratedMessageRoutePreference.SystemMessages,
+                ),
             ),
         )
         val cipher = testCipher()
@@ -110,7 +117,9 @@ class FavoriteContactRouteTest {
         val persistence = EncryptedFavoriteContactRoutePersistence(storage, testCipher())
         val routes = mapOf(
             "android-contact:key" to FavoriteContactActionRoutes(
-                message = ContactAppRoute.Package("org.example.messages"),
+                message = IntegratedMessageRoutePreference.fromLegacyPackage(
+                    "org.example.messages",
+                ),
             ),
         )
         assertTrue(persistence.save(routes))
@@ -139,11 +148,30 @@ class FavoriteContactRouteTest {
             persistence.save(
                 mapOf(
                     "android-contact:key" to FavoriteContactActionRoutes(
-                        message = ContactAppRoute.SystemDefault,
+                        message = IntegratedMessageRoutePreference.SystemMessages,
                     ),
                 ),
             ),
         )
+    }
+
+    @Test fun exactMessagePreferenceRoundTripsWithoutReadableAddressData() {
+        val preference = IntegratedMessageRoutePreference.Integration(
+            IntegratedMessageRoutePreferenceTarget(
+                integrationId = "whatsapp",
+                packageName = "com.whatsapp",
+                userSerial = 10L,
+                providerAccountFingerprint = "account-fingerprint",
+                providerConversationFingerprint = "conversation-fingerprint",
+                kind = IntegratedMessageRouteKind.GROUP,
+                endpointFingerprint = "endpoint-fingerprint",
+            ),
+        )
+        val routes = mapOf(
+            "integrated-contact:family" to FavoriteContactActionRoutes(message = preference),
+        )
+
+        assertEquals(routes, FavoriteContactRouteCodec.decode(FavoriteContactRouteCodec.encode(routes)))
     }
 
     private fun testCipher(): AesGcmContactDataCipher {

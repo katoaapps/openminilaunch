@@ -30,6 +30,8 @@ import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactAddResult
 import com.katoaapps.openminilaunch.features.demo.DemoFavoriteData
 import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResult
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.integratedroutes.resolvePackage
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.AndroidContactPhone
 import com.katoaapps.openminilaunch.model.AndroidPhoneSelection
@@ -360,7 +362,7 @@ private fun FavoriteContactsContent(
                         displayName = contact.displayName,
                         detail = phone.label,
                     ),
-                    routes.message,
+                    routes.message.toContactAppRoute(),
                 )
             }
             FavoriteContactAction.CALL -> {
@@ -818,6 +820,12 @@ private fun FavoriteContactsContent(
             onDismiss = { showAddPerson = false },
         )
     }
+}
+
+private fun IntegratedMessageRoutePreference.toContactAppRoute(): ContactAppRoute = when (this) {
+    IntegratedMessageRoutePreference.Inherit -> ContactAppRoute.Inherit
+    IntegratedMessageRoutePreference.SystemMessages -> ContactAppRoute.SystemDefault
+    is IntegratedMessageRoutePreference.Integration -> ContactAppRoute.Package(target.packageName)
 }
 
 private data class PendingPhoneChoice(
