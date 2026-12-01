@@ -161,6 +161,7 @@ class IntegratedMessageRouteHandleVaultTest {
         IntegratedMessageRouteHandleSnapshot(
             routeId = requireNotNull(IntegratedMessageRouteId.create("route-$generation")),
             key = key,
+            identityStrength = IntegratedMessageRouteIdentityStrength.EXACT,
             generation = generation,
             replyAction = action,
             freeFormInputs = listOf("input"),

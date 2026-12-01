@@ -16,6 +16,7 @@ internal enum class IntegratedMessageRouteObservationSource(val priority: Int) {
 internal data class IntegratedMessageRouteHandleSnapshot<Action : Any, Input : Any>(
     val routeId: IntegratedMessageRouteId,
     val key: IntegratedMessageRouteKey,
+    val identityStrength: IntegratedMessageRouteIdentityStrength,
     val generation: Long,
     val replyAction: Action,
     val freeFormInputs: List<Input>,
@@ -156,6 +157,13 @@ internal class IntegratedMessageRouteHandleVault<Action : Any, Input : Any>(
     ): IntegratedMessageRouteHandleSnapshot<Action, Input>? = handles[key]?.copy(
         freeFormInputs = handles.getValue(key).freeFormInputs.toList(),
     )
+
+    /** Returns detached immutable snapshots so resolution never observes a changing vault. */
+    @Synchronized
+    fun snapshots(): List<IntegratedMessageRouteHandleSnapshot<Action, Input>> =
+        handles.values.map { snapshot ->
+            snapshot.copy(freeFormInputs = snapshot.freeFormInputs.toList())
+        }
 
     @Synchronized
     fun clear() = handles.clear()

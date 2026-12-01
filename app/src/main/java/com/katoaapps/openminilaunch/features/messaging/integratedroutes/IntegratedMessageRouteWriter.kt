@@ -151,6 +151,10 @@ internal class IntegratedMessageRouteWriter<Action : Any, Input : Any>(
         vault.snapshot(key)
     }
 
+    /** Freezes every currently executable handle for one deterministic resolution pass. */
+    suspend fun handleSnapshots(): List<IntegratedMessageRouteHandleSnapshot<Action, Input>> =
+        writerMutex.withLock { vault.snapshots() }
+
     private fun installHandle(
         candidate: IntegratedMessageRouteWriteCandidate<Action, Input>,
         record: IntegratedMessageRouteRecord,
@@ -162,6 +166,7 @@ internal class IntegratedMessageRouteWriter<Action : Any, Input : Any>(
             IntegratedMessageRouteHandleSnapshot(
                 routeId = record.routeId,
                 key = candidate.key,
+                identityStrength = candidate.identityStrength,
                 generation = generation,
                 replyAction = candidate.replyAction,
                 freeFormInputs = candidate.freeFormInputs.toList(),

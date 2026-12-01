@@ -31,6 +31,8 @@ internal class AndroidIntegratedMessageRouteNotificationExtractor(
         formatter = AndroidE164PhoneFormatter,
         fingerprinter = endpointFingerprinter,
     )
+    private val recipientEvidenceRegistry =
+        IntegratedMessageNotificationRecipientEvidenceRegistry.default()
     private val extractor =
         IntegratedMessageRouteNotificationExtractor<Notification.Action, RemoteInput>(
             identityFingerprinter,
@@ -68,7 +70,16 @@ internal class AndroidIntegratedMessageRouteNotificationExtractor(
         } else {
             null
         }
-        val phone = if (group) null else personUri?.canonicalPhoneAddress()
+        val recipientEvidence = recipientEvidenceRegistry.resolve(
+            packageName = sbn.packageName,
+            isGroupConversation = group,
+            standardEvidence = personUri?.canonicalPhoneAddress()?.let(
+                IntegratedMessageNotificationRecipientEvidence::PhoneAddress,
+            ),
+            stringExtra = extras::getString,
+        )
+        val phone = (recipientEvidence as?
+            IntegratedMessageNotificationRecipientEvidence.PhoneAddress)?.rawAddress
         val endpoint = phone?.let {
             phoneCanonicalizer.canonicalize(it, preferredPhoneRegion())
         }

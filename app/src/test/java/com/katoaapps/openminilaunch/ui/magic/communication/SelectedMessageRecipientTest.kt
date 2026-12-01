@@ -9,7 +9,12 @@ import org.junit.Test
 class SelectedMessageRecipientTest {
     @Test fun addressChipSurvivesSnapshot() {
         val selected = SelectedMessageRecipient.AddressRecipient(
-            CommunicationRecipient("+15551234567", "Alex", "Mobile", userEntered = false),
+            CommunicationRecipient(
+                address = "+15551234567",
+                displayName = "Alex",
+                detail = "Mobile",
+                contactLookupKey = "lookup-alex",
+            ),
             providerPackage = "org.example.messages",
         )
         assertEquals(selected, recipientFromSnapshot(selected.snapshot()))

@@ -80,6 +80,7 @@ internal object DemoSearchData {
                 },
                 phone = "+1 202-555-${(100 + id).toString().padStart(4, '0')}",
                 phoneLabel = phoneLabels[index % phoneLabels.size],
+                lookupKey = "demo-$id",
             )
         }
     }

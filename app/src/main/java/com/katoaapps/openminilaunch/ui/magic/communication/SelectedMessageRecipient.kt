@@ -41,6 +41,7 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
             put("name", recipient.displayName)
             put("detail", recipient.detail)
             put("entered", recipient.userEntered)
+            put("lookupKey", recipient.contactLookupKey.orEmpty())
             put("package", providerPackage.orEmpty())
             put("providerRouteOverridden", providerRouteOverridden)
         }
@@ -66,6 +67,7 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                 displayName = json.getString("name"),
                 detail = json.getString("detail"),
                 userEntered = json.optBoolean("entered"),
+                contactLookupKey = json.optString("lookupKey").takeIf(String::isNotBlank),
             ),
             providerPackage = json.optString("package").takeIf(String::isNotBlank),
             providerRouteOverridden = json.optBoolean("providerRouteOverridden"),
