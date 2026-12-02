@@ -20,6 +20,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,6 +73,7 @@ internal fun MagicInputField(
     enabled: Boolean,
     acceptPlatformTextInput: Boolean,
     focusRequester: FocusRequester,
+    onFocusGained: () -> Unit,
     onPlaced: () -> Unit,
     onSubmit: () -> Unit,
     onHardwareKeyUp: (Int) -> Unit,
@@ -126,6 +128,9 @@ internal fun MagicInputField(
             enabled = enabled,
             modifier = modifier
                 .focusRequester(focusRequester)
+                .onFocusChanged { focusState ->
+                    if (focusState.isFocused) onFocusGained()
+                }
                 .onGloballyPositioned { onPlaced() }
                 .onPreviewKeyEvent { event ->
                     val nativeEvent = event.nativeKeyEvent

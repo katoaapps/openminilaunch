@@ -1527,6 +1527,14 @@ internal fun MagicBoxContent(
                 focusRequester = focusRequester,
                 interactionSource = inputSurfaceInteractionSource,
                 onRefocus = { refocus(showSoftwareKeyboard = !useMinkKeyboard) },
+                onInputFocusGained = {
+                    if (useMinkKeyboard && minkKeyboardMinimized) {
+                        // A BasicTextField consumes its own tap before the surrounding surface.
+                        // Restore the custom keyboard when that tap gives the editor focus again.
+                        minkKeyboardMinimized = false
+                        keyboard?.hide()
+                    }
+                },
                 onTextChange = { value ->
                     updateEditorValue(value, correctHardwareInput = true)
                 },
