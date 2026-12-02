@@ -246,6 +246,19 @@ internal class LauncherSelectionStore(private val persistence: LauncherStorePers
         return true
     }
 
+    /** Removes launcher-owned folders and Quick Apps without resurrecting fresh-install seeds. */
+    fun clearFolderData() {
+        appGridAssignments.clear()
+        appFolders.clear()
+        appGridOrder.clear()
+        appGridOrder.addAll(freshHomeAppGridOrder)
+        confirmedAppGridChoices.clear()
+        confirmedAppGridChoices.addAll(configurableAppGridSlots)
+        drawerTargets.clear()
+        saveSelections(freshHomeFoldersInitialized = true)
+        persistence.saveAppGridOrder(appGridOrder)
+    }
+
     fun addDrawerTarget(targetKey: String): Boolean {
         val normalized = targetKey.trim()
         if (

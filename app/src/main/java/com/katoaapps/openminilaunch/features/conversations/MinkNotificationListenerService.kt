@@ -11,7 +11,7 @@ import android.provider.ContactsContract
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.content.ContextCompat
-import com.katoaapps.openminilaunch.integratedMessageRouteRuntime
+import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.model.ProviderAddressType
 
 /** Converts supported notification payloads into the local conversation model. */
@@ -22,7 +22,7 @@ class MinkNotificationListenerService : NotificationListenerService() {
         val active = runCatching { activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
         val snoozed = runCatching { snoozedNotifications.orEmpty().toList() }.getOrDefault(emptyList())
         replaceActiveConversations(active)
-        integratedMessageRouteRuntime.prime(active = active, snoozed = snoozed)
+        smartComposeRouteRuntime.prime(active = active, snoozed = snoozed)
     }
 
     override fun onListenerDisconnected() {
@@ -32,12 +32,12 @@ class MinkNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
-        integratedMessageRouteRuntime.notificationPosted(sbn)
+        smartComposeRouteRuntime.notificationPosted(sbn)
         toConversationNotification(sbn)?.let(ConversationNotificationStore::upsertNotification)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        integratedMessageRouteRuntime.notificationRemoved(sbn)
+        smartComposeRouteRuntime.notificationRemoved(sbn)
         ConversationNotificationStore.removeNotification(sbn.key)
     }
 

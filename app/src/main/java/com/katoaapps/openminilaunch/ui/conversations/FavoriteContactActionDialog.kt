@@ -44,7 +44,7 @@ import androidx.compose.ui.window.Dialog
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.contacts.CallingAppOption
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.AndroidContactPhone
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
@@ -71,7 +71,7 @@ internal fun FavoriteAndroidContactActionDialog(
     attentionColorArgb: Int?,
     onAction: (FavoriteContactAction) -> Unit,
     onPreferredPhone: (AndroidContactPhone?) -> Unit,
-    onMessageRoute: (IntegratedMessageRoutePreference) -> Unit,
+    onMessageRoute: (SmartComposeRoutePreference) -> Unit,
     onCallRoute: (ContactAppRoute) -> Unit,
     onAttentionColor: (Int?) -> Unit,
     onOpenContact: () -> Unit,
@@ -264,7 +264,7 @@ private fun ContactActionAppsSection(
     callingOptions: List<CallingAppOption>,
     attentionColorArgb: Int?,
     showActionRoutes: Boolean,
-    onMessageRoute: (IntegratedMessageRoutePreference) -> Unit,
+    onMessageRoute: (SmartComposeRoutePreference) -> Unit,
     onCallRoute: (ContactAppRoute) -> Unit,
     onAttentionColor: (Int?) -> Unit,
     modifier: Modifier = Modifier,
@@ -336,18 +336,18 @@ private fun FavoriteContactPrimaryActions(
 
 @Composable
 private fun MessageRoutePicker(
-    route: IntegratedMessageRoutePreference,
+    route: SmartComposeRoutePreference,
     options: List<MessagingProviderOption>,
-    onRoute: (IntegratedMessageRoutePreference) -> Unit,
+    onRoute: (SmartComposeRoutePreference) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val systemOption = options.firstOrNull(MessagingProviderOption::systemDefault)
     val packageOptions = options.filter { !it.systemDefault && it.installedPackageName != null }
     val currentLabel = when (route) {
-        IntegratedMessageRoutePreference.Inherit -> stringResource(R.string.use_messaging_setting)
-        IntegratedMessageRoutePreference.SystemMessages -> systemOption?.label
+        SmartComposeRoutePreference.Inherit -> stringResource(R.string.use_messaging_setting)
+        SmartComposeRoutePreference.SystemMessages -> systemOption?.label
             ?: stringResource(R.string.system_messages)
-        is IntegratedMessageRoutePreference.Integration -> options.firstOrNull {
+        is SmartComposeRoutePreference.Integration -> options.firstOrNull {
             it.installedPackageName == route.target.packageName
         }?.label ?: stringResource(R.string.app_unavailable)
     }
@@ -359,18 +359,18 @@ private fun MessageRoutePicker(
     ) {
         DropdownMenuItem(
             text = { Text(stringResource(R.string.use_messaging_setting)) },
-            onClick = { onRoute(IntegratedMessageRoutePreference.Inherit); expanded = false },
+            onClick = { onRoute(SmartComposeRoutePreference.Inherit); expanded = false },
         )
         DropdownMenuItem(
             text = { Text(systemOption?.label ?: stringResource(R.string.system_messages)) },
-            onClick = { onRoute(IntegratedMessageRoutePreference.SystemMessages); expanded = false },
+            onClick = { onRoute(SmartComposeRoutePreference.SystemMessages); expanded = false },
         )
         packageOptions.forEach { option ->
             val packageName = checkNotNull(option.installedPackageName)
             DropdownMenuItem(
                 text = { Text(option.label) },
                 onClick = {
-                    onRoute(IntegratedMessageRoutePreference.fromLegacyPackage(packageName))
+                    onRoute(SmartComposeRoutePreference.fromLegacyPackage(packageName))
                     expanded = false
                 },
             )

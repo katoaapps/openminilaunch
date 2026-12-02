@@ -12,6 +12,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.School
@@ -169,6 +170,11 @@ private fun MoreSettingsSection(
             status = stringResource(R.string.backup_local_file),
             icon = Icons.Default.ImportExport,
         ) { onNavigate(SettingsDestination.BACKUP_RESTORE) }
+        SettingsCategoryRow(
+            title = stringResource(R.string.manage_local_data),
+            subtitle = stringResource(R.string.manage_local_data_summary),
+            icon = Icons.Default.DeleteSweep,
+        ) { onNavigate(SettingsDestination.MANAGE_LOCAL_DATA) }
         SettingsCategoryRow(
             title = stringResource(R.string.system_settings),
             subtitle = stringResource(R.string.settings_system_summary),

@@ -1,8 +1,7 @@
 package com.katoaapps.openminilaunch.features.contacts
 
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteKind
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreferenceTarget
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import java.io.ByteArrayInputStream
@@ -40,7 +39,7 @@ internal object FavoriteContactRouteCodec {
         val persisted = routes
             .filterKeys(String::isNotBlank)
             .filterValues {
-                it.message != IntegratedMessageRoutePreference.Inherit ||
+                it.message != SmartComposeRoutePreference.Inherit ||
                     it.call != ContactAppRoute.Inherit ||
                     it.preferredPhoneFingerprint != null
             }
@@ -94,7 +93,7 @@ internal object FavoriteContactRouteCodec {
                             null
                         },
                     )
-                    if (routes.message != IntegratedMessageRoutePreference.Inherit ||
+                    if (routes.message != SmartComposeRoutePreference.Inherit ||
                         routes.call != ContactAppRoute.Inherit ||
                         routes.preferredPhoneFingerprint != null
                     ) {
@@ -118,12 +117,12 @@ internal object FavoriteContactRouteCodec {
     }
 
     private fun DataOutputStream.writeMessagePreference(
-        preference: IntegratedMessageRoutePreference,
+        preference: SmartComposeRoutePreference,
     ) {
         when (preference) {
-            IntegratedMessageRoutePreference.Inherit -> writeByte(MESSAGE_INHERIT)
-            IntegratedMessageRoutePreference.SystemMessages -> writeByte(MESSAGE_SYSTEM_MESSAGES)
-            is IntegratedMessageRoutePreference.Integration -> {
+            SmartComposeRoutePreference.Inherit -> writeByte(MESSAGE_INHERIT)
+            SmartComposeRoutePreference.SystemMessages -> writeByte(MESSAGE_SYSTEM_MESSAGES)
+            is SmartComposeRoutePreference.Integration -> {
                 writeByte(MESSAGE_INTEGRATION)
                 with(preference.target) {
                     writeBoundedString(integrationId, MAX_INTEGRATION_ID_BYTES)
@@ -138,20 +137,20 @@ internal object FavoriteContactRouteCodec {
                         providerConversationFingerprint,
                         MAX_ROUTE_FINGERPRINT_BYTES,
                     )
-                    writeBoolean(kind != null)
-                    if (kind != null) writeInt(kind.ordinal)
+                    // Retain the v3 wire slot while route kind is no longer part of identity.
+                    writeBoolean(false)
                     writeNullableBoundedString(endpointFingerprint, MAX_ROUTE_FINGERPRINT_BYTES)
                 }
             }
         }
     }
 
-    private fun DataInputStream.readMessagePreference(): IntegratedMessageRoutePreference =
+    private fun DataInputStream.readMessagePreference(): SmartComposeRoutePreference =
         when (readUnsignedByte()) {
-            MESSAGE_INHERIT -> IntegratedMessageRoutePreference.Inherit
-            MESSAGE_SYSTEM_MESSAGES -> IntegratedMessageRoutePreference.SystemMessages
-            MESSAGE_INTEGRATION -> IntegratedMessageRoutePreference.Integration(
-                IntegratedMessageRoutePreferenceTarget(
+            MESSAGE_INHERIT -> SmartComposeRoutePreference.Inherit
+            MESSAGE_SYSTEM_MESSAGES -> SmartComposeRoutePreference.SystemMessages
+            MESSAGE_INTEGRATION -> SmartComposeRoutePreference.Integration(
+                SmartComposeRoutePreferenceTarget(
                     integrationId = readBoundedString(MAX_INTEGRATION_ID_BYTES),
                     packageName = readBoundedString(MAX_PACKAGE_BYTES),
                     userSerial = if (readBoolean()) readLong() else null,
@@ -161,24 +160,18 @@ internal object FavoriteContactRouteCodec {
                     providerConversationFingerprint = readNullableBoundedString(
                         MAX_ROUTE_FINGERPRINT_BYTES,
                     ),
-                    kind = if (readBoolean()) {
-                        IntegratedMessageRouteKind.entries.getOrNull(readInt())
-                            ?: throw IOException("Invalid message route kind")
-                    } else {
-                        null
-                    },
-                    endpointFingerprint = readNullableBoundedString(MAX_ROUTE_FINGERPRINT_BYTES),
+                    endpointFingerprint = readLegacyKindThenEndpoint(),
                 ),
             )
             else -> throw IOException("Unknown favorite message preference")
         }
 
-    private fun DataInputStream.readLegacyMessagePreference(): IntegratedMessageRoutePreference =
+    private fun DataInputStream.readLegacyMessagePreference(): SmartComposeRoutePreference =
         when (val legacy = readRoute()) {
-            ContactAppRoute.Inherit -> IntegratedMessageRoutePreference.Inherit
-            ContactAppRoute.SystemDefault -> IntegratedMessageRoutePreference.SystemMessages
+            ContactAppRoute.Inherit -> SmartComposeRoutePreference.Inherit
+            ContactAppRoute.SystemDefault -> SmartComposeRoutePreference.SystemMessages
             is ContactAppRoute.Package ->
-                IntegratedMessageRoutePreference.fromLegacyPackage(legacy.packageName)
+                SmartComposeRoutePreference.fromLegacyPackage(legacy.packageName)
         }
 
     private fun DataInputStream.readRoute(): ContactAppRoute = when (readUnsignedByte()) {
@@ -222,6 +215,13 @@ internal object FavoriteContactRouteCodec {
     private fun DataInputStream.readNullableBoundedString(maximumBytes: Int): String? =
         if (readBoolean()) readBoundedString(maximumBytes) else null
 
+    private fun DataInputStream.readLegacyKindThenEndpoint(): String? {
+        if (readBoolean() && readInt() !in LEGACY_ROUTE_KIND_DIRECT..LEGACY_ROUTE_KIND_GROUP) {
+            throw IOException("Invalid message route kind")
+        }
+        return readNullableBoundedString(MAX_ROUTE_FINGERPRINT_BYTES)
+    }
+
     private const val PAYLOAD_MAGIC = 0x4D_52_54_50 // MRTP
     private const val LEGACY_PAYLOAD_VERSION = 1
     private const val PAYLOAD_VERSION = 3
@@ -237,4 +237,6 @@ internal object FavoriteContactRouteCodec {
     private const val MESSAGE_INHERIT = 0
     private const val MESSAGE_SYSTEM_MESSAGES = 1
     private const val MESSAGE_INTEGRATION = 2
+    private const val LEGACY_ROUTE_KIND_DIRECT = 0
+    private const val LEGACY_ROUTE_KIND_GROUP = 1
 }

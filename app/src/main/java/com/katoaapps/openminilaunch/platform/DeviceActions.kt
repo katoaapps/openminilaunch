@@ -189,10 +189,7 @@ class DeviceActions(private val context: Context) {
                 shortcutCategories = launcherShortcutRepository.categories(shortcut),
             )
 
-    /**
-     * Tries the provider's Direct Share draft contract first and preserves the existing shortcut
-     * launch as a safe fallback when the installed provider version no longer accepts it.
-     */
+    /** Tries the provider's Direct Share draft contract without discarding an unaccepted body. */
     internal fun openConversationShortcutDraft(
         shortcut: LauncherShortcutTarget,
         body: String,
@@ -203,11 +200,10 @@ class DeviceActions(private val context: Context) {
             shortcutCategories = launcherShortcutRepository.categories(shortcut),
             body = body,
         )
-        return when {
-            draftOpened -> ConversationShortcutDraftResult.DRAFT_OPENED
-            launcherShortcutRepository.launch(shortcut) ->
-                ConversationShortcutDraftResult.CONVERSATION_OPENED
-            else -> ConversationShortcutDraftResult.FAILED
+        return if (draftOpened) {
+            ConversationShortcutDraftResult.DRAFT_OPENED
+        } else {
+            ConversationShortcutDraftResult.FAILED
         }
     }
 

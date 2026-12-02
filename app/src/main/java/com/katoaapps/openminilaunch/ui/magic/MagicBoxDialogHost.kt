@@ -3,12 +3,14 @@ package com.katoaapps.openminilaunch.ui.magic
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.katoaapps.openminilaunch.R
-import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
-import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
 import com.katoaapps.openminilaunch.features.ai.AiProviderOption
 import com.katoaapps.openminilaunch.features.messaging.MessageDraft
+import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
+import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteCandidate
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.LaunchableApp
+import com.katoaapps.openminilaunch.ui.magic.communication.AutomaticMessageRouteChoiceDialog
 import com.katoaapps.openminilaunch.ui.magic.communication.NewMessageChooserDialog
 import com.katoaapps.openminilaunch.ui.onboarding.FileSearchScopeDialog
 import com.katoaapps.openminilaunch.ui.settings.AiProviderPickerDialog
@@ -75,6 +77,7 @@ internal fun MagicDraftDialogHost(
 @Composable
 internal fun MagicPickerDialogHost(
     messageDraft: MessageDraft?,
+    automaticRouteCandidates: List<SmartComposeRouteCandidate>?,
     messagingOptions: List<MessagingProviderOption>,
     messagingOptionsLoaded: Boolean,
     preferredMessagingPackage: String?,
@@ -90,6 +93,10 @@ internal fun MagicPickerDialogHost(
     onInstallMessagingProvider: (MessagingProviderOption) -> Unit,
     onSeeAllMessagingApps: (MessageDraft) -> Unit,
     onDismissMessaging: () -> Unit,
+    automaticRouteAppLabel: (String) -> String,
+    automaticRouteIsWorkProfile: (SmartComposeRouteCandidate) -> Boolean,
+    onAutomaticRoute: (SmartComposeRouteCandidate) -> Unit,
+    onDismissAutomaticRoutes: () -> Unit,
     onSeeAllAiApps: () -> Unit,
     onAiProvider: (AiProviderOption) -> Unit,
     onInstallAiProvider: (AiProviderOption) -> Unit,
@@ -97,6 +104,15 @@ internal fun MagicPickerDialogHost(
     onAllAiApp: (LaunchableApp) -> Unit,
     onDismissAllAi: () -> Unit,
 ) {
+    automaticRouteCandidates?.let { candidates ->
+        AutomaticMessageRouteChoiceDialog(
+            candidates = candidates,
+            appLabel = automaticRouteAppLabel,
+            isWorkProfile = automaticRouteIsWorkProfile,
+            onSelect = onAutomaticRoute,
+            onDismiss = onDismissAutomaticRoutes,
+        )
+    }
     messageDraft?.let { draft ->
         NewMessageChooserDialog(
             draft = draft,

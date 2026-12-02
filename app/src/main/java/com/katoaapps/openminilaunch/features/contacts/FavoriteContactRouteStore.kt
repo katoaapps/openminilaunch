@@ -1,11 +1,12 @@
 package com.katoaapps.openminilaunch.features.contacts
 
 import android.content.Context
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import java.io.File
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Stores only encrypted, local action preferences for a person.
@@ -19,8 +20,17 @@ internal class FavoriteContactRouteStore internal constructor(
     private val persistence: EncryptedFavoriteContactRoutePersistence,
 ) {
     private var cachedRoutes: Map<String, FavoriteContactActionRoutes>? = null
+    private var cachedRevision = -1L
 
     constructor(context: Context) : this(createPersistence(context.applicationContext))
+
+    @Synchronized
+    fun clear(): Boolean {
+        if (!persistence.save(emptyMap())) return false
+        cachedRoutes = emptyMap()
+        cachedRevision = sharedRevision.incrementAndGet()
+        return true
+    }
 
     @Synchronized
     fun routes(contactId: FavoriteContactId): FavoriteContactActionRoutes =
@@ -29,7 +39,7 @@ internal class FavoriteContactRouteStore internal constructor(
     @Synchronized
     fun updateMessage(
         contactId: FavoriteContactId,
-        preference: IntegratedMessageRoutePreference,
+        preference: SmartComposeRoutePreference,
     ): Boolean = update(contactId) { it.copy(message = preference.normalized()) }
 
     @Synchronized
@@ -57,15 +67,21 @@ internal class FavoriteContactRouteStore internal constructor(
         }
         if (updated == current) return true
 
-        // Keep the last successfully persisted snapshot authoritative. A storage or Keystore
-        // failure must not make the UI claim a route was saved when it was not.
         if (!persistence.save(updated)) return false
         cachedRoutes = updated
+        cachedRevision = sharedRevision.incrementAndGet()
         return true
     }
 
-    private fun allRoutes(): Map<String, FavoriteContactActionRoutes> = cachedRoutes
-        ?: persistence.load().also { cachedRoutes = it }
+    private fun allRoutes(): Map<String, FavoriteContactActionRoutes> {
+        val currentRevision = sharedRevision.get()
+        return cachedRoutes
+            ?.takeIf { cachedRevision == currentRevision }
+            ?: persistence.load().also {
+                cachedRoutes = it
+                cachedRevision = currentRevision
+            }
+    }
 
     private companion object {
         // These persisted identifiers intentionally retain their pre-normalization names so an
@@ -73,6 +89,7 @@ internal class FavoriteContactRouteStore internal constructor(
         const val LEGACY_PREFERENCES_NAME = "favorite_person_action_routes_v1"
         const val ENCRYPTED_FILE_NAME = "favorite_person_action_routes_v1.enc"
         const val KEY_ALIAS = "mink.favorite-person-action-routes.aes-gcm.v1"
+        val sharedRevision = AtomicLong(0L)
 
         fun createPersistence(context: Context): EncryptedFavoriteContactRoutePersistence {
             // The first development pass used plaintext SharedPreferences. Never leave that file
@@ -98,14 +115,14 @@ private fun ContactAppRoute.normalized(): ContactAppRoute = when (this) {
     else -> this
 }
 
-private fun IntegratedMessageRoutePreference.normalized(): IntegratedMessageRoutePreference =
+private fun SmartComposeRoutePreference.normalized(): SmartComposeRoutePreference =
     when (this) {
-        is IntegratedMessageRoutePreference.Integration ->
-            if (target.packageName.isBlank()) IntegratedMessageRoutePreference.Inherit else this
+        is SmartComposeRoutePreference.Integration ->
+            if (target.packageName.isBlank()) SmartComposeRoutePreference.Inherit else this
         else -> this
     }
 
 private fun FavoriteContactActionRoutes.isInherited(): Boolean =
-    message == IntegratedMessageRoutePreference.Inherit &&
+    message == SmartComposeRoutePreference.Inherit &&
         call == ContactAppRoute.Inherit &&
         preferredPhoneFingerprint == null

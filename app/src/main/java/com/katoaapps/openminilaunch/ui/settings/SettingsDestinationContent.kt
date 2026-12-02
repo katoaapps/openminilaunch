@@ -153,6 +153,10 @@ internal fun SettingsDestinationContent(
             store = store,
             goBack = onNavigateBack,
         )
+        SettingsDestination.MANAGE_LOCAL_DATA -> ManageLocalDataSettingsPage(
+            store = store,
+            goBack = onNavigateBack,
+        )
         SettingsDestination.PERMISSIONS -> PermissionsSettingsPage(
             state = permissionState,
             actions = permissionActions,

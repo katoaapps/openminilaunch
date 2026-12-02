@@ -6,6 +6,7 @@ internal data class CommunicationRecipient(
     val displayName: String,
     val detail: String,
     val userEntered: Boolean = false,
+    val contactLookupKey: String? = null,
 )
 
 internal fun ContactResult.toCommunicationRecipient(): CommunicationRecipient =
@@ -13,6 +14,7 @@ internal fun ContactResult.toCommunicationRecipient(): CommunicationRecipient =
         address = phone,
         displayName = name,
         detail = phoneLabel,
+        contactLookupKey = lookupKey,
     )
 
 internal fun userEnteredRecipient(identifier: String): CommunicationRecipient {

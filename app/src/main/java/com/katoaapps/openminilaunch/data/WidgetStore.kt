@@ -57,6 +57,11 @@ internal class WidgetStore(
         return entries.removeAt(index).also { save() }
     }
 
+    fun clear(): List<WidgetEntry> = entries.toList().also {
+        entries.clear()
+        save()
+    }
+
     fun setSize(appWidgetId: Int, size: WidgetGridSize) {
         if (size.columns !in 1..4 || size.rows !in 1..5) return
         val index = entries.indexOfFirst {

@@ -9,7 +9,12 @@ import org.junit.Test
 class SelectedMessageRecipientTest {
     @Test fun addressChipSurvivesSnapshot() {
         val selected = SelectedMessageRecipient.AddressRecipient(
-            CommunicationRecipient("+15551234567", "Alex", "Mobile", userEntered = false),
+            CommunicationRecipient(
+                address = "+15551234567",
+                displayName = "Alex",
+                detail = "Mobile",
+                contactLookupKey = "lookup-alex",
+            ),
             providerPackage = "org.example.messages",
         )
         assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
@@ -25,6 +30,26 @@ class SelectedMessageRecipientTest {
                 isWorkProfile = false,
             ),
         )
+        assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
+    }
+
+    @Test fun conversationAddressFallbackSurvivesSnapshot() {
+        val selected = SelectedMessageRecipient.ConversationRecipient(
+            conversationShortcut = LauncherShortcutTarget(
+                label = "Kelsey",
+                packageName = "com.google.android.apps.messaging",
+                shortcutId = "conversation:kelsey",
+                userSerial = 0,
+                isWorkProfile = false,
+            ),
+            recipient = CommunicationRecipient(
+                address = "+15551234567",
+                displayName = "Kelsey",
+                detail = "Mobile",
+                contactLookupKey = "lookup-kelsey",
+            ),
+        )
+
         assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
     }
 

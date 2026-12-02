@@ -5,9 +5,8 @@ import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.favoritePhoneFingerprint
 import com.katoaapps.openminilaunch.model.resolvePackage
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteKind
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreferenceTarget
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -38,7 +37,7 @@ class FavoriteContactRouteTest {
         val phoneNumber = "+15551234567"
         val routes = mapOf(
             contactKey to FavoriteContactActionRoutes(
-                message = IntegratedMessageRoutePreference.fromLegacyPackage(
+                message = SmartComposeRoutePreference.fromLegacyPackage(
                     "com.example.messages",
                 ),
                 call = ContactAppRoute.SystemDefault,
@@ -79,7 +78,7 @@ class FavoriteContactRouteTest {
         assertEquals(
             mapOf(
                 contactKey to FavoriteContactActionRoutes(
-                    message = IntegratedMessageRoutePreference.fromLegacyPackage(packageName),
+                    message = SmartComposeRoutePreference.fromLegacyPackage(packageName),
                 ),
             ),
             FavoriteContactRouteCodec.decode(payload),
@@ -90,7 +89,7 @@ class FavoriteContactRouteTest {
         val plaintext = FavoriteContactRouteCodec.encode(
             mapOf(
                 "android-contact:key" to FavoriteContactActionRoutes(
-                    message = IntegratedMessageRoutePreference.SystemMessages,
+                    message = SmartComposeRoutePreference.SystemMessages,
                 ),
             ),
         )
@@ -117,7 +116,7 @@ class FavoriteContactRouteTest {
         val persistence = EncryptedFavoriteContactRoutePersistence(storage, testCipher())
         val routes = mapOf(
             "android-contact:key" to FavoriteContactActionRoutes(
-                message = IntegratedMessageRoutePreference.fromLegacyPackage(
+                message = SmartComposeRoutePreference.fromLegacyPackage(
                     "org.example.messages",
                 ),
             ),
@@ -148,7 +147,7 @@ class FavoriteContactRouteTest {
             persistence.save(
                 mapOf(
                     "android-contact:key" to FavoriteContactActionRoutes(
-                        message = IntegratedMessageRoutePreference.SystemMessages,
+                        message = SmartComposeRoutePreference.SystemMessages,
                     ),
                 ),
             ),
@@ -156,14 +155,13 @@ class FavoriteContactRouteTest {
     }
 
     @Test fun exactMessagePreferenceRoundTripsWithoutReadableAddressData() {
-        val preference = IntegratedMessageRoutePreference.Integration(
-            IntegratedMessageRoutePreferenceTarget(
+        val preference = SmartComposeRoutePreference.Integration(
+            SmartComposeRoutePreferenceTarget(
                 integrationId = "whatsapp",
                 packageName = "com.whatsapp",
                 userSerial = 10L,
                 providerAccountFingerprint = "account-fingerprint",
                 providerConversationFingerprint = "conversation-fingerprint",
-                kind = IntegratedMessageRouteKind.GROUP,
                 endpointFingerprint = "endpoint-fingerprint",
             ),
         )
@@ -172,6 +170,27 @@ class FavoriteContactRouteTest {
         )
 
         assertEquals(routes, FavoriteContactRouteCodec.decode(FavoriteContactRouteCodec.encode(routes)))
+    }
+
+    @Test fun clearingOneStoreInstanceIsVisibleToOtherLiveInstances() {
+        val storage = MemoryRouteStorage()
+        val cipher = testCipher()
+        val first = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(storage, cipher),
+        )
+        val second = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(storage, cipher),
+        )
+        val contactId = FavoriteContactId.Android("lookup")
+        assertTrue(first.updateMessage(contactId, SmartComposeRoutePreference.SystemMessages))
+        assertEquals(
+            SmartComposeRoutePreference.SystemMessages,
+            second.routes(contactId).message,
+        )
+
+        assertTrue(second.clear())
+
+        assertEquals(SmartComposeRoutePreference.Inherit, first.routes(contactId).message)
     }
 
     private fun testCipher(): AesGcmContactDataCipher {

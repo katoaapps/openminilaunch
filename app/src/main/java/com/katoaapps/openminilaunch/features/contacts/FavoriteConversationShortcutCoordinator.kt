@@ -1,9 +1,8 @@
 package com.katoaapps.openminilaunch.features.contacts
 
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreferenceTarget
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteIdentityFingerprinter
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteKind
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteIdentityFingerprinter
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
@@ -37,7 +36,7 @@ internal sealed interface FavoriteConversationShortcutUnstarResult {
 internal class FavoriteConversationShortcutCoordinator(
     private val integratedContacts: FavoriteIntegratedContactStore,
     private val preferences: FavoriteContactRouteStore,
-    private val identityFingerprinter: IntegratedMessageRouteIdentityFingerprinter,
+    private val identityFingerprinter: SmartComposeRouteIdentityFingerprinter,
 ) {
     fun star(
         shortcut: LauncherShortcutTarget,
@@ -46,14 +45,9 @@ internal class FavoriteConversationShortcutCoordinator(
         group: Boolean,
     ): FavoriteConversationShortcutStarResult {
         val exactTarget = runCatching {
-            IntegratedMessageRoutePreferenceTarget.fromConversationShortcut(
+            SmartComposeRoutePreferenceTarget.fromConversationShortcut(
                 integrationId = integrationId,
                 shortcut = shortcut,
-                kind = if (group) {
-                    IntegratedMessageRouteKind.GROUP
-                } else {
-                    IntegratedMessageRouteKind.DIRECT
-                },
                 identityFingerprinter = identityFingerprinter,
             )
         }.getOrNull() ?: return FavoriteConversationShortcutStarResult.Failed
@@ -78,7 +72,7 @@ internal class FavoriteConversationShortcutCoordinator(
                 mutation.favoriteId ?: return FavoriteConversationShortcutStarResult.Failed
             }
         }
-        val desiredPreference = IntegratedMessageRoutePreference.Integration(exactTarget)
+        val desiredPreference = SmartComposeRoutePreference.Integration(exactTarget)
         val alreadyPreferred = preferences.routes(favoriteId).message == desiredPreference
         if (!preferences.updateMessage(favoriteId, desiredPreference)) {
             when (shortcutMutation) {
@@ -112,24 +106,19 @@ internal class FavoriteConversationShortcutCoordinator(
         group: Boolean,
     ): FavoriteConversationShortcutUnstarResult {
         val exactTarget = runCatching {
-            IntegratedMessageRoutePreferenceTarget.fromConversationShortcut(
+            SmartComposeRoutePreferenceTarget.fromConversationShortcut(
                 integrationId = integrationId,
                 shortcut = shortcut,
-                kind = if (group) {
-                    IntegratedMessageRouteKind.GROUP
-                } else {
-                    IntegratedMessageRouteKind.DIRECT
-                },
                 identityFingerprinter = identityFingerprinter,
             )
         }.getOrNull() ?: return FavoriteConversationShortcutUnstarResult.Failed
-        val exactPreference = IntegratedMessageRoutePreference.Integration(exactTarget)
+        val exactPreference = SmartComposeRoutePreference.Integration(exactTarget)
         val clearsDefault = preferences.routes(favoriteId).message == exactPreference
 
         if (favoriteId is FavoriteContactId.Android) {
             if (group || !clearsDefault) return FavoriteConversationShortcutUnstarResult.Failed
             return if (
-                preferences.updateMessage(favoriteId, IntegratedMessageRoutePreference.Inherit)
+                preferences.updateMessage(favoriteId, SmartComposeRoutePreference.Inherit)
             ) {
                 FavoriteConversationShortcutUnstarResult.Unstarred(favoriteId)
             } else {
@@ -149,7 +138,7 @@ internal class FavoriteConversationShortcutCoordinator(
             is FavoriteShortcutMutationResult.Detached -> {
                 if (!clearsDefault || preferences.updateMessage(
                         favoriteId,
-                        IntegratedMessageRoutePreference.Inherit,
+                        SmartComposeRoutePreference.Inherit,
                     )
                 ) {
                     FavoriteConversationShortcutUnstarResult.Unstarred(favoriteId)

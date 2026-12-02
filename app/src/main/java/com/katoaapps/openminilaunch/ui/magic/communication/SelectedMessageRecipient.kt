@@ -23,8 +23,8 @@ internal sealed interface SelectedMessageRecipient {
 
     data class ConversationRecipient(
         override val conversationShortcut: LauncherShortcutTarget,
+        override val recipient: CommunicationRecipient? = null,
     ) : SelectedMessageRecipient {
-        override val recipient: CommunicationRecipient? = null
         override val providerPackage: String = conversationShortcut.packageName
         override val label: String = conversationShortcut.label
     }
@@ -41,6 +41,7 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
             put("name", recipient.displayName)
             put("detail", recipient.detail)
             put("entered", recipient.userEntered)
+            put("lookupKey", recipient.contactLookupKey.orEmpty())
             put("package", providerPackage.orEmpty())
             put("providerRouteOverridden", providerRouteOverridden)
         }
@@ -53,6 +54,12 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
             put("work", conversationShortcut.isWorkProfile)
             put("available", conversationShortcut.isAvailable)
             put("key", conversationShortcut.selectionKey)
+            recipient?.let { fallback ->
+                put("fallbackAddress", fallback.address)
+                put("fallbackName", fallback.displayName)
+                put("fallbackDetail", fallback.detail)
+                put("fallbackLookupKey", fallback.contactLookupKey.orEmpty())
+            }
         }
     }
 }.toString()
@@ -66,12 +73,13 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                 displayName = json.getString("name"),
                 detail = json.getString("detail"),
                 userEntered = json.optBoolean("entered"),
+                contactLookupKey = json.optString("lookupKey").takeIf(String::isNotBlank),
             ),
             providerPackage = json.optString("package").takeIf(String::isNotBlank),
             providerRouteOverridden = json.optBoolean("providerRouteOverridden"),
         )
         "conversation" -> SelectedMessageRecipient.ConversationRecipient(
-            LauncherShortcutTarget(
+            conversationShortcut = LauncherShortcutTarget(
                 label = json.getString("label"),
                 packageName = json.getString("package"),
                 shortcutId = json.getString("id"),
@@ -80,6 +88,19 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                 isAvailable = json.optBoolean("available", true),
                 selectionKey = json.getString("key"),
             ),
+            recipient = json.optString("fallbackAddress")
+                .takeIf(String::isNotBlank)
+                ?.let { address ->
+                    CommunicationRecipient(
+                        address = address,
+                        displayName = json.optString("fallbackName").ifBlank {
+                            json.getString("label")
+                        },
+                        detail = json.optString("fallbackDetail"),
+                        contactLookupKey = json.optString("fallbackLookupKey")
+                            .takeIf(String::isNotBlank),
+                    )
+                },
         )
         else -> null
     }

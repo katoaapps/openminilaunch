@@ -222,6 +222,21 @@ class ConversationNotificationStoreTest {
     }
 
     @Test
+    fun clearingReconcilerAllowsPreviouslySuppressedContentAgain() {
+        val reconciler = ConversationNotificationReconciler()
+        val dismissed = notification(
+            postedAt = 500L,
+            messages = listOf(message(id = "first", timestamp = 400L)),
+        )
+        reconciler.suppress(dismissed)
+        assertFalse(reconciler.shouldDisplay(dismissed))
+
+        reconciler.clear()
+
+        assertTrue(reconciler.shouldDisplay(dismissed))
+    }
+
+    @Test
     fun onlyReadDeleteAndArchiveActionsResolveNotifications() {
         assertTrue(
             resolvesConversationNotification(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ),
