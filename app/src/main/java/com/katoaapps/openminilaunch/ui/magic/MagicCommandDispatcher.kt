@@ -37,7 +37,11 @@ internal fun dispatchMagicCommand(
                 when (val recipient = checkNotNull(selectedRecipient)) {
                     is SelectedMessageRecipient.ConversationRecipient -> {
                         onConversationShortcutMessage(
-                            ConversationShortcutDraft(recipient.conversationShortcut, payload),
+                            ConversationShortcutDraft(
+                                shortcut = recipient.conversationShortcut,
+                                body = payload,
+                                fallbackRecipient = recipient.recipient,
+                            ),
                         )
                     }
                     is SelectedMessageRecipient.AddressRecipient -> {

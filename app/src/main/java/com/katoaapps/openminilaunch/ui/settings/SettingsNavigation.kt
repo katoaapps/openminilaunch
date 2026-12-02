@@ -24,6 +24,7 @@ internal enum class SettingsDestination {
     FILE_SEARCH,
     MINK_DAY,
     BACKUP_RESTORE,
+    MANAGE_LOCAL_DATA,
     PERMISSIONS,
     ABOUT,
     TUTORIALS,
@@ -155,6 +156,7 @@ internal fun settingsPathTo(destination: SettingsDestination): List<SettingsDest
     SettingsDestination.CALLING,
     SettingsDestination.MINK_DAY,
     SettingsDestination.BACKUP_RESTORE,
+    SettingsDestination.MANAGE_LOCAL_DATA,
     SettingsDestination.PERMISSIONS,
     SettingsDestination.ABOUT,
     SettingsDestination.TUTORIALS -> listOf(SettingsDestination.OVERVIEW, destination)

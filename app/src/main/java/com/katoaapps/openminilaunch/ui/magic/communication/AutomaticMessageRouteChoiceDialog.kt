@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.katoaapps.openminilaunch.R
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteCandidate
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteCandidate
 import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
 import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.theme.Dimens
@@ -29,10 +29,10 @@ import com.katoaapps.openminilaunch.ui.theme.MagicTextColor
 /** Minimal Phase 5 chooser used only when automatic mode cannot safely select a profile. */
 @Composable
 internal fun AutomaticMessageRouteChoiceDialog(
-    candidates: List<IntegratedMessageRouteCandidate>,
+    candidates: List<SmartComposeRouteCandidate>,
     appLabel: (String) -> String,
-    isWorkProfile: (IntegratedMessageRouteCandidate) -> Boolean,
-    onSelect: (IntegratedMessageRouteCandidate) -> Unit,
+    isWorkProfile: (SmartComposeRouteCandidate) -> Boolean,
+    onSelect: (SmartComposeRouteCandidate) -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(

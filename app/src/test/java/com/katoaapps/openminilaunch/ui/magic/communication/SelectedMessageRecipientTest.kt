@@ -33,6 +33,26 @@ class SelectedMessageRecipientTest {
         assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
     }
 
+    @Test fun conversationAddressFallbackSurvivesSnapshot() {
+        val selected = SelectedMessageRecipient.ConversationRecipient(
+            conversationShortcut = LauncherShortcutTarget(
+                label = "Kelsey",
+                packageName = "com.google.android.apps.messaging",
+                shortcutId = "conversation:kelsey",
+                userSerial = 0,
+                isWorkProfile = false,
+            ),
+            recipient = CommunicationRecipient(
+                address = "+15551234567",
+                displayName = "Kelsey",
+                detail = "Mobile",
+                contactLookupKey = "lookup-kelsey",
+            ),
+        )
+
+        assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
+    }
+
     @Test fun explicitSystemMessagesRouteSurvivesSnapshot() {
         val selected = SelectedMessageRecipient.AddressRecipient(
             CommunicationRecipient("+15551234567", "Alex", "Mobile"),

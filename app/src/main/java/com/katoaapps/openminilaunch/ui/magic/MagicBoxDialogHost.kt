@@ -7,7 +7,7 @@ import com.katoaapps.openminilaunch.features.ai.AiProviderOption
 import com.katoaapps.openminilaunch.features.messaging.MessageDraft
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteCandidate
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteCandidate
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.LaunchableApp
 import com.katoaapps.openminilaunch.ui.magic.communication.AutomaticMessageRouteChoiceDialog
@@ -77,7 +77,7 @@ internal fun MagicDraftDialogHost(
 @Composable
 internal fun MagicPickerDialogHost(
     messageDraft: MessageDraft?,
-    automaticRouteCandidates: List<IntegratedMessageRouteCandidate>?,
+    automaticRouteCandidates: List<SmartComposeRouteCandidate>?,
     messagingOptions: List<MessagingProviderOption>,
     messagingOptionsLoaded: Boolean,
     preferredMessagingPackage: String?,
@@ -94,8 +94,8 @@ internal fun MagicPickerDialogHost(
     onSeeAllMessagingApps: (MessageDraft) -> Unit,
     onDismissMessaging: () -> Unit,
     automaticRouteAppLabel: (String) -> String,
-    automaticRouteIsWorkProfile: (IntegratedMessageRouteCandidate) -> Boolean,
-    onAutomaticRoute: (IntegratedMessageRouteCandidate) -> Unit,
+    automaticRouteIsWorkProfile: (SmartComposeRouteCandidate) -> Boolean,
+    onAutomaticRoute: (SmartComposeRouteCandidate) -> Unit,
     onDismissAutomaticRoutes: () -> Unit,
     onSeeAllAiApps: () -> Unit,
     onAiProvider: (AiProviderOption) -> Unit,

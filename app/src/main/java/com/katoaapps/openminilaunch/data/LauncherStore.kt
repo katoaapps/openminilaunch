@@ -20,7 +20,9 @@ import com.katoaapps.openminilaunch.features.conversations.ConversationNotificat
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAttentionColorStore
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionReconciler
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactOrderStore
+import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactStore
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionPendingStore
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
 import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.features.profile.ProfileRepository
@@ -64,6 +66,7 @@ class LauncherStore private constructor(context: Context) {
     internal val favoriteIntegratedContactStore = FavoriteIntegratedContactStore(appContext)
     internal val favoriteContactOrderStore = FavoriteContactOrderStore(appContext)
     internal val favoriteAttentionColorStore = FavoriteAttentionColorStore(appContext)
+    private val favoriteContactRouteStore = FavoriteContactRouteStore(appContext)
     internal val favoriteAndroidAttentionReconciler = AndroidFavoriteAttentionReconciler(
         appContext,
         favoriteAttentionColorStore,
@@ -609,6 +612,78 @@ class LauncherStore private constructor(context: Context) {
         minkSpaceWidgetStore.clear()
     }
 
+    internal fun clearFavoriteData(): Boolean {
+        val results = listOf(
+            favoriteIntegratedContactStore.clear(),
+            favoriteContactOrderStore.clear(),
+            favoriteAttentionColorStore.clear(),
+            favoriteContactRouteStore.clear(),
+            AndroidFavoriteAttentionPendingStore(appContext).replace(emptyList()),
+        )
+        return results.all { it }
+    }
+
+    /** Logical sizes for data that shares the launcher's preferences file with unrelated settings. */
+    internal fun estimatedWidgetDataSizeBytes(): Long = estimatedUtf8Bytes(
+        widgetEntries.toList(),
+        minkSpaceWidgetId,
+    )
+
+    internal fun estimatedFolderDataSizeBytes(): Long = estimatedUtf8Bytes(
+        appGridAssignments.toMap(),
+        appFolders.toList(),
+        appGridOrder.toList(),
+        confirmedAppGridChoices.toList(),
+        drawerTargets.toList(),
+    )
+
+    internal fun estimatedAppearanceDataSizeBytes(): Long = estimatedUtf8Bytes(
+        themePreference,
+        palettePreference,
+        hideStatusBar,
+        alignHomePanelBottom,
+        twoPanelModeForLargeDisplays,
+        showClock,
+        showDate,
+        showBatteryPercentage,
+        use24HourClock,
+        homePanelColorArgb,
+        homePanelTransparency,
+        appBackgroundColorArgb,
+        useSystemHomeWallpaper,
+        iconAppearance,
+        appIconOverrides,
+        fontAppearance,
+        homeLayoutStyle,
+        classicHomeSlot,
+        folderIndicatorStyle,
+        folderAnimationStyle,
+    )
+
+    internal fun clearFolderData() {
+        launcherSelections.clearFolderData()
+    }
+
+    internal fun clearWidgetData(): List<Int> = buildList {
+        widgetStore.clear().forEach { entry ->
+            if (entry is WidgetEntry.Bound) add(entry.appWidgetId)
+        }
+        minkSpaceWidgetStore.clear()?.let(::add)
+    }.distinct()
+
+    internal fun resetAppearanceData(): Boolean {
+        appearancePreferences.reset()
+        iconAppearancePreferences.reset()
+        launcherIconOverrides.clear()
+        fontAppearancePreferences.reset()
+        homeLayoutPreferences.reset()
+        appGridPreferences.reset()
+        val wallpaperCleared = homeWallpaperRepository.clearStoredWallpaper()
+        val fontCleared = customFontRepository.clear()
+        customFontRevision++
+        return wallpaperCleared && fontCleared
+    }
+
     fun setHomePanelColor(argb: Int) {
         val opaqueArgb = argb or 0xFF000000.toInt()
         if (demoModeStore.setPanelColor(opaqueArgb)) return
@@ -866,3 +941,7 @@ internal fun selectVisibleDeviceWallpaperAppearance(
 ): HomeWallpaperAppearance? = retainedAppearance
     ?.takeIf { retainedWallpaperAvailable }
     ?: systemAppearance
+
+private fun estimatedUtf8Bytes(vararg values: Any?): Long = values.sumOf { value ->
+    value.toString().toByteArray(Charsets.UTF_8).size.toLong()
+}

@@ -62,6 +62,9 @@ internal class FavoriteIntegratedContactStore(
     fun contacts(): List<FavoriteIntegratedContact> = allContacts()
 
     @Synchronized
+    fun clear(): Boolean = save(emptyList())
+
+    @Synchronized
     fun add(
         shortcut: LauncherShortcutTarget,
         displayName: String = shortcut.label,

@@ -20,6 +20,11 @@ internal class FavoriteAttentionColorStore(
 
     constructor(context: Context) : this(createPersistence(context.applicationContext))
 
+    @Synchronized
+    fun clear(): Boolean = persistence.save(emptyMap()).also { saved ->
+        if (saved) colors = emptyMap()
+    }
+
     fun color(contactId: FavoriteContactId): Int? = colors[contactId.storageKey]
 
     /** Exact portable snapshot. Android lookup keys are installation-local and excluded. */

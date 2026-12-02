@@ -14,6 +14,12 @@ internal class CustomFontRepository(context: Context) {
     val fontFile = File(fontDirectory, "custom-launcher-font")
     val hasFont: Boolean get() = fontFile.isFile
 
+    fun clear(): Boolean {
+        val pendingFile = File(fontDirectory, "custom-launcher-font.pending")
+        return (!fontFile.exists() || fontFile.delete()) &&
+            (!pendingFile.exists() || pendingFile.delete())
+    }
+
     fun import(uri: Uri): Result<String?> = runCatching {
         require(fontDirectory.exists() || fontDirectory.mkdirs()) {
             "The font storage directory could not be created"

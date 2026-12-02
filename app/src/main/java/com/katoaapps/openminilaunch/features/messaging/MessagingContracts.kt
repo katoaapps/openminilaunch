@@ -98,7 +98,6 @@ internal enum class PreferredMessageDraftResult {
 
 internal enum class ConversationShortcutDraftResult {
     DRAFT_OPENED,
-    CONVERSATION_OPENED,
     FAILED,
 }
 
@@ -116,4 +115,6 @@ internal data class MessageDraft(
 internal data class ConversationShortcutDraft(
     val shortcut: LauncherShortcutTarget,
     val body: String,
+    /** Exact Android contact match used only if the shortcut can no longer accept a draft. */
+    val fallbackRecipient: CommunicationRecipient? = null,
 )

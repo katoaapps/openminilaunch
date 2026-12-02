@@ -103,6 +103,21 @@ object ConversationNotificationStore {
     private val demoReplies = mutableStateListOf<ConversationMessage>()
     private val notificationReconciler = ConversationNotificationReconciler()
 
+    /** Clears Mink's process-local conversation projection without touching Android notifications. */
+    fun clearLocalData() {
+        activeNotifications.clear()
+        sentReplies.clear()
+        demoReplies.clear()
+        notificationReconciler.clear()
+    }
+
+    /** Approximate logical payload size; Android owns the source notifications themselves. */
+    internal fun estimatedLocalDataSizeBytes(): Long = sequenceOf(
+        activeNotifications,
+        sentReplies,
+        demoReplies,
+    ).sumOf { values -> values.joinToString(separator = "\u0000").toByteArray().size.toLong() }
+
     fun hasNotificationAccess(context: Context): Boolean =
         context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context)
 

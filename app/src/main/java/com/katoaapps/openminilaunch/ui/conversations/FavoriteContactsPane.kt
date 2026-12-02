@@ -30,8 +30,8 @@ import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactAddResult
 import com.katoaapps.openminilaunch.features.demo.DemoFavoriteData
 import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResult
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.resolvePackage
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.resolvePackage
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.AndroidContactPhone
 import com.katoaapps.openminilaunch.model.AndroidPhoneSelection
@@ -361,6 +361,7 @@ private fun FavoriteContactsContent(
                         address = phone.rawNumber,
                         displayName = contact.displayName,
                         detail = phone.label,
+                        contactLookupKey = contact.id.lookupKey,
                     ),
                     routes.message.toContactAppRoute(),
                 )
@@ -375,6 +376,7 @@ private fun FavoriteContactsContent(
                         address = phone.rawNumber,
                         displayName = contact.displayName,
                         detail = phone.label,
+                        contactLookupKey = contact.id.lookupKey,
                     ),
                     body = "",
                     preferredPackage = routes.message.resolvePackage(
@@ -410,8 +412,9 @@ private fun FavoriteContactsContent(
         }
     }
 
-    fun composeIntegratedMessage(contact: FavoriteIntegratedContact) {
-        when (val endpoint = contact.endpoints.firstOrNull()) {
+    fun composeSmartCompose(contact: FavoriteIntegratedContact) {
+        val preference = routeStore.routes(contact.id).message
+        when (val endpoint = contact.preferredMessageEndpoint(preference)) {
             is IntegratedContactEndpoint.ConversationShortcut -> {
                 val target = actions.resolveIntegratedContact(endpoint)
                 if (target != null) {
@@ -443,7 +446,8 @@ private fun FavoriteContactsContent(
     }
 
     fun openIntegratedConversation(contact: FavoriteIntegratedContact) {
-        val opened = when (val endpoint = contact.endpoints.firstOrNull()) {
+        val preference = routeStore.routes(contact.id).message
+        val opened = when (val endpoint = contact.preferredMessageEndpoint(preference)) {
             is IntegratedContactEndpoint.ConversationShortcut -> {
                 actions.resolveIntegratedContact(endpoint)?.let(actions::launchLauncherTarget)
                     ?: false
@@ -584,7 +588,7 @@ private fun FavoriteContactsContent(
             attentionColorArgb = attentionColorStore.color(contact.id),
             onMessage = {
                 selectedIntegratedContact = null
-                composeIntegratedMessage(contact)
+                composeSmartCompose(contact)
             },
             onOpenConversation = {
                 selectedIntegratedContact = null
@@ -822,10 +826,21 @@ private fun FavoriteContactsContent(
     }
 }
 
-private fun IntegratedMessageRoutePreference.toContactAppRoute(): ContactAppRoute = when (this) {
-    IntegratedMessageRoutePreference.Inherit -> ContactAppRoute.Inherit
-    IntegratedMessageRoutePreference.SystemMessages -> ContactAppRoute.SystemDefault
-    is IntegratedMessageRoutePreference.Integration -> ContactAppRoute.Package(target.packageName)
+private fun SmartComposeRoutePreference.toContactAppRoute(): ContactAppRoute = when (this) {
+    SmartComposeRoutePreference.Inherit -> ContactAppRoute.Inherit
+    SmartComposeRoutePreference.SystemMessages -> ContactAppRoute.SystemDefault
+    is SmartComposeRoutePreference.Integration -> ContactAppRoute.Package(target.packageName)
+}
+
+private fun FavoriteIntegratedContact.preferredMessageEndpoint(
+    preference: SmartComposeRoutePreference,
+): IntegratedContactEndpoint? {
+    val preferredPackage = (preference as? SmartComposeRoutePreference.Integration)
+        ?.target
+        ?.packageName
+    return preferredPackage
+        ?.let { packageName -> endpoints.firstOrNull { it.packageName == packageName } }
+        ?: endpoints.firstOrNull()
 }
 
 private data class PendingPhoneChoice(

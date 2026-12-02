@@ -1,11 +1,13 @@
 package com.katoaapps.openminilaunch.ui.magic.communication
 
 import android.content.Context
+import android.provider.Telephony
 import android.widget.Toast
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
 import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraft
 import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraftResult
+import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
 import com.katoaapps.openminilaunch.features.messaging.RecentConversationSelection
 import com.katoaapps.openminilaunch.features.messaging.resolveRecentConversationSelection
 import com.katoaapps.openminilaunch.model.ContactResult
@@ -22,6 +24,17 @@ internal fun handleRecentConversationTap(
     onDraftRecipient: (ContactResult, String) -> Unit,
     onDirectOpen: () -> Unit,
 ) {
+    if (
+        shouldPreserveIntegratedConversationShortcut(
+            packageName = shortcut.packageName,
+            defaultSmsPackage = Telephony.Sms.getDefaultSmsPackage(context),
+        )
+    ) {
+        // Preserve exact provider/profile/shortcut identity for notification-route resolution.
+        // Provider draft capability is a later fallback concern, not a reason to discard identity.
+        onShortcutDraft(shortcut)
+        return
+    }
     when (val selection = resolveRecentConversationSelection(
         shortcut = shortcut,
         canSearchContacts = canSearchContacts,
@@ -49,28 +62,15 @@ internal fun handleRecentConversationTap(
     }
 }
 
-/** Reports a guarded shortcut-draft handoff without adding provider plumbing to MagicBox. */
+internal fun shouldPreserveIntegratedConversationShortcut(
+    packageName: String,
+    defaultSmsPackage: String?,
+): Boolean = MessagingProviderCatalog.providerForPackage(packageName) != null ||
+    packageName == defaultSmsPackage
+
+/** Reports whether the provider accepted both the exact conversation and the draft body. */
 internal fun handleRecentConversationDraftSend(
-    context: Context,
     draft: ConversationShortcutDraft,
     actions: DeviceActions,
-    onFailure: () -> Unit,
-) {
-    when (actions.openConversationShortcutDraft(draft.shortcut, draft.body)) {
-        ConversationShortcutDraftResult.DRAFT_OPENED -> Unit
-        ConversationShortcutDraftResult.CONVERSATION_OPENED -> Toast.makeText(
-            context,
-            context.getString(R.string.conversation_draft_fallback),
-            Toast.LENGTH_LONG,
-        ).show()
-        ConversationShortcutDraftResult.FAILED -> {
-            val label = launcherDiscoveryLabel(draft.shortcut, actions::appLabel)
-            Toast.makeText(
-                context,
-                context.getString(R.string.launcher_app_unavailable, label),
-                Toast.LENGTH_LONG,
-            ).show()
-            onFailure()
-        }
-    }
-}
+): ConversationShortcutDraftResult =
+    actions.openConversationShortcutDraft(draft.shortcut, draft.body)

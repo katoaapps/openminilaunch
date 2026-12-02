@@ -12,9 +12,9 @@ import com.katoaapps.openminilaunch.model.ProviderAddressType
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.util.Locale
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteFingerprintPurpose
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRouteIdentityFingerprinter
-import com.katoaapps.openminilaunch.features.messaging.integratedroutes.IntegratedMessageRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteFingerprintPurpose
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteIdentityFingerprinter
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import javax.crypto.KeyGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -488,7 +488,7 @@ class FavoriteIntegratedContactStoreTest {
             contactStore.contacts().single().kind,
         )
         val preference = routeStore.routes(favoriteId).message
-            as IntegratedMessageRoutePreference.Integration
+            as SmartComposeRoutePreference.Integration
         assertTrue(preference.target.isExactConversation)
         assertEquals("example-chat", preference.target.integrationId)
 
@@ -535,7 +535,7 @@ class FavoriteIntegratedContactStoreTest {
         )
         assertTrue(contactStore.contacts().isEmpty())
         val preference = routeStore.routes(androidFavoriteId).message
-            as IntegratedMessageRoutePreference.Integration
+            as SmartComposeRoutePreference.Integration
         assertEquals("whatsapp", preference.target.integrationId)
         assertTrue(preference.target.isExactConversation)
 
@@ -549,7 +549,7 @@ class FavoriteIntegratedContactStoreTest {
             ),
         )
         assertEquals(
-            IntegratedMessageRoutePreference.Inherit,
+            SmartComposeRoutePreference.Inherit,
             routeStore.routes(androidFavoriteId).message,
         )
     }
@@ -587,9 +587,9 @@ class FavoriteIntegratedContactStoreTest {
     )
 }
 
-private object TestIdentityFingerprinter : IntegratedMessageRouteIdentityFingerprinter {
+private object TestIdentityFingerprinter : SmartComposeRouteIdentityFingerprinter {
     override fun fingerprint(
-        purpose: IntegratedMessageRouteFingerprintPurpose,
+        purpose: SmartComposeRouteFingerprintPurpose,
         canonicalValue: String,
     ): String = "${purpose.domain}:$canonicalValue"
 }
