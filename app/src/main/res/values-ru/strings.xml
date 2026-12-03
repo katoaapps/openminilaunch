@@ -1178,4 +1178,20 @@
     <string name="clear_local_data_title">Очистить данные %1$s?</string>
     <string name="local_data_cleared">Данные %1$s очищены</string>
     <string name="local_data_clear_failed">Не удалось очистить данные %1$s</string>
+    <string name="smart_compose_send_now">Отправить сейчас</string>
+    <string name="smart_compose_continue_in_app">Продолжить в приложении</string>
+    <string name="smart_compose_sending">Отправка…</string>
+    <string name="smart_compose_send_with_provider">Отправить через %1$s</string>
+    <string name="smart_compose_continue_in_provider">Продолжить в %1$s</string>
+    <string name="smart_compose_choose_where_to_send">Выберите, куда отправить</string>
+    <string name="smart_compose_sends_after_choice">Сообщение отправится сразу после выбора.</string>
+    <string name="smart_compose_keep_editing">Продолжить редактирование</string>
+    <string name="smart_compose_sent_with_provider">Отправлено через %1$s</string>
+    <string name="smart_compose_open_provider">Открыть %1$s</string>
+    <string name="smart_compose_personal_profile">Личный</string>
+    <string name="smart_compose_continue_ready">Чтобы завершить сообщение, выберите «Продолжить в %1$s». Текст уже готов.</string>
+    <string name="smart_compose_choose_safe_destination">Выберите, где продолжить. Сообщение осталось здесь.</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose временно недоступен. Сообщение осталось здесь.</string>
+    <string name="smart_compose_provider_unavailable">Не удалось открыть %1$s. Сообщение осталось здесь.</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s недоступен, поэтому сообщение подготовлено в системном приложении для сообщений.</string>
 </resources>

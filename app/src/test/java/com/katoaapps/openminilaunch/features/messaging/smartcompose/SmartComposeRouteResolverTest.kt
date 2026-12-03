@@ -197,6 +197,56 @@ class SmartComposeRouteResolverTest {
         assertTrue(resolution is SmartComposeRouteResolution.SavedRouteUnavailable)
     }
 
+    @Test fun encryptedPresentationLabelsFollowTheExecutableCandidate() {
+        val route = handle(testRouteKey(), generation = 1L)
+        val presentation = SmartComposeRoutePresentation(
+            conversationTitle = "Kelsey",
+            accountLabel = "Personal",
+        )
+
+        val result = SmartComposeRouteResolver.resolve(
+            preference = providerPreference(route.key),
+            recipient = SmartComposeRouteRecipientSelector(
+                endpointFingerprint = route.key.endpointFingerprint,
+            ),
+            records = listOf(
+                testRecord(
+                    id = route.routeId.value,
+                    key = route.key,
+                    presentation = presentation,
+                ),
+            ),
+            handles = listOf(route),
+        ) as SmartComposeRouteResolution.Ready
+
+        assertEquals(presentation, result.candidate.presentation)
+        assertEquals(route.sourceNotificationKey, result.candidate.sourceNotificationKey)
+    }
+
+    @Test fun sameProfileChoicesRequireDistinctProviderLabels() {
+        val first = candidate(
+            id = "route-a",
+            conversation = "conversation-a",
+            presentation = SmartComposeRoutePresentation(conversationTitle = "Kelsey"),
+        )
+        val second = candidate(
+            id = "route-b",
+            conversation = "conversation-b",
+            presentation = SmartComposeRoutePresentation(conversationTitle = "Support"),
+        )
+
+        assertEquals(
+            listOf(first, second),
+            listOf(first, second).visuallyDistinguishableChoices(),
+        )
+        assertTrue(
+            listOf(
+                first,
+                second.copy(presentation = first.presentation),
+            ).visuallyDistinguishableChoices().isEmpty(),
+        )
+    }
+
     private fun providerPreference(
         key: SmartComposeRouteKey,
         packageOnly: Boolean = false,
@@ -235,6 +285,20 @@ class SmartComposeRouteResolverTest {
         lifecycle = SmartComposeRouteHandleLifecycle.ACTIVE,
         creatorPackageName = key.packageName,
         creatorUserSerial = key.userSerial,
+    )
+
+    private fun candidate(
+        id: String,
+        conversation: String,
+        presentation: SmartComposeRoutePresentation,
+    ) = SmartComposeRouteCandidate(
+        routeId = requireNotNull(SmartComposeRouteId.create(id)),
+        key = testRouteKey(conversation = conversation),
+        generation = 1L,
+        lifecycle = SmartComposeRouteHandleLifecycle.ACTIVE,
+        identityStrength = SmartComposeRouteIdentityStrength.EXACT,
+        observedAtEpochMillis = 1L,
+        presentation = presentation,
     )
 
     private fun recordsFor(

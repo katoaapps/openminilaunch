@@ -8,10 +8,13 @@ import com.katoaapps.openminilaunch.features.messaging.smartcompose.AndroidSmart
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeDispatchToken
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteCandidate
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteDispatchResult
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteId
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceResolver
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteResolution
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.ResolvedSmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.matchesChosenProvider
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.visuallyDistinguishableChoices
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -29,10 +32,22 @@ internal sealed interface AutomaticMessageAttempt {
     }
 }
 
+internal val AutomaticMessageAttempt.recipientLabel: String
+    get() = when (this) {
+        is AutomaticMessageAttempt.Address -> draft.recipient.displayName
+        is AutomaticMessageAttempt.Conversation -> draft.shortcut.label
+    }
+
 internal data class PendingAutomaticMessageRouteChoice(
     val token: SmartComposeDispatchToken,
     val attempt: AutomaticMessageAttempt,
     val candidates: List<SmartComposeRouteCandidate>,
+)
+
+/** Exact, currently executable choices shown ahead of provider-owned draft fallbacks. */
+internal data class ManualMessageRouteChoices(
+    val candidates: List<SmartComposeRouteCandidate> = emptyList(),
+    val preferredRouteId: SmartComposeRouteId? = null,
 )
 
 internal sealed interface AutomaticMessageRouteStartResult {
@@ -88,6 +103,45 @@ internal class SmartComposeController(
 
     fun cancelChoice() {
         inFlight.set(false)
+    }
+
+    suspend fun discoverManualAddressRoutes(
+        draft: MessageDraft,
+        launcherPreferredPackage: String?,
+    ): ManualMessageRouteChoices {
+        val resolvedPreference = resolveAddressPreference(draft, launcherPreferredPackage).preference
+        val candidates = runtime.discoverAddressRoutes(
+            rawAddress = draft.recipient.address,
+            contactLookupKey = draft.recipient.contactLookupKey,
+        ).mapNotNull { it.executable }
+            .distinctBy(SmartComposeRouteCandidate::routeId)
+            .visuallyDistinguishableChoices()
+        val preferredRouteId = candidates
+            .filter { resolvedPreference.matchesChosenProvider(it.key) }
+            .singleOrNull()
+            ?.routeId
+        return ManualMessageRouteChoices(
+            candidates = candidates,
+            preferredRouteId = preferredRouteId,
+        )
+    }
+
+    /** Starts one user-confirmed manual dispatch under the same duplicate guard as automatic mode. */
+    suspend fun dispatchManual(
+        attempt: AutomaticMessageAttempt,
+        candidate: SmartComposeRouteCandidate,
+    ): SmartComposeRouteDispatchResult {
+        if (!inFlight.compareAndSet(false, true)) {
+            return SmartComposeRouteDispatchResult.DuplicateSuppressed
+        }
+        return dispatch(
+            pending = PendingAutomaticMessageRouteChoice(
+                token = token,
+                attempt = attempt,
+                candidates = listOf(candidate),
+            ),
+            candidate = candidate,
+        )
     }
 
     suspend fun resolve(

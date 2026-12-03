@@ -1160,4 +1160,20 @@
     <string name="clear_local_data_title">Hapus data %1$s?</string>
     <string name="local_data_cleared">Data %1$s dihapus</string>
     <string name="local_data_clear_failed">Data %1$s tidak dapat dihapus</string>
+    <string name="smart_compose_send_now">Kirim sekarang</string>
+    <string name="smart_compose_continue_in_app">Lanjutkan di aplikasi</string>
+    <string name="smart_compose_sending">Mengirim…</string>
+    <string name="smart_compose_send_with_provider">Kirim dengan %1$s</string>
+    <string name="smart_compose_continue_in_provider">Lanjutkan di %1$s</string>
+    <string name="smart_compose_choose_where_to_send">Pilih tempat mengirim</string>
+    <string name="smart_compose_sends_after_choice">Pesan akan langsung dikirim setelah Anda memilih.</string>
+    <string name="smart_compose_keep_editing">Lanjut mengedit</string>
+    <string name="smart_compose_sent_with_provider">Dikirim dengan %1$s</string>
+    <string name="smart_compose_open_provider">Buka %1$s</string>
+    <string name="smart_compose_personal_profile">Pribadi</string>
+    <string name="smart_compose_continue_ready">Pilih “Lanjutkan di %1$s” untuk menyelesaikan pesan ini. Teks Anda sudah siap.</string>
+    <string name="smart_compose_choose_safe_destination">Pilih tempat untuk melanjutkan. Pesan Anda tetap ada di sini.</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose sedang tidak tersedia. Pesan Anda tetap ada di sini.</string>
+    <string name="smart_compose_provider_unavailable">%1$s tidak dapat dibuka. Pesan Anda tetap ada di sini.</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s tidak tersedia, jadi pesan Anda sudah disiapkan di Pesan sistem.</string>
 </resources>

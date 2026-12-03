@@ -1160,4 +1160,20 @@
     <string name="clear_local_data_title">Effacer les données de %1$s ?</string>
     <string name="local_data_cleared">Données de %1$s effacées</string>
     <string name="local_data_clear_failed">Impossible d’effacer les données de %1$s</string>
+    <string name="smart_compose_send_now">Envoyer maintenant</string>
+    <string name="smart_compose_continue_in_app">Continuer dans une application</string>
+    <string name="smart_compose_sending">Envoi…</string>
+    <string name="smart_compose_send_with_provider">Envoyer avec %1$s</string>
+    <string name="smart_compose_continue_in_provider">Continuer dans %1$s</string>
+    <string name="smart_compose_choose_where_to_send">Choisir où envoyer</string>
+    <string name="smart_compose_sends_after_choice">Votre message sera envoyé dès votre choix.</string>
+    <string name="smart_compose_keep_editing">Continuer la modification</string>
+    <string name="smart_compose_sent_with_provider">Envoyé avec %1$s</string>
+    <string name="smart_compose_open_provider">Ouvrir %1$s</string>
+    <string name="smart_compose_personal_profile">Personnel</string>
+    <string name="smart_compose_continue_ready">Choisissez « Continuer dans %1$s » pour terminer ce message. Votre texte est prêt.</string>
+    <string name="smart_compose_choose_safe_destination">Choisissez où continuer. Votre message est toujours ici.</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose est temporairement indisponible. Votre message est toujours ici.</string>
+    <string name="smart_compose_provider_unavailable">Impossible d’ouvrir %1$s. Votre message est toujours ici.</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s était indisponible. Votre message est donc prêt dans l’application Messages du système.</string>
 </resources>

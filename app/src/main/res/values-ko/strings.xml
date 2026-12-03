@@ -1160,4 +1160,20 @@
     <string name="clear_local_data_title">%1$s 데이터를 지울까요?</string>
     <string name="local_data_cleared">%1$s 데이터를 지웠습니다</string>
     <string name="local_data_clear_failed">%1$s 데이터를 지우지 못했습니다</string>
+    <string name="smart_compose_send_now">지금 보내기</string>
+    <string name="smart_compose_continue_in_app">앱에서 계속</string>
+    <string name="smart_compose_sending">보내는 중…</string>
+    <string name="smart_compose_send_with_provider">%1$s로 보내기</string>
+    <string name="smart_compose_continue_in_provider">%1$s에서 계속</string>
+    <string name="smart_compose_choose_where_to_send">보낼 위치 선택</string>
+    <string name="smart_compose_sends_after_choice">선택하면 메시지가 바로 전송됩니다.</string>
+    <string name="smart_compose_keep_editing">계속 편집</string>
+    <string name="smart_compose_sent_with_provider">%1$s로 보냄</string>
+    <string name="smart_compose_open_provider">%1$s 열기</string>
+    <string name="smart_compose_personal_profile">개인</string>
+    <string name="smart_compose_continue_ready">이 메시지를 완료하려면 “%1$s에서 계속”을 선택하세요. 텍스트가 준비되어 있습니다.</string>
+    <string name="smart_compose_choose_safe_destination">계속할 위치를 선택하세요. 메시지는 여기에 남아 있습니다.</string>
+    <string name="smart_compose_temporarily_unavailable">지금은 Smart Compose를 사용할 수 없습니다. 메시지는 여기에 남아 있습니다.</string>
+    <string name="smart_compose_provider_unavailable">%1$s을(를) 열 수 없습니다. 메시지는 여기에 남아 있습니다.</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s을(를) 사용할 수 없어 시스템 메시지에 메시지를 준비했습니다.</string>
 </resources>

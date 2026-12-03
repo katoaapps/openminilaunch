@@ -6,10 +6,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -23,7 +21,6 @@ import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResu
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.platform.isPermanentlyDenied
 import com.katoaapps.openminilaunch.platform.supportsDirectSms
-import kotlinx.coroutines.delay
 
 @Stable
 internal class MagicSmsFlow internal constructor() {
@@ -31,12 +28,11 @@ internal class MagicSmsFlow internal constructor() {
         internal set
     var assistantDisclosureVisible by mutableStateOf(false)
         internal set
-    var sentConfirmationVisible by mutableStateOf(false)
+    var sending by mutableStateOf(false)
         internal set
 
     internal var pendingPermissionDraft: MessageDraft? = null
     internal var pendingAssistantDraft: MessageDraft? = null
-    internal var sentConfirmationToken by mutableIntStateOf(0)
     internal var requestDirectAction: (MessageDraft) -> Unit = {}
     internal var continueAssistantAction: () -> Unit = {}
     internal var dismissAssistantAction: () -> Unit = {}
@@ -53,12 +49,14 @@ internal class MagicSmsFlow internal constructor() {
     fun chooseMessagingApp(onDraft: (MessageDraft) -> Unit) {
         draftToConfirm?.let { draft ->
             draftToConfirm = null
+            sending = false
             onDraft(draft)
         }
     }
 
     fun dismissDraft(onSessionComplete: () -> Unit) {
         draftToConfirm = null
+        sending = false
         onSessionComplete()
     }
 
@@ -72,9 +70,11 @@ internal class MagicSmsFlow internal constructor() {
 internal fun rememberMagicSmsFlow(
     actions: DeviceActions,
     onSessionComplete: () -> Unit,
+    onHandedOff: (MessageDraft) -> Unit,
 ): MagicSmsFlow {
     val context = LocalContext.current
     val currentOnSessionComplete by rememberUpdatedState(onSessionComplete)
+    val currentOnHandedOff by rememberUpdatedState(onHandedOff)
     val flow = remember { MagicSmsFlow() }
 
     fun completeSmsAttempt(draft: MessageDraft) {
@@ -97,10 +97,11 @@ internal fun rememberMagicSmsFlow(
 
         when (actions.sendSmsDirect(draft.recipient.address, draft.body)) {
             DirectSmsResult.QUEUED -> {
-                flow.sentConfirmationVisible = true
-                flow.sentConfirmationToken++
+                flow.sending = false
+                currentOnHandedOff(draft)
             }
             DirectSmsResult.NO_DEFAULT_SUBSCRIPTION -> {
+                flow.sending = false
                 openComposerFallback(context.getString(R.string.choose_sim_in_messaging_app))
                 currentOnSessionComplete()
             }
@@ -108,6 +109,7 @@ internal fun rememberMagicSmsFlow(
             DirectSmsResult.UNSUPPORTED,
             DirectSmsResult.FAILED,
             -> {
+                flow.sending = false
                 openComposerFallback(context.getString(R.string.direct_sms_unavailable))
                 currentOnSessionComplete()
             }
@@ -122,6 +124,7 @@ internal fun rememberMagicSmsFlow(
         if (granted && draft != null) {
             completeSmsAttempt(draft)
         } else {
+            flow.sending = false
             if (!granted && isPermanentlyDenied(context, Manifest.permission.SEND_SMS)) {
                 actions.openAppPermissionSettings()
             }
@@ -144,6 +147,7 @@ internal fun rememberMagicSmsFlow(
                 smsPermissionLauncher.launch(Manifest.permission.SEND_SMS)
             }
         } else if (draft != null) {
+            flow.sending = false
             flow.draftToConfirm = draft
             Toast.makeText(
                 context,
@@ -153,7 +157,12 @@ internal fun rememberMagicSmsFlow(
         }
     }
 
-    flow.requestDirectAction = { draft ->
+    flow.requestDirectAction = requestDirectAction@{ draft ->
+        if (!flow.sending) {
+            flow.sending = true
+        } else {
+            return@requestDirectAction
+        }
         when {
             !supportsDirectSms(context) -> completeSmsAttempt(draft)
             !actions.isAssistantRoleHeld() -> {
@@ -176,15 +185,10 @@ internal fun rememberMagicSmsFlow(
         flow.assistantDisclosureVisible = false
         flow.pendingAssistantDraft?.let { draft ->
             flow.pendingAssistantDraft = null
+            flow.sending = false
             flow.draftToConfirm = draft
-        } ?: currentOnSessionComplete()
-    }
-
-    LaunchedEffect(flow.sentConfirmationToken) {
-        if (flow.sentConfirmationToken > 0) {
-            delay(1_100)
-            flow.sentConfirmationVisible = false
-            delay(350)
+        } ?: run {
+            flow.sending = false
             currentOnSessionComplete()
         }
     }

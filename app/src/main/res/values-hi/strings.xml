@@ -1160,4 +1160,20 @@
     <string name="clear_local_data_title">%1$s डेटा साफ़ करें?</string>
     <string name="local_data_cleared">%1$s डेटा साफ़ किया गया</string>
     <string name="local_data_clear_failed">%1$s डेटा साफ़ नहीं हो सका</string>
+    <string name="smart_compose_send_now">अभी भेजें</string>
+    <string name="smart_compose_continue_in_app">ऐप में जारी रखें</string>
+    <string name="smart_compose_sending">भेजा जा रहा है…</string>
+    <string name="smart_compose_send_with_provider">%1$s से भेजें</string>
+    <string name="smart_compose_continue_in_provider">%1$s में जारी रखें</string>
+    <string name="smart_compose_choose_where_to_send">कहाँ भेजना है चुनें</string>
+    <string name="smart_compose_sends_after_choice">चुनते ही आपका संदेश भेज दिया जाएगा।</string>
+    <string name="smart_compose_keep_editing">संपादन जारी रखें</string>
+    <string name="smart_compose_sent_with_provider">%1$s से भेजा गया</string>
+    <string name="smart_compose_open_provider">%1$s खोलें</string>
+    <string name="smart_compose_personal_profile">व्यक्तिगत</string>
+    <string name="smart_compose_continue_ready">इस संदेश को पूरा करने के लिए “%1$s में जारी रखें” चुनें। आपका टेक्स्ट तैयार है।</string>
+    <string name="smart_compose_choose_safe_destination">जारी रखने का स्थान चुनें। आपका संदेश यहीं सुरक्षित है।</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose अभी उपलब्ध नहीं है। आपका संदेश यहीं सुरक्षित है।</string>
+    <string name="smart_compose_provider_unavailable">%1$s नहीं खोला जा सका। आपका संदेश यहीं सुरक्षित है।</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s उपलब्ध नहीं था, इसलिए आपका संदेश सिस्टम संदेश ऐप में तैयार है।</string>
 </resources>

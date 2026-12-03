@@ -1160,4 +1160,20 @@
     <string name="clear_local_data_title">%1$s ডেটা মুছবেন?</string>
     <string name="local_data_cleared">%1$s ডেটা মুছে ফেলা হয়েছে</string>
     <string name="local_data_clear_failed">%1$s ডেটা মুছতে পারেনি</string>
+    <string name="smart_compose_send_now">এখন পাঠান</string>
+    <string name="smart_compose_continue_in_app">অ্যাপে চালিয়ে যান</string>
+    <string name="smart_compose_sending">পাঠানো হচ্ছে…</string>
+    <string name="smart_compose_send_with_provider">%1$s দিয়ে পাঠান</string>
+    <string name="smart_compose_continue_in_provider">%1$s-এ চালিয়ে যান</string>
+    <string name="smart_compose_choose_where_to_send">কোথায় পাঠাবেন বেছে নিন</string>
+    <string name="smart_compose_sends_after_choice">বেছে নিলেই আপনার বার্তা পাঠানো হবে।</string>
+    <string name="smart_compose_keep_editing">সম্পাদনা চালিয়ে যান</string>
+    <string name="smart_compose_sent_with_provider">%1$s দিয়ে পাঠানো হয়েছে</string>
+    <string name="smart_compose_open_provider">%1$s খুলুন</string>
+    <string name="smart_compose_personal_profile">ব্যক্তিগত</string>
+    <string name="smart_compose_continue_ready">এই বার্তাটি সম্পূর্ণ করতে “%1$s-এ চালিয়ে যান” বেছে নিন। আপনার লেখা প্রস্তুত আছে।</string>
+    <string name="smart_compose_choose_safe_destination">কোথায় চালিয়ে যাবেন বেছে নিন। আপনার বার্তা এখানেই আছে।</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose এই মুহূর্তে পাওয়া যাচ্ছে না। আপনার বার্তা এখানেই আছে।</string>
+    <string name="smart_compose_provider_unavailable">%1$s খোলা যায়নি। আপনার বার্তা এখানেই আছে।</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s পাওয়া যায়নি, তাই আপনার বার্তা সিস্টেম মেসেজেসে প্রস্তুত আছে।</string>
 </resources>

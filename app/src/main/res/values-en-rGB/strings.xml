@@ -1160,4 +1160,20 @@
     <string name="clear_local_data_title">Clear %1$s data?</string>
     <string name="local_data_cleared">%1$s data cleared</string>
     <string name="local_data_clear_failed">%1$s data could not be cleared</string>
+    <string name="smart_compose_send_now">Send now</string>
+    <string name="smart_compose_continue_in_app">Continue in an app</string>
+    <string name="smart_compose_sending">Sending…</string>
+    <string name="smart_compose_send_with_provider">Send with %1$s</string>
+    <string name="smart_compose_continue_in_provider">Continue in %1$s</string>
+    <string name="smart_compose_choose_where_to_send">Choose where to send</string>
+    <string name="smart_compose_sends_after_choice">Your message will send as soon as you choose.</string>
+    <string name="smart_compose_keep_editing">Keep editing</string>
+    <string name="smart_compose_sent_with_provider">Sent with %1$s</string>
+    <string name="smart_compose_open_provider">Open %1$s</string>
+    <string name="smart_compose_personal_profile">Personal</string>
+    <string name="smart_compose_continue_ready">Choose Continue in %1$s to finish this message. Your text is ready.</string>
+    <string name="smart_compose_choose_safe_destination">Choose where to continue. Your message is still here.</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose isn’t available right now. Your message is still here.</string>
+    <string name="smart_compose_provider_unavailable">We couldn’t open %1$s. Your message is still here.</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s wasn’t available, so your message is ready in System Messages.</string>
 </resources>
