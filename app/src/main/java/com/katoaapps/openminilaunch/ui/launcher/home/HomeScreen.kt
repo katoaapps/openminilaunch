@@ -45,6 +45,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
@@ -195,14 +196,11 @@ internal fun HomeScreen(
             }
             val imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
             val navigationBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val dockedMinkKeyboardHeight = if (shouldReserveDockedMinkKeyboard(
-                layoutReservesKeyboardSpace = classicLayout || twoPanelLayout,
-                magicExpanded = magicExpanded,
-                launcherKeyboardVisible = launcherKeyboardVisible,
-                keyboardInputEnabled = homeKeyboardInputEnabled,
-                autoOpenKeyboardOnHome = store.openSoftwareKeyboardOnHome,
-                useMinkKeyboard = store.launcherKeyboardPreferences.useMinkKeyboard,
-            )) {
+            val visibleMinkKeyboardHeight = if (
+                launcherKeyboardVisible &&
+                homeKeyboardInputEnabled &&
+                store.launcherKeyboardPreferences.useMinkKeyboard
+            ) {
                 resolveLauncherKeyboardHeightDp(
                     preferences = store.launcherKeyboardPreferences,
                     screenWidthDp = maxWidth.value.toInt(),
@@ -211,14 +209,26 @@ internal fun HomeScreen(
             } else {
                 Dimens.dp0
             }
-            val softInputRowHeight = if (magicExpanded) {
-                Dimens.dp0
+            val dockedMinkKeyboardHeight = if (shouldReserveDockedMinkKeyboard(
+                layoutReservesKeyboardSpace = classicLayout || twoPanelLayout,
+                magicExpanded = magicExpanded,
+                launcherKeyboardVisible = launcherKeyboardVisible,
+                keyboardInputEnabled = homeKeyboardInputEnabled,
+                autoOpenKeyboardOnHome = store.openSoftwareKeyboardOnHome,
+                useMinkKeyboard = store.launcherKeyboardPreferences.useMinkKeyboard,
+            )) {
+                visibleMinkKeyboardHeight
             } else {
-                maxOf(
-                    (imeBottom - navigationBottom).coerceAtLeast(Dimens.dp0),
-                    dockedMinkKeyboardHeight,
-                )
+                Dimens.dp0
             }
+            val softInputRowHeight = homeSoftInputReservationHeight(
+                magicExpanded = magicExpanded,
+                bottomAlignedMinkPanel = !classicLayout && store.alignHomePanelBottom,
+                systemKeyboardHeight = (imeBottom - navigationBottom)
+                    .coerceAtLeast(Dimens.dp0),
+                dockedMinkKeyboardHeight = dockedMinkKeyboardHeight,
+                visibleMinkKeyboardHeight = visibleMinkKeyboardHeight,
+            )
             Box(
                 Modifier.fillMaxSize()
                     .blur(if (magicExpanded) Dimens.dp10 else Dimens.dp0)
@@ -468,3 +478,19 @@ internal fun shouldReserveDockedMinkKeyboard(
     keyboardInputEnabled &&
     autoOpenKeyboardOnHome &&
     useMinkKeyboard
+
+/** A bottom-aligned Mink panel stays above whichever keyboard owns the lower screen. */
+internal fun homeSoftInputReservationHeight(
+    magicExpanded: Boolean,
+    bottomAlignedMinkPanel: Boolean,
+    systemKeyboardHeight: Dp,
+    dockedMinkKeyboardHeight: Dp,
+    visibleMinkKeyboardHeight: Dp,
+): Dp {
+    if (magicExpanded && !bottomAlignedMinkPanel) return 0.dp
+    return maxOf(
+        systemKeyboardHeight,
+        dockedMinkKeyboardHeight,
+        visibleMinkKeyboardHeight.takeIf { bottomAlignedMinkPanel } ?: 0.dp,
+    )
+}

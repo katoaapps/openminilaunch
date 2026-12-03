@@ -76,6 +76,52 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun bottomAlignedMinkPanelReservesExpandedSystemKeyboardHeight() {
+        assertEquals(
+            280.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = true,
+                bottomAlignedMinkPanel = true,
+                systemKeyboardHeight = 280.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 0.dp,
+            ),
+        )
+        assertEquals(
+            0.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = true,
+                bottomAlignedMinkPanel = false,
+                systemKeyboardHeight = 280.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 0.dp,
+            ),
+        )
+    }
+
+    @Test fun bottomAlignedMinkPanelReservesExpandedMinkKeyboardHeight() {
+        assertEquals(
+            320.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = true,
+                bottomAlignedMinkPanel = true,
+                systemKeyboardHeight = 0.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 320.dp,
+            ),
+        )
+        assertEquals(
+            320.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = false,
+                bottomAlignedMinkPanel = true,
+                systemKeyboardHeight = 0.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 320.dp,
+            ),
+        )
+    }
+
     @Test fun largeDisplayTodoTextUsesAvailableRoomAndFontScale() {
         val normalFont = homeTodoTextMetrics(
             largeDisplay = true,
