@@ -51,11 +51,14 @@ import com.katoaapps.openminilaunch.ui.magic.communication.automaticAddressMessa
 import com.katoaapps.openminilaunch.ui.magic.communication.detail
 import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversationDraftSend
 import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversationTap
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicActiveConversationTarget
+import com.katoaapps.openminilaunch.ui.magic.communication.conversationCenterTargets
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicCallFlow
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicSmsFlow
-import com.katoaapps.openminilaunch.ui.magic.communication.rememberRecentConversationResults
+import com.katoaapps.openminilaunch.ui.magic.communication.rememberMessagingShortcutResults
 import com.katoaapps.openminilaunch.ui.magic.communication.recipientLabel
 import com.katoaapps.openminilaunch.ui.magic.communication.canComposeMagicMessage
+import com.katoaapps.openminilaunch.ui.magic.communication.magicMessageAppPackage
 import com.katoaapps.openminilaunch.ui.magic.communication.resolveMagicFavoriteContact
 import com.katoaapps.openminilaunch.ui.magic.communication.toMagicSelection
 import com.katoaapps.openminilaunch.ui.magic.input.InitialMagicInputCorrection
@@ -108,6 +111,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
@@ -128,6 +132,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal fun MagicBoxContent(
     store: LauncherStore,
     actions: DeviceActions,
+    favoriteRowContentColor: Color,
     sessionState: MagicBoxSessionState? = null,
     modifier: Modifier = Modifier,
     collapsedModifier: Modifier = Modifier,
@@ -462,7 +467,7 @@ internal fun MagicBoxContent(
             actions.searchContacts(searchTerm, useDemoData = store.demoModeEnabled).take(5)
         } else emptyList()
     }
-    val recentConversations = rememberRecentConversationResults(
+    val messagingShortcuts = rememberMessagingShortcutResults(
         route = route,
         query = searchTerm,
         hasSelectedRecipient = selectedRecipient != null,
@@ -472,12 +477,31 @@ internal fun MagicBoxContent(
         demoModeEnabled = store.demoModeEnabled,
         actions = actions,
     )
-    val visibleRecentConversations = remember(recentConversations, effectiveAppAccessState) {
+    val visibleMessagingShortcuts = remember(messagingShortcuts, effectiveAppAccessState) {
         if (effectiveAppAccessState.isResolved) {
-            recentConversations.filterNot(effectiveAppAccessState::isPaused)
+            messagingShortcuts.filterNot(effectiveAppAccessState::isPaused)
         } else {
-            recentConversations
+            messagingShortcuts
         }
+    }
+    val activeConversationResults = if (
+        expanded && route == MagicBoxRoute.MESSAGE && selectedRecipient == null
+    ) {
+        conversationCenterTargets(
+            conversations = ConversationNotificationStore.currentConversations(
+                useDemoData = store.demoModeEnabled,
+                demoScenario = store.demoScenario,
+                demoConversationState = store.demoConversationState,
+                demoSessionStartedAt = store.demoSessionStartedAt,
+            ),
+            query = searchTerm,
+        ).filterNot { conversation ->
+                effectiveAppAccessState.isResolved &&
+                    effectiveAppAccessState.isPaused(conversation.packageName)
+            }
+            .take(MAXIMUM_MAGIC_CONVERSATIONS)
+    } else {
+        emptyList()
     }
     val messageFavorites = if (
         expanded && route == MagicBoxRoute.MESSAGE && selectedRecipient == null
@@ -1255,6 +1279,18 @@ internal fun MagicBoxContent(
         )
     }
 
+    fun selectActiveConversation(conversation: MagicActiveConversationTarget) {
+        smartComposeRouteController.beginRecipient()
+        route = MagicBoxRoute.MESSAGE
+        selectedRecipient = SelectedMessageRecipient.ActiveConversationRecipient(
+            conversationId = conversation.conversationId,
+            label = conversation.name,
+            providerPackage = conversation.packageName,
+        )
+        text = TextFieldValue()
+        refocus()
+    }
+
     fun selectFavoriteAddress(selection: MagicFavoriteContactSelection.Address) {
         smartComposeRouteController.beginRecipient()
         route = MagicBoxRoute.MESSAGE
@@ -1338,7 +1374,11 @@ internal fun MagicBoxContent(
                     return true
                 }
                 if (route == MagicBoxRoute.MESSAGE) {
-                    visibleRecentConversations.firstOrNull()?.let {
+                    activeConversationResults.firstOrNull()?.let {
+                        selectActiveConversation(it)
+                        return true
+                    }
+                    visibleMessagingShortcuts.firstOrNull()?.let {
                         selectRecentConversation(it)
                         return true
                     }
@@ -1449,6 +1489,42 @@ internal fun MagicBoxContent(
                     messagingSubmissionInFlight = true
                     useConversationShortcutDraft(draft)
                     messagingSubmissionInFlight = false
+                }
+            },
+            onActiveConversationMessage = { recipient, body ->
+                if (!messagingSubmissionInFlight) {
+                    messagingSubmissionInFlight = true
+                    keyboard?.hide()
+                    val target = ConversationNotificationStore.currentConversations(
+                        useDemoData = store.demoModeEnabled,
+                        demoScenario = store.demoScenario,
+                        demoConversationState = store.demoConversationState,
+                        demoSessionStartedAt = store.demoSessionStartedAt,
+                    )
+                        .firstOrNull { it.id == recipient.conversationId }
+                        ?.notifications
+                        ?.filter { notification ->
+                            notification.canReply &&
+                                notification.packageName == recipient.providerPackage
+                        }
+                        ?.maxByOrNull { it.postedAt }
+                    if (target != null && ConversationNotificationStore.sendReply(target, body)) {
+                        showHandoffConfirmation(
+                            providerLabel = actions.appLabel(target.packageName),
+                            destinationLabel = recipient.label,
+                            providerPackage = target.packageName,
+                            sourceNotificationKey = target.key,
+                            sentAsSms = false,
+                        )
+                    } else {
+                        messagingSubmissionInFlight = false
+                        Toast.makeText(
+                            context,
+                            R.string.conversation_draft_unavailable_text_kept,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        refocus()
+                    }
                 }
             },
             onDismiss = ::dismiss,
@@ -1669,7 +1745,9 @@ internal fun MagicBoxContent(
                         hasMediaAccess = hasMediaAccess,
                         canSearchContacts = canSearchContacts,
                         contactResults = contactResults,
-                        recentConversations = visibleRecentConversations,
+                        activeConversations = activeConversationResults,
+                        messagingShortcuts = visibleMessagingShortcuts,
+                        recipientRailContentColor = favoriteRowContentColor,
                         forcedRecipient = searchTerm.takeIf {
                             (route == MagicBoxRoute.MESSAGE || route == MagicBoxRoute.CALL) &&
                                 it.isNotBlank() &&
@@ -1715,6 +1793,7 @@ internal fun MagicBoxContent(
                         },
                         onOpenTodos = onOpenTodos?.let { { openTodos() } },
                         onSelectContact = ::selectContact,
+                        onSelectActiveConversation = ::selectActiveConversation,
                         onSelectRecentConversation = ::selectRecentConversation,
                         onSelectForcedRecipient = { identifier ->
                             if (store.demoModeEnabled && route == MagicBoxRoute.CALL) {
@@ -1801,6 +1880,13 @@ internal fun MagicBoxContent(
                     actions = actions,
                     launcherAppsRevision = launcherAppsRevision,
                     launcherShortcutsRevision = launcherShortcutsRevision,
+                    messageAppPackageFor = { favorite ->
+                        favorite.magicMessageAppPackage(
+                            routes = favoriteContactRoutes.routes(favorite.id),
+                            inheritedPackage = store.preferredMessagingPackage,
+                            systemMessagingPackage = actions.defaultMessagingPackage(),
+                        )
+                    },
                     attentionColorFor = { favoriteId ->
                         if (store.demoModeEnabled) {
                             store.demoFavoriteAttentionColor(favoriteId)
@@ -1808,6 +1894,7 @@ internal fun MagicBoxContent(
                             store.favoriteAttentionColorStore.color(favoriteId)
                         }
                     },
+                    contentColor = favoriteRowContentColor,
                     onSelect = ::selectFavoriteContact,
                 )
             }
@@ -2162,6 +2249,7 @@ internal fun MagicBoxContent(
 }
 
 private const val ANDROID_SETTINGS_PACKAGE = "com.android.settings"
+private const val MAXIMUM_MAGIC_CONVERSATIONS = 12
 
 private fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this

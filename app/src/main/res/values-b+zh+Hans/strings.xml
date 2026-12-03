@@ -483,7 +483,7 @@
     <string name="messages">消息</string>
     <string name="recent_conversations">最近的对话</string>
     <string name="app_name_shortcuts">%1$s 快捷方式</string>
-    <string name="messaging_app_shortcuts">消息应用快捷方式</string>
+    <string name="mink_shortcuts">Mink 快捷方式</string>
     <string name="mink_favorites">Mink 收藏</string>
     <string name="contacts_onboarding_description">仅当您搜索某人时才阅读。</string>
     <string name="document_folder_scope_description">对于文档，Android 允许您仅选择 %1$s 可以搜索的文件夹。</string>

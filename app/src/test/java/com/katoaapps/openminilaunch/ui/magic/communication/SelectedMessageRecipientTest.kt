@@ -63,6 +63,16 @@ class SelectedMessageRecipientTest {
         assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
     }
 
+    @Test fun activeConversationSurvivesSnapshot() {
+        val selected = SelectedMessageRecipient.ActiveConversationRecipient(
+            conversationId = "contact:opaque-kelsey",
+            label = "Kelsey",
+            providerPackage = "com.example.messages",
+        )
+
+        assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
+    }
+
     @Test fun invalidSnapshotDoesNotRestoreAChip() {
         assertNull(recipientFromSnapshot("not JSON"))
     }

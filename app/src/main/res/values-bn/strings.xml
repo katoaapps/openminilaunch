@@ -483,7 +483,7 @@
     <string name="messages">বার্তা</string>
     <string name="recent_conversations">সাম্প্রতিক কথোপকথন</string>
     <string name="app_name_shortcuts">%1$s শর্টকাট</string>
-    <string name="messaging_app_shortcuts">মেসেজিং অ্যাপ শর্টকাট</string>
+    <string name="mink_shortcuts">Mink শর্টকাট</string>
     <string name="mink_favorites">Mink পছন্দসমূহ</string>
     <string name="contacts_onboarding_description">আপনি যখন একজন ব্যক্তির সন্ধান করেন তখনই পড়ুন।</string>
     <string name="document_folder_scope_description">নথিগুলির জন্য, Android আপনাকে %1$s অনুসন্ধান করতে পারে এমন ফোল্ডারগুলি বেছে নিতে দেয়৷</string>

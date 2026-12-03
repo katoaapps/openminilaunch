@@ -483,7 +483,7 @@
     <string name="messages">پیغامات</string>
     <string name="recent_conversations">حالیہ گفتگو</string>
     <string name="app_name_shortcuts">%1$s شارٹ کٹس</string>
-    <string name="messaging_app_shortcuts">میسجنگ ایپ شارٹ کٹس</string>
+    <string name="mink_shortcuts">Mink شارٹ کٹس</string>
     <string name="mink_favorites">Mink پسندیدہ</string>
     <string name="contacts_onboarding_description">صرف اس وقت پڑھیں جب آپ کسی شخص کو تلاش کریں۔</string>
     <string name="document_folder_scope_description">دستاویزات کے لیے، Android آپ کو صرف وہ فولڈر منتخب کرنے دیتا ہے جو %1$s تلاش کر سکتے ہیں۔</string>

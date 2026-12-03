@@ -1,6 +1,7 @@
 package com.katoaapps.openminilaunch.ui.magic.communication
 
 import com.katoaapps.openminilaunch.features.contacts.preferredMessageEndpoint
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.resolvePackage
 import com.katoaapps.openminilaunch.model.AndroidContactPhone
 import com.katoaapps.openminilaunch.model.AndroidPhoneSelection
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
@@ -36,6 +37,17 @@ internal sealed interface MagicFavoriteContactSelection {
 internal fun FavoriteContact.canComposeMagicMessage(): Boolean = when (this) {
     is FavoriteAndroidContact -> phones.isNotEmpty()
     is FavoriteIntegratedContact -> endpoints.isNotEmpty()
+}
+
+/** The app whose logo best represents the route this favorite will use from Magic Box. */
+internal fun FavoriteContact.magicMessageAppPackage(
+    routes: FavoriteContactActionRoutes,
+    inheritedPackage: String?,
+    systemMessagingPackage: String?,
+): String? = when (this) {
+    is FavoriteAndroidContact ->
+        routes.message.resolvePackage(inheritedPackage) ?: systemMessagingPackage
+    is FavoriteIntegratedContact -> preferredMessageEndpoint(routes.message)?.packageName
 }
 
 internal fun resolveMagicFavoriteContact(

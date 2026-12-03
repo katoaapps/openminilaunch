@@ -19,6 +19,10 @@ internal fun dispatchMagicCommand(
     onExternalDraftOpened: () -> Unit,
     onMessage: (MessageDraft, MessagingSendRoute) -> Unit,
     onConversationShortcutMessage: (ConversationShortcutDraft) -> Unit = {},
+    onActiveConversationMessage: (
+        SelectedMessageRecipient.ActiveConversationRecipient,
+        String,
+    ) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
 ) {
     val payload = rawText.trim()
@@ -66,6 +70,8 @@ internal fun dispatchMagicCommand(
                             },
                         )
                     }
+                    is SelectedMessageRecipient.ActiveConversationRecipient ->
+                        onActiveConversationMessage(recipient, payload)
                 }
             }
         }

@@ -483,7 +483,7 @@
     <string name="messages">Mensagens</string>
     <string name="recent_conversations">Conversas recentes</string>
     <string name="app_name_shortcuts">Atalhos do %1$s</string>
-    <string name="messaging_app_shortcuts">Atalhos de apps de mensagens</string>
+    <string name="mink_shortcuts">Atalhos do Mink</string>
     <string name="mink_favorites">Favoritos do Mink</string>
     <string name="contacts_onboarding_description">Leia apenas quando procurar por uma pessoa.</string>
     <string name="document_folder_scope_description">Para documentos, Android permite escolher apenas as pastas que %1$s pode pesquisar.</string>

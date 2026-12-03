@@ -1,5 +1,7 @@
 package com.katoaapps.openminilaunch.ui.magic.communication
 
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
 import com.katoaapps.openminilaunch.model.AndroidContactPhone
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContact
@@ -57,6 +59,39 @@ class MagicFavoriteContactSelectionTest {
         selection as MagicFavoriteContactSelection.Address
         assertEquals("com.example.whatsapp", selection.providerPackage)
         assertTrue(selection.providerRouteOverridden)
+    }
+
+    @Test fun androidFavoriteAppCueUsesItsExplicitProvider() {
+        val routes = FavoriteContactActionRoutes(
+            message = SmartComposeRoutePreference.Integration(
+                SmartComposeRoutePreferenceTarget(
+                    integrationId = "messages",
+                    packageName = "com.example.messages",
+                ),
+            ),
+        )
+
+        assertEquals(
+            "com.example.messages",
+            androidFavorite(phone("+15551230000", "Mobile")).magicMessageAppPackage(
+                routes = routes,
+                inheritedPackage = "com.example.discord",
+                systemMessagingPackage = "com.example.sms",
+            ),
+        )
+    }
+
+    @Test fun systemMessagesFavoriteAppCueUsesTheDefaultSmsApp() {
+        assertEquals(
+            "com.example.sms",
+            androidFavorite(phone("+15551230000", "Mobile")).magicMessageAppPackage(
+                routes = FavoriteContactActionRoutes(
+                    message = SmartComposeRoutePreference.SystemMessages,
+                ),
+                inheritedPackage = "com.example.discord",
+                systemMessagingPackage = "com.example.sms",
+            ),
+        )
     }
 
     private fun resolve(
