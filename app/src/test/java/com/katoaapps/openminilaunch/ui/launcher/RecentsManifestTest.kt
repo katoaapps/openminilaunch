@@ -41,6 +41,17 @@ class RecentsManifestTest {
         }
     }
 
+    @Test
+    fun homeActivityUsesAnIndependentRestartableTask() {
+        val declaration = activityDeclaration(".ui.launcher.MainActivity")
+
+        assertTrue(declaration.contains("android:launchMode=\"singleTask\""))
+        assertTrue(declaration.contains("android:clearTaskOnLaunch=\"true\""))
+        assertTrue(declaration.contains("android:stateNotNeeded=\"true\""))
+        assertTrue(declaration.contains("android:resumeWhilePausing=\"true\""))
+        assertTrue(declaration.contains("android:taskAffinity=\"\""))
+    }
+
     private fun activityDeclaration(activityName: String): String =
         manifest.substringAfter("android:name=\"$activityName\"").substringBefore('>')
 }
