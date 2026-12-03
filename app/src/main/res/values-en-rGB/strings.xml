@@ -288,8 +288,8 @@
     <string name="theme_dark">Dark</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">Double-tap lock requires Android 9 or newer</string>
-    <string name="conversations">Conversations</string>
-    <string name="active_conversations">ACTIVE CONVERSATIONS</string>
+    <string name="conversations">Conversation Centre</string>
+    <string name="active_conversations">ACTIVE MESSAGES</string>
     <string name="conversation_access_local_description">%1$s uses Android notification access only to show active message and email conversations and send replies through the originating apps. Contents stay on this device and are never sent to Katoa Apps.</string>
     <string name="reply_unavailable">Reply unavailable</string>
     <string name="send_reply">Send reply</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">Use six digits, for example #602C00</string>
     <string name="conversation_access_off">Conversation access is off</string>
     <string name="open_notification_access">Open notification access</string>
-    <string name="no_active_conversations">No active conversations</string>
-    <string name="no_active_conversations_description">New message and email conversations will appear here.</string>
+    <string name="no_active_conversations">No active messages</string>
+    <string name="no_active_conversations_description">New messages and email threads will appear here.</string>
     <plurals name="message_count">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>

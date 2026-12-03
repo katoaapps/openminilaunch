@@ -288,8 +288,8 @@
     <string name="theme_dark">黑暗</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">双击锁需要 Android 9 或更新版本</string>
-    <string name="conversations">对话</string>
-    <string name="active_conversations">活跃的对话</string>
+    <string name="conversations">对话中心</string>
+    <string name="active_conversations">活跃消息</string>
     <string name="conversation_access_local_description">%1$s 仅使用 Android 通知访问来显示活动消息和电子邮件对话并通过原始应用程序发送回复。内容保留在此设备上，并且永远不会发送到 Katoa Apps。</string>
     <string name="reply_unavailable">无法回复</string>
     <string name="send_reply">发送回复</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">使用六位数字，例如#602C00</string>
     <string name="conversation_access_off">对话访问已关闭</string>
     <string name="open_notification_access">打开通知访问</string>
-    <string name="no_active_conversations">没有活跃的对话</string>
-    <string name="no_active_conversations_description">新消息和电子邮件对话将显示在此处。</string>
+    <string name="no_active_conversations">没有活跃消息</string>
+    <string name="no_active_conversations_description">新消息和电子邮件会话串将显示在此处。</string>
     <plurals name="message_count">
         <item quantity="one">%1$d 消息</item>
         <item quantity="other">%1$d 消息</item>

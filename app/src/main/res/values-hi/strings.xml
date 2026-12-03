@@ -288,8 +288,8 @@
     <string name="theme_dark">अंधेरा</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">डबल-टैप लॉक के लिए Android 9 या नए संस्करण की आवश्यकता होती है</string>
-    <string name="conversations">बातचीत</string>
-    <string name="active_conversations">सक्रिय बातचीत</string>
+    <string name="conversations">वार्तालाप केंद्र</string>
+    <string name="active_conversations">सक्रिय संदेश</string>
     <string name="conversation_access_local_description">%1$s केवल सक्रिय संदेश और ईमेल वार्तालाप दिखाने और मूल ऐप्स के माध्यम से उत्तर भेजने के लिए Android अधिसूचना पहुंच का उपयोग करता है। सामग्री इस डिवाइस पर रहती है और Katoa Apps पर कभी नहीं भेजी जाती है।</string>
     <string name="reply_unavailable">उत्तर अनुपलब्ध</string>
     <string name="send_reply">उत्तर भेजें</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">छह अंकों का उपयोग करें, उदाहरण के लिए #602C00</string>
     <string name="conversation_access_off">बातचीत की पहुंच बंद है</string>
     <string name="open_notification_access">अधिसूचना पहुंच खोलें</string>
-    <string name="no_active_conversations">कोई सक्रिय बातचीत नहीं</string>
-    <string name="no_active_conversations_description">नए संदेश और ईमेल वार्तालाप यहां दिखाई देंगे.</string>
+    <string name="no_active_conversations">कोई सक्रिय संदेश नहीं</string>
+    <string name="no_active_conversations_description">नए संदेश और ईमेल थ्रेड यहां दिखाई देंगे।</string>
     <plurals name="message_count">
         <item quantity="one">%1$d संदेश</item>
         <item quantity="other">%1$d संदेश</item>

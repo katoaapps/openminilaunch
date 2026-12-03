@@ -288,8 +288,8 @@
     <string name="theme_dark">اندھیرا</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">ڈبل ٹیپ لاک کے لیے Android 9 یا جدید تر درکار ہے۔</string>
-    <string name="conversations">بات چیت</string>
-    <string name="active_conversations">فعال گفتگو</string>
+    <string name="conversations">گفتگو کا مرکز</string>
+    <string name="active_conversations">فعال پیغامات</string>
     <string name="conversation_access_local_description">%1$s Android نوٹیفکیشن تک رسائی کا استعمال صرف فعال پیغام اور ای میل گفتگو دکھانے اور ابتدائی ایپس کے ذریعے جواب بھیجنے کے لیے کرتا ہے۔ مواد اس ڈیوائس پر موجود رہتا ہے اور کبھی بھی Katoa Apps کو نہیں بھیجا جاتا ہے۔</string>
     <string name="reply_unavailable">جواب دستیاب نہیں ہے۔</string>
     <string name="send_reply">جواب بھیجیں۔</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">چھ ہندسوں کا استعمال کریں، مثال کے طور پر #602C00</string>
     <string name="conversation_access_off">بات چیت تک رسائی بند ہے۔</string>
     <string name="open_notification_access">اطلاع تک رسائی کھولیں۔</string>
-    <string name="no_active_conversations">کوئی فعال گفتگو نہیں ہے۔</string>
-    <string name="no_active_conversations_description">نیا پیغام اور ای میل گفتگو یہاں ظاہر ہو گی۔</string>
+    <string name="no_active_conversations">کوئی فعال پیغام نہیں ہے۔</string>
+    <string name="no_active_conversations_description">نئے پیغامات اور ای میل تھریڈز یہاں ظاہر ہوں گے۔</string>
     <plurals name="message_count">
         <item quantity="one">%1$d پیغام</item>
         <item quantity="other">%1$d پیغامات</item>

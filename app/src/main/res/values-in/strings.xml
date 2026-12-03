@@ -288,8 +288,8 @@
     <string name="theme_dark">Gelap</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">Kunci ketuk dua kali memerlukan Android 9 atau lebih baru</string>
-    <string name="conversations">Percakapan</string>
-    <string name="active_conversations">PERCAKAPAN AKTIF</string>
+    <string name="conversations">Pusat Percakapan</string>
+    <string name="active_conversations">PESAN AKTIF</string>
     <string name="conversation_access_local_description">%1$s menggunakan akses notifikasi Android hanya untuk menampilkan percakapan pesan dan email aktif dan mengirim balasan melalui aplikasi asal. Konten tetap ada di perangkat ini dan tidak pernah dikirim ke Katoa Apps.</string>
     <string name="reply_unavailable">Balasan tidak tersedia</string>
     <string name="send_reply">Kirim balasan</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">Gunakan enam digit, misalnya #602C00</string>
     <string name="conversation_access_off">Akses percakapan tidak aktif</string>
     <string name="open_notification_access">Buka akses notifikasi</string>
-    <string name="no_active_conversations">Tidak ada percakapan aktif</string>
-    <string name="no_active_conversations_description">Percakapan pesan dan email baru akan muncul di sini.</string>
+    <string name="no_active_conversations">Tidak ada pesan aktif</string>
+    <string name="no_active_conversations_description">Pesan baru dan rangkaian email akan muncul di sini.</string>
     <plurals name="message_count">
         <item quantity="one">Pesan %1$d</item>
         <item quantity="other">Pesan %1$d</item>

@@ -288,8 +288,8 @@
     <string name="theme_dark">黑暗</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">雙擊鎖需要 Android 9或更新版本</string>
-    <string name="conversations">對話</string>
-    <string name="active_conversations">活躍嘅對話</string>
+    <string name="conversations">對話中心</string>
+    <string name="active_conversations">活躍訊息</string>
     <string name="conversation_access_local_description">%1$s 只係用 Android 通知存取權嚟顯示有效嘅訊息同電郵對話，同埋透過原始應用程式傳送回覆。內容會保留喺呢部裝置上面，永遠唔會傳送去 Katoa Apps 。</string>
     <string name="reply_unavailable">回覆唔到</string>
     <string name="send_reply">發送回覆</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">用六個數字，例如 # 602C00</string>
     <string name="conversation_access_off">對話存取權閂咗</string>
     <string name="open_notification_access">打開通知存取權</string>
-    <string name="no_active_conversations">冇活躍嘅對話</string>
-    <string name="no_active_conversations_description">呢度會顯示新嘅訊息同電郵對話。</string>
+    <string name="no_active_conversations">冇活躍訊息</string>
+    <string name="no_active_conversations_description">新訊息同電郵討論串會顯示喺呢度。</string>
     <plurals name="message_count">
         <item quantity="one">%1$d 訊息</item>
         <item quantity="other">%1$d 訊息</item>

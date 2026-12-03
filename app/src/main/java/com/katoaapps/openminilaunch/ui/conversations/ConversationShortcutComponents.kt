@@ -35,11 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
-import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
-import com.katoaapps.openminilaunch.model.FavoriteContact
-import com.katoaapps.openminilaunch.model.FavoriteContactId
-import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
-import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.magic.communication.MessagingShortcutIcon
@@ -106,7 +101,6 @@ internal fun ConversationShortcutTile(
         )
     }
 }
-
 /** Shared star treatment for shortcut tiles, active conversation rows, and conversation windows. */
 @Composable
 internal fun ConversationFavoriteButton(
@@ -150,25 +144,4 @@ internal fun ConversationFavoriteButton(
             )
         }
     }
-}
-
-/** Exact shortcut identity wins; labels are never used to guess that two people are the same. */
-internal fun matchingFavoriteId(
-    shortcut: LauncherShortcutTarget,
-    exactPreference: SmartComposeRoutePreference.Integration,
-    favorites: List<FavoriteContact>,
-    preferenceForFavorite: (FavoriteContactId) -> SmartComposeRoutePreference,
-): FavoriteContactId? {
-    favorites.filterIsInstance<FavoriteIntegratedContact>().firstOrNull { favorite ->
-        favorite.endpoints.any { endpoint ->
-            endpoint is IntegratedContactEndpoint.ConversationShortcut &&
-                endpoint.packageName == shortcut.packageName &&
-                endpoint.userSerial == shortcut.userSerial &&
-                endpoint.shortcutId == shortcut.shortcutId
-        }
-    }?.let { return it.id }
-
-    return favorites.firstOrNull { favorite ->
-        preferenceForFavorite(favorite.id) == exactPreference
-    }?.id
 }

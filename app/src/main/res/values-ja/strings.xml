@@ -288,8 +288,8 @@
     <string name="theme_dark">暗い</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">ダブルタップロックにはAndroid 9以降が必要です</string>
-    <string name="conversations">会話</string>
-    <string name="active_conversations">活発な会話</string>
+    <string name="conversations">会話センター</string>
+    <string name="active_conversations">アクティブなメッセージ</string>
     <string name="conversation_access_local_description">%1$s は、アクティブなメッセージと電子メールの会話を表示し、元のアプリを通じて返信を送信するためにのみ、Android 通知アクセスを使用します。コンテンツはこのデバイスに残り、Katoa Apps に送信されることはありません。</string>
     <string name="reply_unavailable">返信不可</string>
     <string name="send_reply">返信を送信</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">6 桁の数字を使用します (例: #602C00)</string>
     <string name="conversation_access_off">会話へのアクセスがオフになっています</string>
     <string name="open_notification_access">通知アクセスを開く</string>
-    <string name="no_active_conversations">活発な会話はありません</string>
-    <string name="no_active_conversations_description">新しいメッセージや電子メールの会話がここに表示されます。</string>
+    <string name="no_active_conversations">アクティブなメッセージはありません</string>
+    <string name="no_active_conversations_description">新しいメッセージとメールスレッドがここに表示されます。</string>
     <plurals name="message_count">
         <item quantity="one">%1$d メッセージ</item>
         <item quantity="other">%1$d メッセージ</item>

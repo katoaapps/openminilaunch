@@ -288,8 +288,8 @@
     <string name="theme_dark">الظلام</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">يتطلب القفل بالنقر المزدوج Android 9 أو أحدث</string>
-    <string name="conversations">المحادثات</string>
-    <string name="active_conversations">محادثات نشطة</string>
+    <string name="conversations">مركز المحادثات</string>
+    <string name="active_conversations">الرسائل النشطة</string>
     <string name="conversation_access_local_description">يستخدم %1$s الوصول إلى إشعارات Android فقط لإظهار الرسائل النشطة ومحادثات البريد الإلكتروني وإرسال الردود من خلال التطبيقات الأصلية. تبقى المحتويات على هذا الجهاز ولا يتم إرسالها أبدًا إلى Katoa Apps.</string>
     <string name="reply_unavailable">الرد غير متاح</string>
     <string name="send_reply">إرسال الرد</string>
@@ -809,8 +809,8 @@
     <string name="invalid_hex_color">استخدم ستة أرقام، على سبيل المثال #602C00</string>
     <string name="conversation_access_off">الوصول إلى المحادثة معطل</string>
     <string name="open_notification_access">فتح الوصول إلى الإخطار</string>
-    <string name="no_active_conversations">لا توجد محادثات نشطة</string>
-    <string name="no_active_conversations_description">ستظهر هنا الرسائل الجديدة ومحادثات البريد الإلكتروني.</string>
+    <string name="no_active_conversations">لا توجد رسائل نشطة</string>
+    <string name="no_active_conversations_description">ستظهر هنا الرسائل الجديدة وسلاسل رسائل البريد الإلكتروني.</string>
     <plurals name="message_count">
         <item quantity="zero">رسائل %1$d</item>
         <item quantity="one">رسالة %1$d</item>

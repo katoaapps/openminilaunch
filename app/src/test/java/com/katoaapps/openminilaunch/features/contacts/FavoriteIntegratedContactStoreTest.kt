@@ -15,6 +15,7 @@ import java.util.Locale
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteFingerprintPurpose
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteIdentityFingerprinter
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
 import javax.crypto.KeyGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -478,7 +479,7 @@ class FavoriteIntegratedContactStoreTest {
         val first = coordinator.star(
             shortcut = shortcut,
             integrationId = "example-chat",
-            matchedFavoriteId = null,
+            exactFavoriteId = null,
             group = true,
         )
         val favoriteId = (first as FavoriteConversationShortcutStarResult.Starred).favoriteId
@@ -497,14 +498,25 @@ class FavoriteIntegratedContactStoreTest {
             coordinator.star(
                 shortcut = shortcut,
                 integrationId = "example-chat",
-                matchedFavoriteId = favoriteId,
+                exactFavoriteId = favoriteId,
                 group = true,
             ),
         )
         assertEquals(1, contactStore.contacts().size)
+
+        assertEquals(
+            FavoriteConversationShortcutStarResult.Failed,
+            coordinator.star(
+                shortcut = shortcut("different-thread", "Another chat"),
+                integrationId = "example-chat",
+                exactFavoriteId = favoriteId,
+                group = true,
+            ),
+        )
+        assertEquals(1, contactStore.contacts().single().endpoints.size)
     }
 
-    @Test fun starringMatchedAndroidFavoriteDoesNotCreateAnIntegratedDuplicate() {
+    @Test fun callerCannotAttachShortcutToAnUnrelatedAndroidFavorite() {
         val contactStore = FavoriteIntegratedContactStore(
             EncryptedFavoriteIntegratedContactPersistence(
                 MemoryContactDataStorage(),
@@ -525,24 +537,65 @@ class FavoriteIntegratedContactStoreTest {
         val androidFavoriteId = FavoriteContactId.Android("lookup-may")
 
         assertEquals(
-            FavoriteConversationShortcutStarResult.Starred(androidFavoriteId),
+            FavoriteConversationShortcutStarResult.Failed,
             coordinator.star(
                 shortcut = shortcut("may-whatsapp", "May"),
                 integrationId = "whatsapp",
-                matchedFavoriteId = androidFavoriteId,
+                exactFavoriteId = androidFavoriteId,
                 group = false,
             ),
         )
         assertTrue(contactStore.contacts().isEmpty())
-        val preference = routeStore.routes(androidFavoriteId).message
-            as SmartComposeRoutePreference.Integration
-        assertEquals("whatsapp", preference.target.integrationId)
-        assertTrue(preference.target.isExactConversation)
+        assertEquals(
+            SmartComposeRoutePreference.Inherit,
+            routeStore.routes(androidFavoriteId).message,
+        )
+    }
+
+    @Test fun exactSavedAndroidFavoritePreferenceIsAlreadyStarred() {
+        val contactStore = FavoriteIntegratedContactStore(
+            EncryptedFavoriteIntegratedContactPersistence(
+                MemoryContactDataStorage(),
+                testCipher(),
+            ),
+        )
+        val routeStore = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(
+                CoordinatorRouteStorage(),
+                testRouteCipher(),
+            ),
+        )
+        val coordinator = FavoriteConversationShortcutCoordinator(
+            integratedContacts = contactStore,
+            preferences = routeStore,
+            identityFingerprinter = TestIdentityFingerprinter,
+        )
+        val androidFavoriteId = FavoriteContactId.Android("lookup-may")
+        val shortcut = shortcut("may-whatsapp", "May")
+        val preference = SmartComposeRoutePreference.Integration(
+            SmartComposeRoutePreferenceTarget.fromConversationShortcut(
+                integrationId = "whatsapp",
+                shortcut = shortcut,
+                identityFingerprinter = TestIdentityFingerprinter,
+            ),
+        )
+        assertTrue(routeStore.updateMessage(androidFavoriteId, preference))
+
+        assertEquals(
+            FavoriteConversationShortcutStarResult.AlreadyStarred(androidFavoriteId),
+            coordinator.star(
+                shortcut = shortcut,
+                integrationId = "whatsapp",
+                exactFavoriteId = androidFavoriteId,
+                group = false,
+            ),
+        )
+        assertTrue(contactStore.contacts().isEmpty())
 
         assertEquals(
             FavoriteConversationShortcutUnstarResult.Unstarred(androidFavoriteId),
             coordinator.unstar(
-                shortcut = shortcut("may-whatsapp", "May"),
+                shortcut = shortcut,
                 integrationId = "whatsapp",
                 favoriteId = androidFavoriteId,
                 group = false,

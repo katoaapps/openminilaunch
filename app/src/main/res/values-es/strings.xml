@@ -288,8 +288,8 @@
     <string name="theme_dark">oscuro</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">El bloqueo de doble toque requiere Android 9 o posterior</string>
-    <string name="conversations">Conversaciones</string>
-    <string name="active_conversations">CONVERSACIONES ACTIVAS</string>
+    <string name="conversations">Centro de conversaciones</string>
+    <string name="active_conversations">MENSAJES ACTIVOS</string>
     <string name="conversation_access_local_description">%1$s utiliza el acceso a notificaciones Android solo para mostrar mensajes activos y conversaciones de correo electrónico y enviar respuestas a través de las aplicaciones de origen. El contenido permanece en este dispositivo y nunca se envía a Katoa Apps.</string>
     <string name="reply_unavailable">Respuesta no disponible</string>
     <string name="send_reply">Enviar respuesta</string>
@@ -793,8 +793,8 @@
     <string name="invalid_hex_color">Utilice seis dígitos, por ejemplo #602C00</string>
     <string name="conversation_access_off">El acceso a la conversación está desactivado</string>
     <string name="open_notification_access">Abrir acceso a notificaciones</string>
-    <string name="no_active_conversations">Sin conversaciones activas</string>
-    <string name="no_active_conversations_description">Aquí aparecerán nuevos mensajes y conversaciones por correo electrónico.</string>
+    <string name="no_active_conversations">No hay mensajes activos</string>
+    <string name="no_active_conversations_description">Aquí aparecerán los mensajes nuevos y los hilos de correo electrónico.</string>
     <plurals name="message_count">
         <item quantity="one">Mensaje %1$d</item>
         <item quantity="other">Mensajes %1$d</item>

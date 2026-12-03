@@ -23,7 +23,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * Process-owned ingestion runtime. It learns executable routes without mutating Conversations UI.
+ * Process-owned ingestion runtime. It learns executable routes without mutating the Messages tab.
  */
 internal class AndroidSmartComposeRouteRuntime private constructor(
     private val appContext: Context,

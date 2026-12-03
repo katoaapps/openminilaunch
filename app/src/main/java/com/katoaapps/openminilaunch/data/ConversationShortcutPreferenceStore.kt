@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 
 /**
- * Controls which app/profile sections are discoverable in Conversations > Shortcuts.
+ * Controls which app/profile sections are discoverable in Conversation Center > Shortcuts.
  *
  * A missing preference means every current and future provider is visible. An explicit empty set is
  * valid and hides every provider section without deleting favorites or Smart Compose routes.

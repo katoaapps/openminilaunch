@@ -1,4 +1,4 @@
-package com.katoaapps.openminilaunch.ui.conversations
+package com.katoaapps.openminilaunch.features.contacts
 
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class ConversationShortcutComponentsTest {
+class FavoriteConversationShortcutMatchingTest {
     @Test fun exactIntegratedShortcutMatchesWithoutConsultingDisplayNames() {
         val shortcut = shortcut(label = "Lunch channel")
         val favorite = FavoriteIntegratedContact(
@@ -30,7 +30,7 @@ class ConversationShortcutComponentsTest {
 
         assertEquals(
             favorite.id,
-            matchingFavoriteId(
+            findExactConversationShortcutFavoriteId(
                 shortcut = shortcut,
                 exactPreference = preference(shortcut),
                 favorites = listOf(favorite),
@@ -53,7 +53,7 @@ class ConversationShortcutComponentsTest {
 
         assertEquals(
             favorite.id,
-            matchingFavoriteId(
+            findExactConversationShortcutFavoriteId(
                 shortcut = shortcut,
                 exactPreference = preference,
                 favorites = listOf(favorite),
@@ -79,13 +79,42 @@ class ConversationShortcutComponentsTest {
         )
 
         assertNull(
-            matchingFavoriteId(
+            findExactConversationShortcutFavoriteId(
                 shortcut = shortcut,
                 exactPreference = preference(shortcut),
                 favorites = listOf(favorite),
                 preferenceForFavorite = { SmartComposeRoutePreference.Inherit },
             ),
         )
+    }
+
+    @Test fun sameShortcutIdInAnotherProviderOrProfileDoesNotMatch() {
+        val favoriteShortcut = shortcut()
+        val favorite = FavoriteIntegratedContact(
+            id = FavoriteContactId.Integrated("messages-kelsey"),
+            displayName = "Kelsey",
+            endpoints = listOf(
+                IntegratedContactEndpoint.ConversationShortcut(
+                    packageName = favoriteShortcut.packageName,
+                    shortcutId = favoriteShortcut.shortcutId,
+                    userSerial = favoriteShortcut.userSerial,
+                    label = favoriteShortcut.label,
+                ),
+            ),
+        )
+        val otherProvider = favoriteShortcut.copy(packageName = "com.example.whatsapp")
+        val otherProfile = favoriteShortcut.copy(userSerial = 10L, isWorkProfile = true)
+
+        listOf(otherProvider, otherProfile).forEach { candidate ->
+            assertNull(
+                findExactConversationShortcutFavoriteId(
+                    shortcut = candidate,
+                    exactPreference = preference(candidate),
+                    favorites = listOf(favorite),
+                    preferenceForFavorite = { SmartComposeRoutePreference.Inherit },
+                ),
+            )
+        }
     }
 
     private fun shortcut(label: String = "Kelsey") = LauncherShortcutTarget(

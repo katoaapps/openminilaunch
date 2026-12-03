@@ -20,6 +20,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -38,6 +40,7 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.data.conversationShortcutProviderKey
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteConversationShortcutStarResult
+import com.katoaapps.openminilaunch.features.contacts.findExactConversationShortcutFavoriteId
 import com.katoaapps.openminilaunch.features.contacts.starFavoriteConversationShortcut
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.FavoriteContact
@@ -74,6 +77,7 @@ internal fun ConversationShortcutsPane(
     var showAppPicker by remember { mutableStateOf(false) }
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
+    val favoriteRouteRevision by favoriteRoutes.revision.collectAsState()
     val shortcuts = remember(shortcutsRevision) {
         actions.recentConversationShortcuts(
             sendAutomatically = false,
@@ -102,6 +106,7 @@ internal fun ConversationShortcutsPane(
         initialValue = emptySet(),
         shortcuts,
         favorites,
+        favoriteRouteRevision,
     ) {
         value = withContext(Dispatchers.IO) {
             shortcuts.mapNotNull { shortcut ->
@@ -109,7 +114,7 @@ internal fun ConversationShortcutsPane(
                     as? SmartComposeRoutePreference.Integration
                     ?: return@mapNotNull null
                 shortcut.selectionKey.takeIf {
-                    matchingFavoriteId(
+                    findExactConversationShortcutFavoriteId(
                         shortcut = shortcut,
                         exactPreference = preference,
                         favorites = favorites,
@@ -123,6 +128,16 @@ internal fun ConversationShortcutsPane(
     }
     var pendingShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
     var locallyStarredShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
+
+    LaunchedEffect(shortcuts, favoriteShortcutKeys) {
+        val availableShortcutKeys = shortcuts.mapTo(
+            mutableSetOf(),
+            LauncherShortcutTarget::selectionKey,
+        )
+        locallyStarredShortcutKeys = locallyStarredShortcutKeys.filter { shortcutKey ->
+            shortcutKey in availableShortcutKeys && shortcutKey !in favoriteShortcutKeys
+        }.toSet()
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -205,7 +220,7 @@ internal fun ConversationShortcutsPane(
                                                 .preferenceForConversation(shortcut)
                                                 as? SmartComposeRoutePreference.Integration
                                                 ?: return@withContext FavoriteConversationShortcutStarResult.Failed
-                                            val matchedFavoriteId = matchingFavoriteId(
+                                            val exactFavoriteId = findExactConversationShortcutFavoriteId(
                                                 shortcut = shortcut,
                                                 exactPreference = exactPreference,
                                                 favorites = favorites,
@@ -221,7 +236,7 @@ internal fun ConversationShortcutsPane(
                                                 preferences = favoriteRoutes,
                                                 shortcut = shortcut,
                                                 exactPreference = exactPreference,
-                                                matchedFavoriteId = matchedFavoriteId,
+                                                exactFavoriteId = exactFavoriteId,
                                                 group = isGroup,
                                             )
                                         }

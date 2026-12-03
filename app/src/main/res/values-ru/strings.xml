@@ -288,8 +288,8 @@
     <string name="theme_dark">Темный</string>
     <string name="widget_grid_size">%1$d × %2$d</string>
     <string name="double_tap_lock_requires_android_9">Для блокировки двойным касанием требуется Android 9 или новее.</string>
-    <string name="conversations">Разговоры</string>
-    <string name="active_conversations">АКТИВНЫЕ РАЗГОВОРЫ</string>
+    <string name="conversations">Центр общения</string>
+    <string name="active_conversations">АКТИВНЫЕ СООБЩЕНИЯ</string>
     <string name="conversation_access_local_description">%1$s использует доступ к уведомлениям Android только для отображения активных сообщений и разговоров по электронной почте, а также для отправки ответов через исходные приложения. Содержимое остается на этом устройстве и никогда не отправляется на Katoa Apps.</string>
     <string name="reply_unavailable">Ответ недоступен</string>
     <string name="send_reply">Отправить ответ</string>
@@ -801,8 +801,8 @@
     <string name="invalid_hex_color">Используйте шесть цифр, например #602C00.</string>
     <string name="conversation_access_off">Доступ к беседе отключен</string>
     <string name="open_notification_access">Открыть доступ к уведомлениям</string>
-    <string name="no_active_conversations">Нет активных разговоров</string>
-    <string name="no_active_conversations_description">Здесь будут появляться новые сообщения и беседы по электронной почте.</string>
+    <string name="no_active_conversations">Нет активных сообщений</string>
+    <string name="no_active_conversations_description">Здесь будут появляться новые сообщения и цепочки электронной почты.</string>
     <plurals name="message_count">
         <item quantity="one">Сообщение %1$d</item>
         <item quantity="few">Сообщения %1$d</item>

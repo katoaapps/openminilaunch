@@ -55,44 +55,6 @@ data class ConversationNotification(
     val isDemo: Boolean = false,
 ) {
     val canReply: Boolean get() = isDemo || replyAction != null
-    val providerKey: ConversationProviderKey get() = ConversationProviderKey(
-        packageName = packageName,
-        userSerial = userSerial,
-        conversationKey = shortcutId?.takeIf(String::isNotBlank) ?: conversationId,
-    )
-}
-
-data class ConversationProviderKey(
-    val packageName: String,
-    val userSerial: Long,
-    val conversationKey: String,
-) {
-    val storageKey: String get() = "$userSerial\u0000$packageName\u0000$conversationKey"
-}
-
-data class ConversationProviderThread(
-    val key: ConversationProviderKey,
-    val notifications: List<ConversationNotification>,
-    val messages: List<ConversationMessage>,
-) {
-    val latestNotification: ConversationNotification get() =
-        notifications.maxBy(ConversationNotification::postedAt)
-    val openTarget: ConversationNotification get() =
-        notifications.firstOrNull { it.contentIntent != null } ?: latestNotification
-    val replyTarget: ConversationNotification? get() = notifications
-        .filter(ConversationNotification::canReply)
-        .maxByOrNull(ConversationNotification::postedAt)
-    val actions: List<ConversationNotificationAction> get() = notifications
-        .sortedByDescending(ConversationNotification::postedAt)
-        .flatMap(ConversationNotification::actions)
-        .distinctBy { action -> action.packageName to action.title.lowercase(Locale.ROOT) }
-    val canDismiss: Boolean get() = notifications.any(ConversationNotification::isDismissible)
-    val isGroupConversation: Boolean get() =
-        notifications.any(ConversationNotification::isGroupConversation)
-    val isWorkProfile: Boolean get() = notifications.any(ConversationNotification::isWorkProfile)
-    val shortcutId: String? get() = notifications.firstNotNullOfOrNull(
-        ConversationNotification::shortcutId,
-    )
 }
 
 data class NotificationConversation(
@@ -103,27 +65,30 @@ data class NotificationConversation(
 ) {
     val latestNotification: ConversationNotification get() =
         notifications.maxBy(ConversationNotification::postedAt)
+    val openTarget: ConversationNotification get() =
+        notifications.firstOrNull { it.contentIntent != null } ?: latestNotification
     val latestMessage: ConversationMessage? get() = messages.maxByOrNull(ConversationMessage::timestamp)
+    val replyTarget: ConversationNotification? get() = notifications
+        .filter(ConversationNotification::canReply)
+        .maxByOrNull(ConversationNotification::postedAt)
     val sourcePackages: List<String> get() = notifications
         .sortedByDescending(ConversationNotification::postedAt)
         .map(ConversationNotification::packageName)
         .distinct()
     val identityHints: Set<String> get() = notifications
         .flatMapTo(linkedSetOf(), ConversationNotification::identityHints)
-    val providerThreads: List<ConversationProviderThread> = run {
-        val notificationsByProvider = notifications.groupBy(ConversationNotification::providerKey)
-        notificationsByProvider.map { (key, providerNotifications) ->
-            val notificationKeys = providerNotifications.mapTo(hashSetOf(), ConversationNotification::key)
-            ConversationProviderThread(
-                key = key,
-                notifications = providerNotifications.sortedByDescending(ConversationNotification::postedAt),
-                messages = messages.filter { it.notificationKey in notificationKeys },
-            )
-        }.sortedByDescending { provider ->
-            provider.messages.maxOfOrNull(ConversationMessage::timestamp)
-                ?: provider.latestNotification.postedAt
+    val actions: List<ConversationNotificationAction> get() = notifications
+        .sortedByDescending(ConversationNotification::postedAt)
+        .flatMap(ConversationNotification::actions)
+        .distinctBy { action ->
+            action.packageName to action.title.lowercase(Locale.ROOT)
         }
-    }
+    val canDismiss: Boolean get() = notifications.any(ConversationNotification::isDismissible)
+    val packageName: String get() = latestNotification.packageName
+    val userSerial: Long get() = latestNotification.userSerial
+    val isWorkProfile: Boolean get() = latestNotification.isWorkProfile
+    val shortcutId: String? get() = latestNotification.shortcutId
+    val isGroupConversation: Boolean get() = latestNotification.isGroupConversation
 }
 
 internal fun latestConversationActivityAt(
@@ -324,17 +289,9 @@ object ConversationNotificationStore {
     }.getOrDefault(false)
 
     fun dismissConversation(conversation: NotificationConversation): Boolean {
-        return dismissNotifications(conversation.notifications)
-    }
-
-    fun dismissProviderConversation(provider: ConversationProviderThread): Boolean {
-        return dismissNotifications(provider.notifications)
-    }
-
-    private fun dismissNotifications(notifications: List<ConversationNotification>): Boolean {
         val service = MinkNotificationListenerService.connectedService ?: return false
         var dismissedAny = false
-        notifications
+        conversation.notifications
             .filter(ConversationNotification::isDismissible)
             .forEach { notification ->
                 val requested = runCatching {

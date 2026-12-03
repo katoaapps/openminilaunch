@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.conversations.DemoConversationData
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
-import com.katoaapps.openminilaunch.features.conversations.ConversationProviderThread
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
@@ -47,27 +46,25 @@ import com.katoaapps.openminilaunch.ui.theme.readableContentColor
 import java.text.DateFormat
 import java.util.Date
 
-internal data class ConversationFavoriteRowStyle(
+internal data class MessageFavoriteRowStyle(
     val color: Color,
     val isUnread: Boolean,
 )
 
+/** One provider/profile/thread row in the Messages tab. */
 @Composable
-internal fun ConversationCard(
-    conversation: NotificationConversation,
+internal fun MessageCard(
+    message: NotificationConversation,
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
-    favoriteStyle: ConversationFavoriteRowStyle?,
-    isProviderFavorite: (ConversationProviderThread) -> Boolean,
-    isProviderFavoritePending: (ConversationProviderThread) -> Boolean,
-    onFavorite: (ConversationProviderThread?, Offset) -> Unit,
+    favoriteStyle: MessageFavoriteRowStyle?,
+    favorite: Boolean,
+    favoritePending: Boolean,
+    onFavorite: (Offset) -> Unit,
     onOpen: () -> Unit,
 ) {
-    val singleProvider = conversation.providerThreads.singleOrNull()
-    val favoriteAvailable = singleProvider == null || singleProvider.shortcutId != null
-    val providerFavorite = singleProvider?.let(isProviderFavorite) == true
-    val favoritePending = singleProvider?.let(isProviderFavoritePending) == true
-    val latest = conversation.latestMessage
+    val favoriteAvailable = message.shortcutId != null
+    val latest = message.latestMessage
     val unreadFavoriteColor = favoriteStyle?.color?.takeIf { favoriteStyle.isUnread }
     val containerColor = unreadFavoriteColor ?: MaterialTheme.colorScheme.surfaceContainerLow
     val contentColor = unreadFavoriteColor?.let { readableContentColor(it) }
@@ -75,8 +72,8 @@ internal fun ConversationCard(
     val secondaryContentColor = contentColor.copy(alpha = .72f)
     val favoriteDescription = stringResource(
         R.string.two_part_label,
-        if (providerFavorite) stringResource(R.string.favorites) else stringResource(R.string.add_person),
-        favoriteContact?.displayName ?: conversation.name,
+        if (favorite) stringResource(R.string.favorites) else stringResource(R.string.add_person),
+        favoriteContact?.displayName ?: message.name,
     )
     Card(
         Modifier.fillMaxWidth().clickable(onClick = onOpen),
@@ -86,26 +83,26 @@ internal fun ConversationCard(
             contentColor = contentColor,
         ),
         border = favoriteStyle
-            ?.takeUnless(ConversationFavoriteRowStyle::isUnread)
+            ?.takeUnless(MessageFavoriteRowStyle::isUnread)
             ?.let { BorderStroke(Dimens.dp2, it.color) },
     ) {
         Row(Modifier.fillMaxWidth().padding(Dimens.dp14), verticalAlignment = Alignment.CenterVertically) {
             ConversationParticipantIcon(
-                packages = conversation.sourcePackages,
+                packages = message.sourcePackages,
                 favoriteContact = favoriteContact,
                 actions = actions,
             )
             Column(Modifier.weight(1f).padding(horizontal = Dimens.dp12)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        favoriteContact?.displayName ?: conversation.name,
+                        favoriteContact?.displayName ?: message.name,
                         Modifier.weight(1f),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
                     Text(
                         DateFormat.getTimeInstance(DateFormat.SHORT).format(
-                            Date(latest?.timestamp ?: conversation.latestNotification.postedAt),
+                            Date(latest?.timestamp ?: message.latestNotification.postedAt),
                         ),
                         color = if (favoriteStyle?.isUnread == true) secondaryContentColor else Muted,
                         fontSize = Dimens.sp11,
@@ -117,12 +114,12 @@ internal fun ConversationCard(
                     maxLines = 2,
                     modifier = Modifier.padding(top = Dimens.dp4),
                 )
-                if (conversation.messages.size > 1) {
+                if (message.messages.size > 1) {
                     Text(
                         pluralStringResource(
                             R.plurals.message_count,
-                            conversation.messages.size,
-                            conversation.messages.size,
+                            message.messages.size,
+                            message.messages.size,
                         ),
                         color = if (favoriteStyle?.isUnread == true) {
                             contentColor.copy(alpha = .88f)
@@ -135,11 +132,11 @@ internal fun ConversationCard(
                 }
             }
             ConversationFavoriteButton(
-                favorite = providerFavorite,
+                favorite = favorite,
                 pending = favoritePending,
                 available = favoriteAvailable,
                 label = favoriteDescription,
-                onFavorite = { sourceCenter -> onFavorite(singleProvider, sourceCenter) },
+                onFavorite = onFavorite,
                 modifier = Modifier.size(Dimens.dp32),
             )
         }
@@ -147,8 +144,8 @@ internal fun ConversationCard(
 }
 
 /**
- * A matched one-to-one favorite represents a person, so it uses that person's artwork. Mixed
- * provider rows keep their source stack because no single provider image represents the thread.
+ * A matched favorite uses its artwork. Every Messages row remains scoped to one provider/profile
+ * thread, so an unmatched row uses that provider's app icon.
  */
 @Composable
 internal fun ConversationParticipantIcon(

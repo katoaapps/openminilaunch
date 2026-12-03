@@ -1,20 +1,29 @@
 package com.katoaapps.openminilaunch.features.conversations
 
-import android.Manifest
 import android.app.Notification
 import android.app.RemoteInput
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.UserManager
-import android.provider.ContactsContract
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
-import androidx.core.content.ContextCompat
 import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.model.ProviderAddressType
+
+/** Messages remain separate by provider, Android profile, and provider-owned thread identity. */
+internal fun messageThreadId(
+    packageName: String,
+    userSerial: Long,
+    isGroup: Boolean,
+    providerIdentity: String,
+): String = listOf(
+    userSerial.toString(),
+    packageName,
+    if (isGroup) "group" else "direct",
+    providerIdentity,
+).joinToString("\u0000")
 
 /** Converts supported notification payloads into the local conversation model. */
 class MinkNotificationListenerService : NotificationListenerService() {
@@ -130,19 +139,17 @@ class MinkNotificationListenerService : NotificationListenerService() {
             !rawTitle.isNullOrBlank() -> rawTitle.toString()
             else -> appName
         }
-        val contactIdentity = if (isGroup) {
-            null
-        } else {
-            resolveContactIdentity(latestIncoming?.personUri, conversationName)
-        }
         val providerIdentity = notification.shortcutId
             ?.takeIf(String::isNotBlank)
-            ?: normalizeName(conversationName)
-        val conversationId = when {
-            isGroup -> "${sbn.packageName}:group:$providerIdentity"
-            contactIdentity != null -> "contact:$contactIdentity"
-            else -> "${sbn.packageName}:direct:$providerIdentity"
-        }
+            // Without a provider-owned shortcut, use Android's exact notification thread key.
+            // Display names are presentation data and must never merge two Messages entries.
+            ?: sbn.key
+        val conversationId = messageThreadId(
+            packageName = sbn.packageName,
+            userSerial = userSerial,
+            isGroup = isGroup,
+            providerIdentity = providerIdentity,
+        )
         val messages = styleMessages.mapNotNull { message ->
             val body = message.text.takeIf(String::isNotBlank) ?: return@mapNotNull null
             val sender = message.senderName
@@ -254,66 +261,6 @@ class MinkNotificationListenerService : NotificationListenerService() {
                 isOutgoing = sender == null,
             )
         }
-
-    private fun resolveContactIdentity(personUri: String?, displayName: String): String? {
-        val parsed = personUri?.let { runCatching { Uri.parse(it) }.getOrNull() }
-        if (parsed?.scheme.equals("tel", ignoreCase = true)) {
-            val digits = parsed?.schemeSpecificPart.orEmpty().filter(Char::isDigit)
-            if (digits.isNotBlank()) {
-                val lookupUri = Uri.withAppendedPath(
-                    ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
-                    Uri.encode(digits),
-                )
-                queryLookupKey(lookupUri, ContactsContract.PhoneLookup.LOOKUP_KEY)?.let { return it }
-                return "tel:$digits"
-            }
-        }
-        if (
-            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return null
-        val matches = linkedSetOf<String>()
-        val uri = Uri.withAppendedPath(
-            ContactsContract.Contacts.CONTENT_FILTER_URI,
-            Uri.encode(displayName),
-        )
-        runCatching {
-            contentResolver.query(
-                uri,
-                arrayOf(
-                    ContactsContract.Contacts.LOOKUP_KEY,
-                    ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
-                ),
-                null,
-                null,
-                null,
-            )?.use { cursor ->
-                val keyIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts.LOOKUP_KEY)
-                val nameIndex = cursor.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY)
-                while (cursor.moveToNext()) {
-                    if (normalizeName(cursor.getString(nameIndex)) == normalizeName(displayName)) {
-                        matches += cursor.getString(keyIndex)
-                    }
-                }
-            }
-        }
-        return matches.singleOrNull()
-    }
-
-    private fun queryLookupKey(uri: Uri, column: String): String? {
-        if (
-            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return null
-        return runCatching {
-            contentResolver.query(uri, arrayOf(column), null, null, null)?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
-        }.getOrNull()
-    }
-
-    private fun normalizeName(value: String): String =
-        value.lowercase(java.util.Locale.ROOT).filter(Char::isLetterOrDigit)
 
     companion object {
         @Volatile internal var connectedService: MinkNotificationListenerService? = null

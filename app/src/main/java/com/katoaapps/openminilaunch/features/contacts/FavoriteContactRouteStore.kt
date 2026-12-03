@@ -7,6 +7,9 @@ import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Stores only encrypted, local action preferences for a person.
@@ -21,6 +24,7 @@ internal class FavoriteContactRouteStore internal constructor(
 ) {
     private var cachedRoutes: Map<String, FavoriteContactActionRoutes>? = null
     private var cachedRevision = -1L
+    val revision: StateFlow<Long> = sharedRevisionFlow.asStateFlow()
 
     constructor(context: Context) : this(createPersistence(context.applicationContext))
 
@@ -28,7 +32,7 @@ internal class FavoriteContactRouteStore internal constructor(
     fun clear(): Boolean {
         if (!persistence.save(emptyMap())) return false
         cachedRoutes = emptyMap()
-        cachedRevision = sharedRevision.incrementAndGet()
+        cachedRevision = bumpSharedRevision()
         return true
     }
 
@@ -69,7 +73,7 @@ internal class FavoriteContactRouteStore internal constructor(
 
         if (!persistence.save(updated)) return false
         cachedRoutes = updated
-        cachedRevision = sharedRevision.incrementAndGet()
+        cachedRevision = bumpSharedRevision()
         return true
     }
 
@@ -90,6 +94,12 @@ internal class FavoriteContactRouteStore internal constructor(
         const val ENCRYPTED_FILE_NAME = "favorite_person_action_routes_v1.enc"
         const val KEY_ALIAS = "mink.favorite-person-action-routes.aes-gcm.v1"
         val sharedRevision = AtomicLong(0L)
+        val sharedRevisionFlow = MutableStateFlow(0L)
+
+        @Synchronized
+        fun bumpSharedRevision(): Long = sharedRevision.incrementAndGet().also { revision ->
+            sharedRevisionFlow.value = revision
+        }
 
         fun createPersistence(context: Context): EncryptedFavoriteContactRoutePersistence {
             // The first development pass used plaintext SharedPreferences. Never leave that file

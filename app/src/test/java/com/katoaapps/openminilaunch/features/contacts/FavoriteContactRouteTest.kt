@@ -182,13 +182,17 @@ class FavoriteContactRouteTest {
             EncryptedFavoriteContactRoutePersistence(storage, cipher),
         )
         val contactId = FavoriteContactId.Android("lookup")
+        val initialRevision = first.revision.value
         assertTrue(first.updateMessage(contactId, SmartComposeRoutePreference.SystemMessages))
+        assertTrue(second.revision.value > initialRevision)
         assertEquals(
             SmartComposeRoutePreference.SystemMessages,
             second.routes(contactId).message,
         )
 
+        val populatedRevision = first.revision.value
         assertTrue(second.clear())
+        assertTrue(first.revision.value > populatedRevision)
 
         assertEquals(SmartComposeRoutePreference.Inherit, first.routes(contactId).message)
     }
