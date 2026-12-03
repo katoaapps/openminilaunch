@@ -3,12 +3,20 @@ package com.katoaapps.openminilaunch.ui.conversations
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,9 +31,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.data.conversationShortcutProviderKey
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteConversationShortcutStarResult
 import com.katoaapps.openminilaunch.features.contacts.starFavoriteConversationShortcut
@@ -40,14 +50,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private data class ConversationShortcutPublisher(
+internal data class ConversationShortcutPublisher(
     val packageName: String,
     val userSerial: Long,
     val workProfile: Boolean,
     val shortcuts: List<LauncherShortcutTarget>,
-)
+) {
+    val providerKey: String = conversationShortcutProviderKey(packageName, userSerial)
+}
 
-/** First Phase-7 pass: all currently available integrated conversation shortcuts, by provider. */
+/** Available integrated conversation shortcuts, grouped and filtered by app/profile provider. */
 @Composable
 internal fun ConversationShortcutsPane(
     store: LauncherStore,
@@ -59,6 +71,7 @@ internal fun ConversationShortcutsPane(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var showAppPicker by remember { mutableStateOf(false) }
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
     val shortcuts = remember(shortcutsRevision) {
@@ -78,6 +91,12 @@ internal fun ConversationShortcutsPane(
                     shortcuts = providerShortcuts,
                 )
             }
+    }
+    val visiblePublishers = publishers.filter { publisher ->
+        store.isConversationShortcutProviderVisible(
+            packageName = publisher.packageName,
+            userSerial = publisher.userSerial,
+        )
     }
     val favoriteShortcutKeys by produceState(
         initialValue = emptySet(),
@@ -105,127 +124,168 @@ internal fun ConversationShortcutsPane(
     var pendingShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
     var locallyStarredShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
 
-    if (publishers.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxSize().padding(Dimens.dp28),
-            contentAlignment = Alignment.Center,
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Dimens.dp18, vertical = Dimens.dp4),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = stringResource(R.string.no_app_shortcuts_found),
+                stringResource(R.string.apps),
+                Modifier.weight(1f),
+                letterSpacing = Dimens.sp1,
+                fontWeight = FontWeight.Black,
+                fontSize = Dimens.sp12,
+            )
+            IconButton(onClick = { showAppPicker = true }) {
+                Icon(Icons.Default.Tune, stringResource(R.string.choose_apps))
+            }
+        }
+        when {
+            publishers.isEmpty() -> ShortcutEmptyState(
+                message = stringResource(R.string.no_app_shortcuts_found),
+            )
+            visiblePublishers.isEmpty() -> ShortcutEmptyState(
+                onChooseApps = { showAppPicker = true },
+            )
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
+            ) {
+                items(
+                    items = visiblePublishers,
+                    key = ConversationShortcutPublisher::providerKey,
+                ) { publisher ->
+                    val appLabel = actions.appLabel(publisher.packageName)
+                    val publisherLabel = if (publisher.workProfile) {
+                        stringResource(
+                            R.string.two_part_label,
+                            appLabel,
+                            stringResource(R.string.work_profile),
+                        )
+                    } else {
+                        appLabel
+                    }
+                    MagicRecipientRail(
+                        title = stringResource(R.string.app_name_shortcuts, publisherLabel),
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(horizontal = Dimens.dp14),
+                    ) {
+                        items(
+                            items = publisher.shortcuts,
+                            key = LauncherShortcutTarget::selectionKey,
+                        ) { shortcut ->
+                            ConversationShortcutTile(
+                                shortcut = shortcut,
+                                actions = actions,
+                                shortcutsRevision = shortcutsRevision,
+                                favorite = shortcut.selectionKey in favoriteShortcutKeys ||
+                                    shortcut.selectionKey in locallyStarredShortcutKeys,
+                                pending = shortcut.selectionKey in pendingShortcutKeys,
+                                onOpen = {
+                                    if (!actions.launchLauncherTarget(shortcut)) {
+                                        showConversationShortcutUnavailable(
+                                            context = context,
+                                            actions = actions,
+                                            providerLabel = appLabel,
+                                        )
+                                    }
+                                },
+                                onFavorite = { sourceCenter ->
+                                    if (
+                                        shortcut.selectionKey in favoriteShortcutKeys ||
+                                        shortcut.selectionKey in locallyStarredShortcutKeys ||
+                                        shortcut.selectionKey in pendingShortcutKeys
+                                    ) {
+                                        return@ConversationShortcutTile
+                                    }
+                                    pendingShortcutKeys += shortcut.selectionKey
+                                    scope.launch {
+                                        val result = withContext(Dispatchers.IO) {
+                                            val exactPreference = routeRuntime
+                                                .preferenceForConversation(shortcut)
+                                                as? SmartComposeRoutePreference.Integration
+                                                ?: return@withContext FavoriteConversationShortcutStarResult.Failed
+                                            val matchedFavoriteId = matchingFavoriteId(
+                                                shortcut = shortcut,
+                                                exactPreference = exactPreference,
+                                                favorites = favorites,
+                                                preferenceForFavorite = { favoriteId ->
+                                                    favoriteRoutes.routes(favoriteId).message
+                                                },
+                                            )
+                                            val isGroup = routeRuntime
+                                                .knownConversationGroupStatus(shortcut)
+                                                ?: false
+                                            starFavoriteConversationShortcut(
+                                                integratedContacts = store.favoriteIntegratedContactStore,
+                                                preferences = favoriteRoutes,
+                                                shortcut = shortcut,
+                                                exactPreference = exactPreference,
+                                                matchedFavoriteId = matchedFavoriteId,
+                                                group = isGroup,
+                                            )
+                                        }
+                                        pendingShortcutKeys -= shortcut.selectionKey
+                                        when (result) {
+                                            is FavoriteConversationShortcutStarResult.Starred,
+                                            is FavoriteConversationShortcutStarResult.AlreadyStarred -> {
+                                                locallyStarredShortcutKeys += shortcut.selectionKey
+                                                onFavoritesChanged()
+                                                onShortcutFavorited(shortcut, sourceCenter)
+                                                Toast.makeText(
+                                                    context,
+                                                    context.getString(
+                                                        R.string.two_part_label,
+                                                        context.getString(R.string.favorites),
+                                                        appLabel,
+                                                    ),
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }
+                                            FavoriteConversationShortcutStarResult.Failed -> Toast.makeText(
+                                                context,
+                                                R.string.could_not_add_favorite,
+                                                Toast.LENGTH_SHORT,
+                                            ).show()
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+                item { Spacer(Modifier.height(Dimens.dp28)) }
+            }
+        }
+    }
+
+    if (showAppPicker) {
+        ConversationShortcutAppsDialog(
+            store = store,
+            actions = actions,
+            publishers = publishers,
+            onDismiss = { showAppPicker = false },
+        )
+    }
+}
+
+@Composable
+private fun ShortcutEmptyState(
+    message: String? = null,
+    onChooseApps: (() -> Unit)? = null,
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(Dimens.dp28),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (onChooseApps != null) {
+            Button(onClick = onChooseApps) { Text(stringResource(R.string.choose_apps)) }
+        } else {
+            Text(
+                text = message.orEmpty(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
         }
-        return
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
-    ) {
-        items(
-            items = publishers,
-            key = { publisher -> "${publisher.userSerial}:${publisher.packageName}" },
-        ) { publisher ->
-            val appLabel = actions.appLabel(publisher.packageName)
-            val publisherLabel = if (publisher.workProfile) {
-                stringResource(
-                    R.string.two_part_label,
-                    appLabel,
-                    stringResource(R.string.work_profile),
-                )
-            } else {
-                appLabel
-            }
-            MagicRecipientRail(
-                title = stringResource(R.string.app_name_shortcuts, publisherLabel),
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = Dimens.dp14),
-            ) {
-                items(
-                    items = publisher.shortcuts,
-                    key = LauncherShortcutTarget::selectionKey,
-                ) { shortcut ->
-                    ConversationShortcutTile(
-                        shortcut = shortcut,
-                        actions = actions,
-                        shortcutsRevision = shortcutsRevision,
-                        favorite = shortcut.selectionKey in favoriteShortcutKeys ||
-                            shortcut.selectionKey in locallyStarredShortcutKeys,
-                        pending = shortcut.selectionKey in pendingShortcutKeys,
-                        onOpen = {
-                            if (!actions.launchLauncherTarget(shortcut)) {
-                                showConversationShortcutUnavailable(
-                                    context = context,
-                                    actions = actions,
-                                    providerLabel = appLabel,
-                                )
-                            }
-                        },
-                        onFavorite = { sourceCenter ->
-                            if (
-                                shortcut.selectionKey in favoriteShortcutKeys ||
-                                shortcut.selectionKey in locallyStarredShortcutKeys ||
-                                shortcut.selectionKey in pendingShortcutKeys
-                            ) {
-                                return@ConversationShortcutTile
-                            }
-                            pendingShortcutKeys += shortcut.selectionKey
-                            scope.launch {
-                                val result = withContext(Dispatchers.IO) {
-                                    val exactPreference = routeRuntime
-                                        .preferenceForConversation(shortcut)
-                                        as? SmartComposeRoutePreference.Integration
-                                        ?: return@withContext FavoriteConversationShortcutStarResult.Failed
-                                    val matchedFavoriteId = matchingFavoriteId(
-                                        shortcut = shortcut,
-                                        exactPreference = exactPreference,
-                                        favorites = favorites,
-                                        preferenceForFavorite = { favoriteId ->
-                                            favoriteRoutes.routes(favoriteId).message
-                                        },
-                                    )
-                                    val isGroup = routeRuntime
-                                        .knownConversationGroupStatus(shortcut)
-                                        ?: false
-                                    starFavoriteConversationShortcut(
-                                        integratedContacts = store.favoriteIntegratedContactStore,
-                                        preferences = favoriteRoutes,
-                                        shortcut = shortcut,
-                                        exactPreference = exactPreference,
-                                        matchedFavoriteId = matchedFavoriteId,
-                                        group = isGroup,
-                                    )
-                                }
-                                pendingShortcutKeys -= shortcut.selectionKey
-                                when (result) {
-                                    is FavoriteConversationShortcutStarResult.Starred,
-                                    is FavoriteConversationShortcutStarResult.AlreadyStarred -> {
-                                        locallyStarredShortcutKeys += shortcut.selectionKey
-                                        onFavoritesChanged()
-                                        onShortcutFavorited(shortcut, sourceCenter)
-                                        Toast.makeText(
-                                            context,
-                                            context.getString(
-                                                R.string.two_part_label,
-                                                context.getString(R.string.favorites),
-                                                appLabel,
-                                            ),
-                                            Toast.LENGTH_SHORT,
-                                        ).show()
-                                    }
-                                    FavoriteConversationShortcutStarResult.Failed -> Toast.makeText(
-                                        context,
-                                        R.string.could_not_add_favorite,
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                }
-                            }
-                        },
-                    )
-                }
-            }
-        }
-        item { Spacer(Modifier.height(Dimens.dp28)) }
     }
 }
