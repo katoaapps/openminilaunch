@@ -7,6 +7,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Process
+import android.os.UserManager
 import android.provider.ContactsContract
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
@@ -72,6 +74,13 @@ class MinkNotificationListenerService : NotificationListenerService() {
             val appInfo = packageManager.getApplicationInfo(sbn.packageName, 0)
             packageManager.getApplicationLabel(appInfo).toString()
         }.getOrDefault(sbn.packageName)
+        val userManager = getSystemService(UserManager::class.java)
+        val userSerial = userManager?.getSerialNumberForUser(sbn.user)
+            ?.takeIf { it >= 0L }
+            ?: 0L
+        val personalUserSerial = userManager?.getSerialNumberForUser(Process.myUserHandle())
+            ?.takeIf { it >= 0L }
+            ?: 0L
         val conversationActions = extractConversationActions(sbn, notification, appName)
         val rawTitle = style?.conversationTitle
             ?: extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
@@ -102,7 +111,11 @@ class MinkNotificationListenerService : NotificationListenerService() {
                 .mapNotNull(ExtractedMessage::personUri)
                 .flatMap { providerIdentityHints(it).asSequence() }
                 .forEach(::add)
-            conversationShortcutIdentityHint(sbn.packageName, notification.shortcutId)
+            conversationShortcutIdentityHint(
+                packageName = sbn.packageName,
+                shortcutId = notification.shortcutId,
+                userSerial = userSerial,
+            )
                 ?.let(::add)
         }
         val senderName = latestIncoming?.senderName
@@ -178,6 +191,10 @@ class MinkNotificationListenerService : NotificationListenerService() {
             replyAction = replyAction,
             actions = conversationActions,
             identityHints = identityHints,
+            userSerial = userSerial,
+            isWorkProfile = userSerial != personalUserSerial,
+            shortcutId = notification.shortcutId,
+            isGroupConversation = isGroup,
         )
     }
 

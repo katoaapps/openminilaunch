@@ -220,7 +220,7 @@
     <string name="clear_message_draft">پیغام کا مسودہ صاف کریں۔</string>
     <string name="discard_message_draft_title">اس پیغام کے مسودے کو مسترد کریں؟</string>
     <string name="discard_message_draft_description">منتخب وصول کنندہ اور پیغام کو صاف کر دیا جائے گا۔</string>
-    <string name="conversation_draft_unavailable_text_kept">یہ گفتگو تیار نہیں ہو سکی۔ آپ کا پیغام اب بھی Magic Box میں موجود ہے۔</string>
+    <string name="conversation_draft_unavailable_text_kept">یہ پیغام بھیجا نہیں جا سکا یا اس کا مسودہ نہیں کھولا جا سکا۔ آپ کا متن اب بھی Magic Box میں موجود ہے۔</string>
     <string name="discard_magic_input_title">آپ نے جو ٹائپ کیا اسے مسترد کریں؟</string>
     <string name="discard_magic_input_description">آپ کا موجودہ Magic Box متن صاف ہو جائے گا۔</string>
     <string name="discard">رد کر دیں۔</string>

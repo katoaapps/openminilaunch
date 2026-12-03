@@ -117,6 +117,25 @@ class FavoriteConversationMatchingTest {
         assertEquals(0, matches.getValue(conversation.id).favoriteRank)
     }
 
+    @Test
+    fun identicalShortcutIdInWorkProfileDoesNotMatchPersonalFavorite() {
+        val personalFavorite = FavoriteIntegratedContact(
+            id = FavoriteContactId.Integrated("personal"),
+            displayName = "Personal",
+            endpoints = listOf(shortcutEndpoint("shared")),
+        )
+        val workConversation = conversation(
+            id = "chat.app:direct:shared",
+            timestamp = 100L,
+            userSerial = 10L,
+        )
+
+        assertEquals(
+            emptyMap<String, FavoriteConversationMatch>(),
+            matchFavoriteConversations(listOf(workConversation), listOf(personalFavorite)),
+        )
+    }
+
     private fun androidFavorite(lookupKey: String) = FavoriteAndroidContact(
         id = FavoriteContactId.Android(lookupKey),
         contactUri = "content://contacts/$lookupKey",
@@ -133,7 +152,13 @@ class FavoriteConversationMatchingTest {
         label = shortcutId,
     )
 
-    private fun conversation(id: String, timestamp: Long): NotificationConversation {
+    private fun conversation(
+        id: String,
+        timestamp: Long,
+        userSerial: Long = 0L,
+    ): NotificationConversation {
+        val shortcutId = id.substringAfter(":direct:", missingDelimiterValue = "")
+            .takeIf(String::isNotBlank)
         val notification = ConversationNotification(
             key = "key:$id",
             conversationId = id,
@@ -145,6 +170,9 @@ class FavoriteConversationMatchingTest {
             messages = emptyList(),
             contentIntent = null,
             replyAction = null,
+            userSerial = userSerial,
+            isWorkProfile = userSerial != 0L,
+            shortcutId = shortcutId,
         )
         return NotificationConversation(
             id = id,

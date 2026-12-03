@@ -220,7 +220,7 @@
     <string name="clear_message_draft">Borrar borrador de mensaje</string>
     <string name="discard_message_draft_title">¿Descartar este borrador de mensaje?</string>
     <string name="discard_message_draft_description">Se borrarán el destinatario y el mensaje seleccionados.</string>
-    <string name="conversation_draft_unavailable_text_kept">No se pudo preparar esta conversación. Tu mensaje sigue en Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">No se pudo enviar este mensaje ni abrir su borrador. El texto sigue en Magic Box.</string>
     <string name="discard_magic_input_title">¿Descartar lo que escribiste?</string>
     <string name="discard_magic_input_description">Se borrará su texto actual Magic Box.</string>
     <string name="discard">Descartar</string>

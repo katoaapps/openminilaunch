@@ -220,7 +220,7 @@
     <string name="clear_message_draft">مسح مسودة الرسالة</string>
     <string name="discard_message_draft_title">هل تريد تجاهل مسودة الرسالة هذه؟</string>
     <string name="discard_message_draft_description">سيتم مسح المستلم والرسالة المحددة.</string>
-    <string name="conversation_draft_unavailable_text_kept">تعذر تجهيز هذه المحادثة. لا تزال رسالتك موجودة في Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">تعذّر إرسال هذه الرسالة أو فتح مسودتها. لا يزال النص موجودًا في Magic Box.</string>
     <string name="discard_magic_input_title">هل تريد تجاهل ما كتبته؟</string>
     <string name="discard_magic_input_description">سيتم مسح نص Magic Box الحالي.</string>
     <string name="discard">تجاهل</string>

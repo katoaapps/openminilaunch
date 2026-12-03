@@ -220,7 +220,7 @@
     <string name="clear_message_draft">メッセージの下書きをクリアする</string>
     <string name="discard_message_draft_title">このメッセージの下書きを破棄しますか?</string>
     <string name="discard_message_draft_description">選択した宛先とメッセージがクリアされます。</string>
-    <string name="conversation_draft_unavailable_text_kept">この会話の下書きを準備できませんでした。メッセージは Magic Box に残っています。</string>
+    <string name="conversation_draft_unavailable_text_kept">このメッセージを送信できず、下書きも開けませんでした。テキストは Magic Box に残っています。</string>
     <string name="discard_magic_input_title">入力した内容を破棄しますか?</string>
     <string name="discard_magic_input_description">現在の Magic Box テキストはクリアされます。</string>
     <string name="discard">廃棄する</string>

@@ -246,7 +246,7 @@
     <string name="clear_message_draft">Clear message draft</string>
     <string name="discard_message_draft_title">Discard this message draft?</string>
     <string name="discard_message_draft_description">The selected recipient and message will be cleared.</string>
-    <string name="conversation_draft_unavailable_text_kept">Couldn’t prepare this conversation. Your message is still in Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">Couldn’t send this message or open its draft. Your text is still in Magic Box.</string>
     <string name="discard_magic_input_title">Discard what you typed?</string>
     <string name="discard_magic_input_description">Your current Magic Box text will be cleared.</string>
     <string name="discard">Discard</string>
@@ -1212,7 +1212,7 @@
     <string name="less_visual_noise_description_v2">One focused home page, seven app slots, a built-in Quick Drawer shortcut, and a focused wheel for every installed app.</string>
     <string name="profile_onboarding_description_v2">Your vCard lives in MinkSpace beside your other mini-apps. Expand it to reveal the QR code, or tap the to-do mini-app to manage tasks.</string>
     <string name="favorites">Favorites</string>
-    <string name="starred_contacts">STARRED CONTACTS</string>
+    <string name="starred_contacts">STARRED CONTACTS AND SHORTCUTS</string>
     <string name="unnamed_contact">Unnamed contact</string>
     <string name="no_phone_numbers">No phone numbers</string>
     <string name="no_phone_numbers_description">Add a phone number in Contacts before calling or messaging this person.</string>

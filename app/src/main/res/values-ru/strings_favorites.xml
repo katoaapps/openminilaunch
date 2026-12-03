@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">Избранное</string>
-    <string name="starred_contacts">ИЗБРАННЫЕ КОНТАКТЫ</string>
+    <string name="starred_contacts">ИЗБРАННЫЕ КОНТАКТЫ И ЯРЛЫКИ</string>
     <string name="unnamed_contact">Контакт без имени</string>
     <string name="no_phone_numbers">Нет номеров телефона</string>
     <string name="no_phone_numbers_description">Добавьте номер в приложении «Контакты», прежде чем звонить или писать этому человеку.</string>

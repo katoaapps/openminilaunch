@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">পছন্দের</string>
-    <string name="starred_contacts">পছন্দের পরিচিতি</string>
+    <string name="starred_contacts">পছন্দের পরিচিতি ও শর্টকাট</string>
     <string name="unnamed_contact">নামহীন পরিচিতি</string>
     <string name="no_phone_numbers">কোনো ফোন নম্বর নেই</string>
     <string name="no_phone_numbers_description">এই ব্যক্তিকে কল বা বার্তা পাঠানোর আগে পরিচিতিতে একটি ফোন নম্বর যোগ করুন।</string>

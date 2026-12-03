@@ -96,9 +96,11 @@ internal enum class PreferredMessageDraftResult {
     FAILED,
 }
 
-internal enum class ConversationShortcutDraftResult {
-    DRAFT_OPENED,
-    FAILED,
+internal enum class ConversationShortcutDraftHandoffResult {
+    EXACT_DRAFT_OPENED,
+    ADDRESS_DRAFT_REQUIRED,
+    RECIPIENT_PICKER_OPENED,
+    UNAVAILABLE,
 }
 
 /** Recipient and body retained by Magic Mode until a direct send or provider draft is complete. */

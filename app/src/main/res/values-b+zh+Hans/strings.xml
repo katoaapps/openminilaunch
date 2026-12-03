@@ -220,7 +220,7 @@
     <string name="clear_message_draft">清除消息草稿</string>
     <string name="discard_message_draft_title">放弃此消息草稿吗？</string>
     <string name="discard_message_draft_description">选定的收件人和消息将被清除。</string>
-    <string name="conversation_draft_unavailable_text_kept">无法准备此对话。你的消息仍保留在 Magic Box 中。</string>
+    <string name="conversation_draft_unavailable_text_kept">无法发送此消息或打开其草稿。你的文字仍保留在 Magic Box 中。</string>
     <string name="discard_magic_input_title">丢弃您输入的内容？</string>
     <string name="discard_magic_input_description">您当前的 Magic Box 文本将被清除。</string>
     <string name="discard">丢弃</string>

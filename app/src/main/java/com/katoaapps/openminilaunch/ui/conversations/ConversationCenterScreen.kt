@@ -30,6 +30,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -49,6 +50,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.conversations.ConversationNotificationStore
+import com.katoaapps.openminilaunch.features.conversations.ConversationProviderThread
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.features.conversations.conversationActivityAt
 import com.katoaapps.openminilaunch.features.conversations.matchFavoriteConversations
@@ -107,6 +109,7 @@ internal fun ConversationCenterScreen(
         mutableStateOf(!demoModeEnabled && !store.hasSeenUpdate(CONVERSATION_FEATURE_TOUR_ID))
     }
     var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedProviderKeysByConversationId = remember { mutableStateMapOf<String, String>() }
     var selectedSection by rememberSaveable { mutableStateOf(ConversationSection.MESSAGES) }
     var favoriteMutationRevision by remember { mutableIntStateOf(0) }
     var favoriteTabCenter by remember { mutableStateOf(Offset.Zero) }
@@ -138,6 +141,19 @@ internal fun ConversationCenterScreen(
             favoriteContactsById[match.favoriteId]?.let { conversationId to it }
         }.toMap()
     }
+    val providerFavorites = rememberConversationProviderFavorites(
+        store = store,
+        actions = actions,
+        conversations = conversations,
+        favorites = favoriteContacts,
+        favoriteByConversation = favoriteContactsByConversation,
+        selectedProviderKeys = selectedProviderKeysByConversationId,
+        refreshKey = favoriteMutationRevision to shortcutsRevision,
+        onFavoritesChanged = { favoriteMutationRevision++ },
+        onShortcutFavorited = { shortcut, sourceCenter ->
+            favoriteShortcutFlight = FavoriteShortcutFlight(shortcut, sourceCenter)
+        },
+    )
     val conversationsById = remember(conversations) {
         conversations.associateBy(NotificationConversation::id)
     }
@@ -168,7 +184,8 @@ internal fun ConversationCenterScreen(
     val selectedConversation = conversations.firstOrNull { it.id == selectedConversationId }
     val selectedActivityAt = selectedConversation?.let(::conversationActivityAt)
     val uiState = ConversationCenterUiState(
-        replyEditorActive = selectedConversation?.replyTarget != null,
+        replyEditorActive = selectedConversation?.providerThreads
+            ?.any { it.replyTarget != null } == true,
         keyboardVisible = conversationKeyboardVisible,
     )
     val currentOnUiStateChanged by rememberUpdatedState(onUiStateChanged)
@@ -242,6 +259,16 @@ internal fun ConversationCenterScreen(
                         ?: selectedConversation.name,
                     favoriteContact = favoriteContactsByConversation[selectedConversation.id],
                     actions = actions,
+                    initialProviderKey = providerFavorites.initialProviderKey(selectedConversation),
+                    onProviderSelected = { providerKey ->
+                        selectedProviderKeysByConversationId[selectedConversation.id] =
+                            providerKey.storageKey
+                    },
+                    favoriteProviderKeys = providerFavorites.favoriteKeys,
+                    pendingFavoriteProviderKeys = providerFavorites.pendingKeys,
+                    onFavoriteProvider = { provider, sourceCenter ->
+                        providerFavorites.star(selectedConversation, provider, sourceCenter)
+                    },
                     goBack = { selectedConversationId = null },
                     embedded = embedded,
                     launcherKeyboardVisible = launcherKeyboardVisible,
@@ -290,6 +317,15 @@ internal fun ConversationCenterScreen(
                                 favoriteRowStyles = favoriteRowStyles,
                                 favoriteContacts = favoriteContactsByConversation,
                                 actions = actions,
+                                favoriteProviderKeys = providerFavorites.favoriteKeys,
+                                pendingFavoriteProviderKeys = providerFavorites.pendingKeys,
+                                onFavorite = { conversation, provider, sourceCenter ->
+                                    if (provider == null) {
+                                        selectedConversationId = conversation.id
+                                    } else {
+                                        providerFavorites.star(conversation, provider, sourceCenter)
+                                    }
+                                },
                                 onConversation = { selectedConversationId = it.id },
                             )
                         }
@@ -337,6 +373,9 @@ private fun ConversationList(
     favoriteRowStyles: Map<String, ConversationFavoriteRowStyle>,
     favoriteContacts: Map<String, FavoriteContact>,
     actions: DeviceActions,
+    favoriteProviderKeys: Set<String>,
+    pendingFavoriteProviderKeys: Set<String>,
+    onFavorite: (NotificationConversation, ConversationProviderThread?, Offset) -> Unit,
     onConversation: (NotificationConversation) -> Unit,
 ) {
     LazyColumn(
@@ -358,6 +397,11 @@ private fun ConversationList(
                 favoriteContact = favoriteContacts[conversation.id],
                 actions = actions,
                 favoriteStyle = favoriteRowStyles[conversation.id],
+                isProviderFavorite = { it.key.storageKey in favoriteProviderKeys },
+                isProviderFavoritePending = { it.key.storageKey in pendingFavoriteProviderKeys },
+                onFavorite = { provider, sourceCenter ->
+                    onFavorite(conversation, provider, sourceCenter)
+                },
                 onOpen = { onConversation(conversation) },
             )
         }

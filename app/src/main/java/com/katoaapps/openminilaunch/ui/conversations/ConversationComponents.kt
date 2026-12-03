@@ -23,14 +23,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.conversations.DemoConversationData
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
+import com.katoaapps.openminilaunch.features.conversations.ConversationProviderThread
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
@@ -55,14 +58,26 @@ internal fun ConversationCard(
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
     favoriteStyle: ConversationFavoriteRowStyle?,
+    isProviderFavorite: (ConversationProviderThread) -> Boolean,
+    isProviderFavoritePending: (ConversationProviderThread) -> Boolean,
+    onFavorite: (ConversationProviderThread?, Offset) -> Unit,
     onOpen: () -> Unit,
 ) {
+    val singleProvider = conversation.providerThreads.singleOrNull()
+    val favoriteAvailable = singleProvider == null || singleProvider.shortcutId != null
+    val providerFavorite = singleProvider?.let(isProviderFavorite) == true
+    val favoritePending = singleProvider?.let(isProviderFavoritePending) == true
     val latest = conversation.latestMessage
     val unreadFavoriteColor = favoriteStyle?.color?.takeIf { favoriteStyle.isUnread }
     val containerColor = unreadFavoriteColor ?: MaterialTheme.colorScheme.surfaceContainerLow
     val contentColor = unreadFavoriteColor?.let { readableContentColor(it) }
         ?: MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = .72f)
+    val favoriteDescription = stringResource(
+        R.string.two_part_label,
+        if (providerFavorite) stringResource(R.string.favorites) else stringResource(R.string.add_person),
+        favoriteContact?.displayName ?: conversation.name,
+    )
     Card(
         Modifier.fillMaxWidth().clickable(onClick = onOpen),
         shape = RoundedCornerShape(Dimens.dp18),
@@ -119,6 +134,14 @@ internal fun ConversationCard(
                     )
                 }
             }
+            ConversationFavoriteButton(
+                favorite = providerFavorite,
+                pending = favoritePending,
+                available = favoriteAvailable,
+                label = favoriteDescription,
+                onFavorite = { sourceCenter -> onFavorite(singleProvider, sourceCenter) },
+                modifier = Modifier.size(Dimens.dp32),
+            )
         }
     }
 }

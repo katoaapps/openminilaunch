@@ -220,7 +220,7 @@
     <string name="clear_message_draft">Очистить черновик сообщения</string>
     <string name="discard_message_draft_title">Удалить этот черновик сообщения?</string>
     <string name="discard_message_draft_description">Выбранный получатель и сообщение будут удалены.</string>
-    <string name="conversation_draft_unavailable_text_kept">Не удалось подготовить этот разговор. Сообщение осталось в Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">Не удалось отправить это сообщение или открыть его черновик. Текст остался в Magic Box.</string>
     <string name="discard_magic_input_title">Сбросить то, что вы набрали?</string>
     <string name="discard_magic_input_description">Ваш текущий текст Magic Box будет удален.</string>
     <string name="discard">Отбросить</string>

@@ -924,26 +924,34 @@ internal fun MagicBoxContent(
 
     fun useConversationShortcutDraft(draft: ConversationShortcutDraft) {
         when (handleRecentConversationDraftSend(draft, actions)) {
-            ConversationShortcutDraftResult.DRAFT_OPENED -> Unit
-            ConversationShortcutDraftResult.FAILED -> {
-                val fallbackRecipient = draft.fallbackRecipient
-                if (fallbackRecipient != null) {
-                    useExistingAddressMessageFlow(
-                        MessageDraft(
-                            recipient = fallbackRecipient,
-                            body = draft.body,
-                            conversationPackage = draft.shortcut.packageName,
-                            providerRouteOverridden = true,
-                        ),
-                    )
-                } else {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.conversation_draft_unavailable_text_kept),
-                        Toast.LENGTH_LONG,
-                    ).show()
-                    refocus()
-                }
+            ConversationShortcutDraftHandoffResult.EXACT_DRAFT_OPENED -> Unit
+            ConversationShortcutDraftHandoffResult.ADDRESS_DRAFT_REQUIRED -> {
+                useExistingAddressMessageFlow(
+                    MessageDraft(
+                        recipient = checkNotNull(draft.fallbackRecipient),
+                        body = draft.body,
+                        conversationPackage = draft.shortcut.packageName,
+                        providerRouteOverridden = true,
+                    ),
+                )
+            }
+            ConversationShortcutDraftHandoffResult.RECIPIENT_PICKER_OPENED -> {
+                Toast.makeText(
+                    context,
+                    context.getString(
+                        R.string.choose_recipient_in_preferred_app,
+                        draft.shortcut.label,
+                    ),
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+            ConversationShortcutDraftHandoffResult.UNAVAILABLE -> {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.conversation_draft_unavailable_text_kept),
+                    Toast.LENGTH_LONG,
+                ).show()
+                refocus()
             }
         }
     }

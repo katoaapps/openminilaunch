@@ -220,7 +220,7 @@
     <string name="clear_message_draft">메시지 초안 지우기</string>
     <string name="discard_message_draft_title">이 메시지 초안을 삭제하시겠습니까?</string>
     <string name="discard_message_draft_description">선택한 수신자와 메시지가 삭제됩니다.</string>
-    <string name="conversation_draft_unavailable_text_kept">이 대화의 초안을 준비하지 못했습니다. 메시지는 Magic Box에 그대로 있습니다.</string>
+    <string name="conversation_draft_unavailable_text_kept">이 메시지를 보내거나 초안을 열 수 없습니다. 텍스트는 Magic Box에 그대로 있습니다.</string>
     <string name="discard_magic_input_title">입력한 내용을 삭제하시겠습니까?</string>
     <string name="discard_magic_input_description">현재 Magic Box 텍스트가 지워집니다.</string>
     <string name="discard">폐기</string>

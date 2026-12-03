@@ -6,7 +6,7 @@ import android.widget.Toast
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
 import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraft
-import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraftResult
+import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraftHandoffResult
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
 import com.katoaapps.openminilaunch.features.messaging.RecentConversationSelection
 import com.katoaapps.openminilaunch.features.messaging.resolveRecentConversationSelection
@@ -72,5 +72,34 @@ internal fun shouldPreserveIntegratedConversationShortcut(
 internal fun handleRecentConversationDraftSend(
     draft: ConversationShortcutDraft,
     actions: DeviceActions,
-): ConversationShortcutDraftResult =
-    actions.openConversationShortcutDraft(draft.shortcut, draft.body)
+): ConversationShortcutDraftHandoffResult = resolveConversationShortcutDraftHandoff(
+    draft = draft,
+    openExactDraft = {
+        actions.openConversationShortcutDraft(draft.shortcut, draft.body)
+    },
+    openProviderRecipientPicker = {
+        actions.openConversationProviderPickerDraft(draft.shortcut, draft.body)
+    },
+)
+
+/**
+ * Preserves the safest fallback order for app-published conversations. A known address remains
+ * ahead of a provider picker because it can retain both the intended recipient and the body.
+ */
+internal inline fun resolveConversationShortcutDraftHandoff(
+    draft: ConversationShortcutDraft,
+    openExactDraft: () -> Boolean,
+    openProviderRecipientPicker: () -> Boolean,
+): ConversationShortcutDraftHandoffResult {
+    if (openExactDraft()) {
+        return ConversationShortcutDraftHandoffResult.EXACT_DRAFT_OPENED
+    }
+    if (draft.fallbackRecipient != null) {
+        return ConversationShortcutDraftHandoffResult.ADDRESS_DRAFT_REQUIRED
+    }
+    return if (openProviderRecipientPicker()) {
+        ConversationShortcutDraftHandoffResult.RECIPIENT_PICKER_OPENED
+    } else {
+        ConversationShortcutDraftHandoffResult.UNAVAILABLE
+    }
+}

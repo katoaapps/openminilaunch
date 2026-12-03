@@ -220,7 +220,7 @@
     <string name="clear_message_draft">Effacer le brouillon du message</string>
     <string name="discard_message_draft_title">Supprimer ce brouillon de message ?</string>
     <string name="discard_message_draft_description">Le destinataire et le message sélectionnés seront effacés.</string>
-    <string name="conversation_draft_unavailable_text_kept">Impossible de préparer cette conversation. Votre message est toujours dans Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">Impossible d’envoyer ce message ou d’ouvrir son brouillon. Votre texte est toujours dans Magic Box.</string>
     <string name="discard_magic_input_title">Supprimer ce que vous avez tapé ?</string>
     <string name="discard_magic_input_description">Votre texte Magic Box actuel sera effacé.</string>
     <string name="discard">Jeter</string>

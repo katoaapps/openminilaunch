@@ -220,7 +220,7 @@
     <string name="clear_message_draft">Hapus draf pesan</string>
     <string name="discard_message_draft_title">Hapus draf pesan ini?</string>
     <string name="discard_message_draft_description">Penerima dan pesan yang dipilih akan dihapus.</string>
-    <string name="conversation_draft_unavailable_text_kept">Percakapan ini tidak dapat disiapkan. Pesan Anda masih ada di Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">Pesan ini tidak dapat dikirim atau drafnya dibuka. Teks Anda masih ada di Magic Box.</string>
     <string name="discard_magic_input_title">Buang apa yang Anda ketik?</string>
     <string name="discard_magic_input_description">Teks Magic Box Anda saat ini akan dihapus.</string>
     <string name="discard">Buang</string>

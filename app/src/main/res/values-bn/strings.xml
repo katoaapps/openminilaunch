@@ -220,7 +220,7 @@
     <string name="clear_message_draft">বার্তার খসড়া সাফ করুন</string>
     <string name="discard_message_draft_title">এই বার্তার খসড়াটি বাতিল করবেন?</string>
     <string name="discard_message_draft_description">নির্বাচিত প্রাপক এবং বার্তা সাফ করা হবে।</string>
-    <string name="conversation_draft_unavailable_text_kept">এই কথোপকথনটি প্রস্তুত করা যায়নি। আপনার বার্তাটি এখনও Magic Box-এ আছে।</string>
+    <string name="conversation_draft_unavailable_text_kept">এই বার্তাটি পাঠানো বা এর খসড়া খোলা যায়নি। আপনার লেখাটি এখনও Magic Box-এ আছে।</string>
     <string name="discard_magic_input_title">আপনি যা টাইপ করেছেন তা বাতিল করবেন?</string>
     <string name="discard_magic_input_description">আপনার বর্তমান Magic Box পাঠ্য সাফ করা হবে।</string>
     <string name="discard">বাতিল করুন</string>

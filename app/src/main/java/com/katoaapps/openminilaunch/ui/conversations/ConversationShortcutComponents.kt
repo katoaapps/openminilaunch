@@ -55,7 +55,6 @@ internal fun ConversationShortcutTile(
     onOpen: () -> Unit,
     onFavorite: (Offset) -> Unit,
 ) {
-    var favoriteButtonCenter by remember { mutableStateOf(Offset.Zero) }
     val primaryDescription = launcherDiscoveryLabel(shortcut, actions::appLabel)
     val favoriteDescription = stringResource(
         R.string.two_part_label,
@@ -88,40 +87,15 @@ internal fun ConversationShortcutTile(
                     modifier = Modifier.scale(1.28f),
                 )
             }
-            Surface(
-                onClick = { onFavorite(favoriteButtonCenter) },
-                enabled = !favorite && !pending,
+            ConversationFavoriteButton(
+                favorite = favorite,
+                pending = pending,
+                label = favoriteDescription,
+                onFavorite = onFavorite,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .size(Dimens.dp32)
-                    .onGloballyPositioned { coordinates ->
-                        val position = coordinates.positionInRoot()
-                        favoriteButtonCenter = position + Offset(
-                            coordinates.size.width / 2f,
-                            coordinates.size.height / 2f,
-                        )
-                    }
-                    .semantics { contentDescription = favoriteDescription },
-                shape = CircleShape,
-                color = if (favorite) {
-                    MaterialTheme.colorScheme.primaryContainer
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                },
-                contentColor = if (favorite) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.Star,
-                        contentDescription = null,
-                        modifier = Modifier.size(Dimens.dp19),
-                    )
-                }
-            }
+                    .size(Dimens.dp32),
+            )
         }
         Text(
             text = shortcut.label,
@@ -130,6 +104,51 @@ internal fun ConversationShortcutTile(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** Shared star treatment for shortcut tiles, active conversation rows, and conversation windows. */
+@Composable
+internal fun ConversationFavoriteButton(
+    favorite: Boolean,
+    pending: Boolean,
+    label: String,
+    onFavorite: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+    available: Boolean = true,
+) {
+    var center by remember { mutableStateOf(Offset.Zero) }
+    Surface(
+        onClick = { onFavorite(center) },
+        enabled = available && !favorite && !pending,
+        modifier = modifier
+            .onGloballyPositioned { coordinates ->
+                val position = coordinates.positionInRoot()
+                center = position + Offset(
+                    coordinates.size.width / 2f,
+                    coordinates.size.height / 2f,
+                )
+            }
+            .semantics { contentDescription = label },
+        shape = CircleShape,
+        color = if (favorite) {
+            MaterialTheme.colorScheme.primaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        },
+        contentColor = if (favorite) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.Star,
+                contentDescription = null,
+                modifier = Modifier.size(Dimens.dp19),
+            )
+        }
     }
 }
 

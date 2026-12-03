@@ -76,11 +76,16 @@ internal fun FavoriteContact.matchesConversation(conversation: NotificationConve
     is FavoriteIntegratedContact -> endpoints.any { endpoint ->
         when (endpoint) {
             is IntegratedContactEndpoint.ConversationShortcut ->
-                conversation.id == "${endpoint.packageName}:direct:${endpoint.shortcutId}" ||
+                conversation.providerThreads.any { provider ->
+                    provider.key.packageName == endpoint.packageName &&
+                        provider.key.userSerial == endpoint.userSerial &&
+                        provider.shortcutId == endpoint.shortcutId
+                } ||
                     endpoint.packageName in conversation.sourcePackages &&
                     conversationShortcutIdentityHint(
                         endpoint.packageName,
                         endpoint.shortcutId,
+                        endpoint.userSerial,
                     ) in conversation.identityHints
             is IntegratedContactEndpoint.ProviderAddress ->
                 endpoint.packageName in conversation.sourcePackages &&
@@ -105,10 +110,16 @@ internal fun providerAddressIdentityHint(
 internal fun conversationShortcutIdentityHint(
     packageName: String,
     shortcutId: String?,
+    userSerial: Long? = null,
 ): String? {
     val normalizedPackage = packageName.trim().takeIf(String::isNotBlank) ?: return null
     val normalizedShortcut = shortcutId?.trim()?.takeIf(String::isNotBlank) ?: return null
-    return opaqueIdentityHint("SHORTCUT", "$normalizedPackage:$normalizedShortcut")
+    val profileAwareIdentity = if (userSerial != null) {
+        "$userSerial:$normalizedPackage:$normalizedShortcut"
+    } else {
+        "$normalizedPackage:$normalizedShortcut"
+    }
+    return opaqueIdentityHint("SHORTCUT", profileAwareIdentity)
 }
 
 private fun opaqueIdentityHint(kind: String, normalizedValue: String): String {

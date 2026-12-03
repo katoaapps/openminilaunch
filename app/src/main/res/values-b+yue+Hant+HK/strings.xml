@@ -220,7 +220,7 @@
     <string name="clear_message_draft">清晰嘅訊息草稿</string>
     <string name="discard_message_draft_title">棄置呢個訊息草稿？</string>
     <string name="discard_message_draft_description">所選收件人同訊息會被清除。</string>
-    <string name="conversation_draft_unavailable_text_kept">未能準備呢個對話。你嘅訊息仍然保留喺 Magic Box。</string>
+    <string name="conversation_draft_unavailable_text_kept">未能傳送呢則訊息或者開啟佢嘅草稿。你嘅文字仍然保留喺 Magic Box。</string>
     <string name="discard_magic_input_title">棄置你打咗嘅嘢？</string>
     <string name="discard_magic_input_description">你而家嘅 Magic Box 文字會被清除。</string>
     <string name="discard">棄置</string>

@@ -89,7 +89,7 @@ class FavoriteConversationAttentionTest {
             timestamp = 200L,
             packageName = "chat.app",
             identityHints = setOf(
-                requireNotNull(conversationShortcutIdentityHint("chat.app", "amy-thread")),
+                requireNotNull(conversationShortcutIdentityHint("chat.app", "amy-thread", 0L)),
             ),
         )
 
@@ -102,6 +102,29 @@ class FavoriteConversationAttentionTest {
         )
 
         assertEquals(listOf(favorite.id), pending.map(FavoriteConversationAttention::favoriteId))
+    }
+
+    @Test
+    fun conversationShortcutIdentityDoesNotCrossAndroidProfiles() {
+        val personalFavorite = integratedFavorite("amy-personal", "chat.app", "amy-thread")
+        val workConversation = conversation(
+            id = "contact:amy",
+            timestamp = 200L,
+            packageName = "chat.app",
+            identityHints = setOf(
+                requireNotNull(conversationShortcutIdentityHint("chat.app", "amy-thread", 10L)),
+            ),
+        )
+
+        val pending = pendingFavoriteConversationAttention(
+            conversations = listOf(workConversation),
+            orderedFavorites = listOf(personalFavorite),
+            defaultColorArgb = DEFAULT_COLOR,
+            acknowledgedThrough = { 0L },
+            colorFor = { null },
+        )
+
+        assertEquals(emptyList<FavoriteConversationAttention>(), pending)
     }
 
     @Test
@@ -189,6 +212,8 @@ class FavoriteConversationAttentionTest {
         packageName: String = id.substringBefore(':'),
         identityHints: Set<String> = emptySet(),
     ): NotificationConversation {
+        val shortcutId = id.substringAfter(":direct:", missingDelimiterValue = "")
+            .takeIf(String::isNotBlank)
         val notification = ConversationNotification(
             key = "key:$id",
             conversationId = id,
@@ -213,6 +238,7 @@ class FavoriteConversationAttentionTest {
             contentIntent = null,
             replyAction = null,
             identityHints = identityHints,
+            shortcutId = shortcutId,
         )
         return NotificationConversation(
             id = id,

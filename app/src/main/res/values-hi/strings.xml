@@ -220,7 +220,7 @@
     <string name="clear_message_draft">संदेश ड्राफ्ट साफ़ करें</string>
     <string name="discard_message_draft_title">क्या यह संदेश ड्राफ़्ट त्यागें?</string>
     <string name="discard_message_draft_description">चयनित प्राप्तकर्ता और संदेश साफ़ कर दिया जाएगा.</string>
-    <string name="conversation_draft_unavailable_text_kept">यह बातचीत तैयार नहीं हो सकी। आपका संदेश अभी भी Magic Box में है।</string>
+    <string name="conversation_draft_unavailable_text_kept">यह संदेश भेजा नहीं जा सका या इसका ड्राफ़्ट नहीं खोला जा सका। आपका टेक्स्ट अभी भी Magic Box में है।</string>
     <string name="discard_magic_input_title">आपने जो टाइप किया है उसे त्यागें?</string>
     <string name="discard_magic_input_description">आपका वर्तमान Magic Box टेक्स्ट साफ़ कर दिया जाएगा।</string>
     <string name="discard">त्यागें</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">पसंदीदा</string>
-    <string name="starred_contacts">पसंदीदा संपर्क</string>
+    <string name="starred_contacts">पसंदीदा संपर्क और शॉर्टकट</string>
     <string name="unnamed_contact">बिना नाम का संपर्क</string>
     <string name="no_phone_numbers">कोई फ़ोन नंबर नहीं</string>
     <string name="no_phone_numbers_description">इस व्यक्ति को कॉल या संदेश भेजने से पहले संपर्क में फ़ोन नंबर जोड़ें।</string>

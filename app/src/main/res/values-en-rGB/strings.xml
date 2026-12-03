@@ -220,7 +220,7 @@
     <string name="clear_message_draft">Clear message draft</string>
     <string name="discard_message_draft_title">Discard this message draft?</string>
     <string name="discard_message_draft_description">The selected recipient and message will be cleared.</string>
-    <string name="conversation_draft_unavailable_text_kept">Couldn’t prepare this conversation. Your message is still in Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">Couldn’t send this message or open its draft. Your text is still in Magic Box.</string>
     <string name="discard_magic_input_title">Discard what you typed?</string>
     <string name="discard_magic_input_description">Your current Magic Box text will be cleared.</string>
     <string name="discard">Discard</string>

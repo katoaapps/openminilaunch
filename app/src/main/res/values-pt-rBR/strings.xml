@@ -220,7 +220,7 @@
     <string name="clear_message_draft">Limpar rascunho de mensagem</string>
     <string name="discard_message_draft_title">Descartar este rascunho de mensagem?</string>
     <string name="discard_message_draft_description">O destinatário e a mensagem selecionados serão apagados.</string>
-    <string name="conversation_draft_unavailable_text_kept">Não foi possível preparar esta conversa. Sua mensagem continua na Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">Não foi possível enviar esta mensagem nem abrir o rascunho. Seu texto continua na Magic Box.</string>
     <string name="discard_magic_input_title">Descartar o que você digitou?</string>
     <string name="discard_magic_input_description">Seu texto Magic Box atual será apagado.</string>
     <string name="discard">Descartar</string>

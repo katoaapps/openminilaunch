@@ -26,7 +26,6 @@ import com.katoaapps.openminilaunch.features.magic.normalizedWebUrl
 import com.katoaapps.openminilaunch.features.messaging.MessagingDeviceActions
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderAvailability
-import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraftResult
 import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResult
 import com.katoaapps.openminilaunch.features.minkpad.MinkPadLauncherEntry
 import com.katoaapps.openminilaunch.features.games.SableGameLauncherCatalog
@@ -196,19 +195,23 @@ class DeviceActions(private val context: Context) {
     internal fun openConversationShortcutDraft(
         shortcut: LauncherShortcutTarget,
         body: String,
-    ): ConversationShortcutDraftResult {
-        val draftOpened = !shortcut.isWorkProfile && messagingActions.openConversationShortcutDraft(
-            packageName = shortcut.packageName,
-            shortcutId = shortcut.shortcutId,
-            shortcutCategories = launcherShortcutRepository.categories(shortcut),
-            body = body,
-        )
-        return if (draftOpened) {
-            ConversationShortcutDraftResult.DRAFT_OPENED
-        } else {
-            ConversationShortcutDraftResult.FAILED
-        }
-    }
+    ): Boolean = !shortcut.isWorkProfile && messagingActions.openConversationShortcutDraft(
+        packageName = shortcut.packageName,
+        shortcutId = shortcut.shortcutId,
+        shortcutCategories = launcherShortcutRepository.categories(shortcut),
+        body = body,
+    )
+
+    /**
+     * Opens the selected provider's own recipient picker with the body attached. Work-profile
+     * shortcuts are excluded because a package-scoped intent from the personal profile could open
+     * the wrong copy of the app.
+     */
+    internal fun openConversationProviderPickerDraft(
+        shortcut: LauncherShortcutTarget,
+        body: String,
+    ): Boolean = !shortcut.isWorkProfile && shortcut.isAvailable &&
+        messagingActions.openProviderRecipientPickerDraft(shortcut.packageName, body)
 
     fun syncPinnedLauncherShortcuts(selectionKeys: Collection<String>) {
         // A picker can change a saved target while the launcher shortcut query is cached.
