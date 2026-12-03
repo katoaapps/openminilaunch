@@ -28,6 +28,16 @@ internal sealed interface SelectedMessageRecipient {
         override val providerPackage: String = conversationShortcut.packageName
         override val label: String = conversationShortcut.label
     }
+
+    /** One exact, currently visible thread selected from Mink's Conversations surface. */
+    data class ActiveConversationRecipient(
+        val conversationId: String,
+        override val label: String,
+        override val providerPackage: String,
+    ) : SelectedMessageRecipient {
+        override val recipient: CommunicationRecipient? = null
+        override val conversationShortcut: LauncherShortcutTarget? = null
+    }
 }
 
 internal fun SelectedMessageRecipient.detail(appLabel: (String) -> String): String? =
@@ -60,6 +70,12 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
                 put("fallbackDetail", fallback.detail)
                 put("fallbackLookupKey", fallback.contactLookupKey.orEmpty())
             }
+        }
+        is SelectedMessageRecipient.ActiveConversationRecipient -> {
+            put("type", "active_conversation")
+            put("conversationId", conversationId)
+            put("label", label)
+            put("package", providerPackage)
         }
     }
 }.toString()
@@ -101,6 +117,11 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                             .takeIf(String::isNotBlank),
                     )
                 },
+        )
+        "active_conversation" -> SelectedMessageRecipient.ActiveConversationRecipient(
+            conversationId = json.getString("conversationId"),
+            label = json.getString("label"),
+            providerPackage = json.getString("package"),
         )
         else -> null
     }

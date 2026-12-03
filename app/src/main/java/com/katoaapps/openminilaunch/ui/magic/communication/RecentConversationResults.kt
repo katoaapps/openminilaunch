@@ -3,6 +3,7 @@ package com.katoaapps.openminilaunch.ui.magic.communication
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -11,21 +12,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
+import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.features.magic.MagicBoxRoute
 import com.katoaapps.openminilaunch.features.messaging.filteredRecentConversations
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.DrawableIcon
-import com.katoaapps.openminilaunch.ui.magic.results.SuggestionRow
+import com.katoaapps.openminilaunch.ui.conversations.ConversationSourceIcon
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.Muted
+import java.util.Locale
 
 @Composable
-internal fun rememberRecentConversationResults(
+internal fun rememberMessagingShortcutResults(
     route: MagicBoxRoute,
     query: String,
     hasSelectedRecipient: Boolean,
@@ -61,6 +65,45 @@ internal fun rememberRecentConversationResults(
     }
 }
 
+internal data class MagicActiveConversationTarget(
+    val conversationId: String,
+    val name: String,
+    val packageName: String,
+    val appName: String,
+    val postedAt: Long,
+) {
+    val selectionKey: String get() = "$conversationId|$packageName"
+}
+
+/** Keeps provider identity explicit when Conversations combines one person across several apps. */
+internal fun conversationCenterTargets(
+    conversations: List<NotificationConversation>,
+    query: String,
+): List<MagicActiveConversationTarget> {
+    val normalizedQuery = query.trim().lowercase(Locale.ROOT)
+    return conversations.flatMap { conversation ->
+        conversation.notifications
+            .filter { notification ->
+                notification.canReply && (
+                    normalizedQuery.isEmpty() ||
+                        conversation.name.lowercase(Locale.ROOT).contains(normalizedQuery) ||
+                        notification.appName.lowercase(Locale.ROOT).contains(normalizedQuery)
+                    )
+            }
+            .groupBy { it.packageName }
+            .map { (packageName, notifications) ->
+                val newest = notifications.maxBy { it.postedAt }
+                MagicActiveConversationTarget(
+                    conversationId = conversation.id,
+                    name = conversation.name,
+                    packageName = packageName,
+                    appName = newest.appName,
+                    postedAt = newest.postedAt,
+                )
+            }
+    }.sortedByDescending(MagicActiveConversationTarget::postedAt)
+}
+
 @Composable
 internal fun MagicResultSectionTitle(text: String) {
     Text(
@@ -73,47 +116,128 @@ internal fun MagicResultSectionTitle(text: String) {
 }
 
 @Composable
-internal fun RecentConversationResults(
-    conversations: List<LauncherShortcutTarget>,
+internal fun MagicMessageRecipientRails(
+    activeConversations: List<MagicActiveConversationTarget>,
+    shortcuts: List<LauncherShortcutTarget>,
     actions: DeviceActions,
     appsRevision: Long,
     shortcutsRevision: Long,
-    onOpen: (LauncherShortcutTarget) -> Unit,
+    groupByProvider: Boolean,
+    contentColor: Color,
+    onOpenConversation: (MagicActiveConversationTarget) -> Unit,
+    onOpenShortcut: (LauncherShortcutTarget) -> Unit,
 ) {
-    if (conversations.isEmpty()) return
-
-    MagicResultSectionTitle(stringResource(R.string.recent_conversations))
-    conversations.forEach { conversation ->
-        SuggestionRow(
-            text = launcherDiscoveryLabel(conversation, actions::appLabel),
-            leadingContent = {
-                RecentConversationIcon(
-                    conversation = conversation,
-                    actions = actions,
-                    shortcutsRevision = shortcutsRevision,
-                    appsRevision = appsRevision,
+    if (activeConversations.isNotEmpty()) {
+        MagicRecipientRail(
+            title = stringResource(R.string.recent_conversations),
+            contentColor = contentColor,
+        ) {
+            items(
+                activeConversations,
+                key = MagicActiveConversationTarget::selectionKey,
+            ) { conversation ->
+                MagicRecipientTile(
+                    label = conversation.name,
+                    accessibilityLabel = stringResource(
+                        R.string.two_part_label,
+                        conversation.name,
+                        conversation.appName,
+                    ),
+                    contentColor = contentColor,
+                    onClick = { onOpenConversation(conversation) },
+                    artwork = {
+                        ConversationSourceIcon(
+                            packageName = conversation.packageName,
+                            actions = actions,
+                            size = Dimens.dp42,
+                        )
+                    },
                 )
-            },
-        ) { onOpen(conversation) }
+            }
+        }
+    }
+
+    if (shortcuts.isEmpty()) return
+
+    if (!groupByProvider) {
+        MagicRecipientRail(
+            title = stringResource(R.string.mink_shortcuts),
+            contentColor = contentColor,
+        ) {
+            items(shortcuts, key = LauncherShortcutTarget::selectionKey) { shortcut ->
+                MessagingShortcutTile(
+                    shortcut = shortcut,
+                    actions = actions,
+                    appsRevision = appsRevision,
+                    shortcutsRevision = shortcutsRevision,
+                    contentColor = contentColor,
+                    onOpen = onOpenShortcut,
+                )
+            }
+        }
+        return
+    }
+
+    shortcuts.groupBy(LauncherShortcutTarget::packageName).forEach { (packageName, appShortcuts) ->
+        MagicRecipientRail(
+            title = stringResource(R.string.app_name_shortcuts, actions.appLabel(packageName)),
+            contentColor = contentColor,
+        ) {
+            items(appShortcuts, key = LauncherShortcutTarget::selectionKey) { shortcut ->
+                MessagingShortcutTile(
+                    shortcut = shortcut,
+                    actions = actions,
+                    appsRevision = appsRevision,
+                    shortcutsRevision = shortcutsRevision,
+                    contentColor = contentColor,
+                    onOpen = onOpenShortcut,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun RecentConversationIcon(
+private fun MessagingShortcutTile(
+    shortcut: LauncherShortcutTarget,
+    actions: DeviceActions,
+    appsRevision: Long,
+    shortcutsRevision: Long,
+    contentColor: Color,
+    onOpen: (LauncherShortcutTarget) -> Unit,
+) {
+    MagicRecipientTile(
+        label = shortcut.label,
+        accessibilityLabel = launcherDiscoveryLabel(shortcut, actions::appLabel),
+        contentColor = contentColor,
+        onClick = { onOpen(shortcut) },
+        artwork = {
+            MessagingShortcutIcon(
+                conversation = shortcut,
+                actions = actions,
+                shortcutsRevision = shortcutsRevision,
+                appsRevision = appsRevision,
+            )
+        },
+    )
+}
+
+@Composable
+private fun MessagingShortcutIcon(
     conversation: LauncherShortcutTarget,
     actions: DeviceActions,
     shortcutsRevision: Long,
     appsRevision: Long,
 ) {
-    Box(Modifier.size(Dimens.dp34)) {
+    Box(Modifier.size(Dimens.dp42)) {
         DrawableIcon(
             drawable = actions.launcherTargetIcon(conversation)
                 ?: actions.appIcon(conversation.packageName),
             iconKey = "conversation:${conversation.selectionKey}:$shortcutsRevision",
-            size = Dimens.dp30,
+            size = Dimens.dp38,
         )
         Surface(
-            modifier = Modifier.align(Alignment.BottomEnd).size(Dimens.dp15),
+            modifier = Modifier.align(Alignment.BottomEnd).size(Dimens.dp17),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
@@ -121,7 +245,7 @@ private fun RecentConversationIcon(
                 DrawableIcon(
                     drawable = actions.appIcon(conversation.packageName),
                     iconKey = "conversation-app:${conversation.packageName}:$appsRevision",
-                    size = Dimens.dp11,
+                    size = Dimens.dp12,
                 )
             }
         }

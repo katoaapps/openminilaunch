@@ -482,6 +482,9 @@
     <string name="contacts">联系方式</string>
     <string name="messages">消息</string>
     <string name="recent_conversations">最近的对话</string>
+    <string name="app_name_shortcuts">%1$s 快捷方式</string>
+    <string name="mink_shortcuts">Mink 快捷方式</string>
+    <string name="mink_favorites">Mink 收藏</string>
     <string name="contacts_onboarding_description">仅当您搜索某人时才阅读。</string>
     <string name="document_folder_scope_description">对于文档，Android 允许您仅选择 %1$s 可以搜索的文件夹。</string>
     <string name="permission_sequence_description">Android 接下来将显示联系人和呼叫提示。如果 Mink 助手处于活动状态并且启用了自动系统消息发送，则 Android 可以在可选对话和 Mink’s Day 解释之前授予或请求发送 SMS 访问权限。仅当您启用文件搜索时才会出现媒体访问。</string>
@@ -1160,4 +1163,20 @@
     <string name="clear_local_data_title">清除%1$s数据？</string>
     <string name="local_data_cleared">已清除%1$s数据</string>
     <string name="local_data_clear_failed">无法清除%1$s数据</string>
+    <string name="smart_compose_send_now">立即发送</string>
+    <string name="smart_compose_continue_in_app">在应用中继续</string>
+    <string name="smart_compose_sending">正在发送…</string>
+    <string name="smart_compose_send_with_provider">使用 %1$s 发送</string>
+    <string name="smart_compose_continue_in_provider">在 %1$s 中继续</string>
+    <string name="smart_compose_choose_where_to_send">选择发送位置</string>
+    <string name="smart_compose_sends_after_choice">选择后，消息将立即发送。</string>
+    <string name="smart_compose_keep_editing">继续编辑</string>
+    <string name="smart_compose_sent_with_provider">已使用 %1$s 发送</string>
+    <string name="smart_compose_open_provider">打开 %1$s</string>
+    <string name="smart_compose_personal_profile">个人</string>
+    <string name="smart_compose_continue_ready">选择“在 %1$s 中继续”以完成此消息。您的文本已准备就绪。</string>
+    <string name="smart_compose_choose_safe_destination">选择要继续的位置。您的消息仍保留在这里。</string>
+    <string name="smart_compose_temporarily_unavailable">智能撰写暂时不可用。您的消息仍保留在这里。</string>
+    <string name="smart_compose_provider_unavailable">无法打开 %1$s。您的消息仍保留在这里。</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s 不可用，因此您的消息已在系统信息中准备就绪。</string>
 </resources>

@@ -23,9 +23,14 @@ import com.katoaapps.openminilaunch.features.files.*
 import com.katoaapps.openminilaunch.features.magic.*
 import com.katoaapps.openminilaunch.features.messaging.*
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.*
+import com.katoaapps.openminilaunch.features.keyboard.insertLauncherKeyboardText
 import com.katoaapps.minkboard.core.LauncherCardAddResult
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.ui.components.*
+import com.katoaapps.openminilaunch.ui.conversations.FavoriteContactAction
+import com.katoaapps.openminilaunch.ui.conversations.FavoritePhonePickerDialog
+import com.katoaapps.openminilaunch.ui.conversations.rememberOrderedConversationFavorites
+import com.katoaapps.openminilaunch.ui.conversations.resolveIntegratedContact
 import com.katoaapps.openminilaunch.ui.magic.bubbles.MagicAppBubbleDialogHost
 import com.katoaapps.openminilaunch.ui.magic.bubbles.MagicAppBubbleHost
 import com.katoaapps.openminilaunch.ui.magic.bubbles.rememberMagicAppBubbleFlow
@@ -37,18 +42,31 @@ import com.katoaapps.openminilaunch.ui.magic.communication.AutomaticMessageRoute
 import com.katoaapps.openminilaunch.ui.magic.communication.AutomaticMessageRouteFallbackReason
 import com.katoaapps.openminilaunch.ui.magic.communication.SmartComposeController
 import com.katoaapps.openminilaunch.ui.magic.communication.PendingAutomaticMessageRouteChoice
+import com.katoaapps.openminilaunch.ui.magic.communication.ManualMessageRouteChoices
+import com.katoaapps.openminilaunch.ui.magic.communication.MessageHandoffConfirmation
+import com.katoaapps.openminilaunch.ui.magic.communication.MessageHandoffConfirmationCard
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicFavoriteContactsRow
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicFavoriteContactSelection
 import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import com.katoaapps.openminilaunch.ui.magic.communication.automaticAddressMessageFallback
 import com.katoaapps.openminilaunch.ui.magic.communication.detail
 import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversationDraftSend
 import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversationTap
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicActiveConversationTarget
+import com.katoaapps.openminilaunch.ui.magic.communication.conversationCenterTargets
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicCallFlow
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicSmsFlow
-import com.katoaapps.openminilaunch.ui.magic.communication.rememberRecentConversationResults
+import com.katoaapps.openminilaunch.ui.magic.communication.rememberMessagingShortcutResults
+import com.katoaapps.openminilaunch.ui.magic.communication.recipientLabel
+import com.katoaapps.openminilaunch.ui.magic.communication.canComposeMagicMessage
+import com.katoaapps.openminilaunch.ui.magic.communication.magicMessageAppPackage
+import com.katoaapps.openminilaunch.ui.magic.communication.resolveMagicFavoriteContact
+import com.katoaapps.openminilaunch.ui.magic.communication.toMagicSelection
 import com.katoaapps.openminilaunch.ui.magic.input.InitialMagicInputCorrection
 import com.katoaapps.openminilaunch.ui.magic.input.MagicActionVisuals
 import com.katoaapps.openminilaunch.ui.magic.input.MagicHardwareHotkeyEffect
 import com.katoaapps.openminilaunch.ui.magic.input.MagicLauncherKeyboardHost
+import com.katoaapps.openminilaunch.ui.keyboard.LauncherKeyboardHotkeyBar
 import com.katoaapps.openminilaunch.ui.magic.results.MagicBoxLegend
 import com.katoaapps.openminilaunch.ui.magic.results.MagicResultsPanel
 import com.katoaapps.openminilaunch.ui.magic.results.QuickAppsPanel
@@ -95,6 +113,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
@@ -115,6 +137,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal fun MagicBoxContent(
     store: LauncherStore,
     actions: DeviceActions,
+    favoriteRowContentColor: Color,
     sessionState: MagicBoxSessionState? = null,
     modifier: Modifier = Modifier,
     collapsedModifier: Modifier = Modifier,
@@ -137,6 +160,8 @@ internal fun MagicBoxContent(
     onBubblePublished: () -> Unit = {},
     appBubbleHost: MagicAppBubbleHost = MagicAppBubbleHost.HOME,
     appAccessState: MinkAppAccessState? = null,
+    homeHotkeyBarEnabled: Boolean = false,
+    onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
 ) {
     val magicBoxMinimumHeight = Dimens.dp64
@@ -202,9 +227,19 @@ internal fun MagicBoxContent(
     var showAllAiApps by remember { mutableStateOf(false) }
     var pendingAiQuery by remember { mutableStateOf<String?>(null) }
     var pendingMessagingChoice by remember { mutableStateOf<MessageDraft?>(null) }
+    var pendingMessagingRecoveryMessage by remember { mutableStateOf<String?>(null) }
+    var pendingSuppressedSmartComposeRouteIds by remember {
+        mutableStateOf<Set<String>>(emptySet())
+    }
     var pendingAutomaticRouteChoice by remember {
         mutableStateOf<PendingAutomaticMessageRouteChoice?>(null)
     }
+    var pendingFavoritePhoneChoice by remember {
+        mutableStateOf<MagicFavoriteContactSelection.ChoosePhone?>(null)
+    }
+    var messagingSubmissionInFlight by remember { mutableStateOf(false) }
+    var handoffConfirmation by remember { mutableStateOf<MessageHandoffConfirmation?>(null) }
+    var handoffConfirmationToken by remember { mutableIntStateOf(0) }
     var showNoteDeleteConfirmation by remember { mutableStateOf(false) }
     var showMessageDiscardConfirmation by remember { mutableStateOf(false) }
     var showCommandDiscardConfirmation by remember { mutableStateOf(false) }
@@ -218,7 +253,6 @@ internal fun MagicBoxContent(
         preferredCallingPackage = store.preferredCallingPackage,
         onSessionComplete = onSessionComplete,
     )
-    val smsFlow = rememberMagicSmsFlow(actions, onSessionComplete)
     var aiProvidersLoaded by remember { mutableStateOf(false) }
     val aiProviders by produceState<List<AiProviderOption>>(
         initialValue = emptyList(),
@@ -252,6 +286,44 @@ internal fun MagicBoxContent(
             value = MessagingOptionsLoadState(
                 options = withContext(Dispatchers.IO) { actions.messagingProviderOptions() },
                 loaded = true,
+            )
+        }
+    }
+    val manualSmartComposeRoutes by produceState(
+        initialValue = ManualMessageRoutesLoadState(),
+        key1 = pendingMessagingChoice?.recipient?.address,
+        key2 = pendingMessagingChoice?.recipient?.contactLookupKey,
+        key3 = store.preferredMessagingPackage to pendingSuppressedSmartComposeRouteIds,
+    ) {
+        value = ManualMessageRoutesLoadState(
+            loading = pendingMessagingChoice != null,
+        )
+        pendingMessagingChoice?.let { draft ->
+            value = runCatching {
+                withContext(Dispatchers.IO) {
+                    smartComposeRouteController.discoverManualAddressRoutes(
+                        draft = draft,
+                        launcherPreferredPackage = store.preferredMessagingPackage,
+                    )
+                }
+            }.fold(
+                onSuccess = { choices ->
+                    val visibleCandidates = choices.candidates.filterNot { candidate ->
+                        candidate.routeId.value in pendingSuppressedSmartComposeRouteIds
+                    }
+                    ManualMessageRoutesLoadState(
+                        choices = choices.copy(
+                            candidates = visibleCandidates,
+                            preferredRouteId = choices.preferredRouteId?.takeIf { routeId ->
+                                visibleCandidates.any { candidate -> candidate.routeId == routeId }
+                            },
+                        ),
+                        loading = false,
+                    )
+                },
+                onFailure = {
+                    ManualMessageRoutesLoadState(loading = false)
+                },
             )
         }
     }
@@ -313,7 +385,12 @@ internal fun MagicBoxContent(
         }
     }
 
-    fun openMessagingProvider(draft: MessageDraft, providerPackage: String?) {
+    fun openMessagingProvider(
+        draft: MessageDraft,
+        providerPackage: String?,
+    ): PreferredMessageDraftResult {
+        val providerLabel = providerPackage?.let(actions::appLabel)
+            ?: context.getString(R.string.system_messages)
         val result = actions.openPreferredMessageDraft(
             draft.recipient,
             draft.body,
@@ -331,20 +408,28 @@ internal fun MagicBoxContent(
             ).show()
             PreferredMessageDraftResult.FALLBACK_OPENED -> Toast.makeText(
                 context,
-                context.getString(R.string.preferred_messaging_fallback),
+                context.getString(
+                    R.string.smart_compose_provider_fallback_opened,
+                    providerLabel,
+                ),
                 Toast.LENGTH_LONG,
             ).show()
-            PreferredMessageDraftResult.FAILED -> Toast.makeText(
-                context,
-                context.getString(R.string.no_compatible_messaging_app),
-                Toast.LENGTH_LONG,
-            ).show()
+            PreferredMessageDraftResult.FAILED -> Unit
         }
         if (result == PreferredMessageDraftResult.FAILED) refocus()
+        return result
     }
 
-    fun showMessagingChooser(draft: MessageDraft) {
+    fun showMessagingChooser(
+        draft: MessageDraft,
+        recoveryMessage: String? = null,
+        suppressedRouteIds: Set<String> = emptySet(),
+    ) {
+        pendingAutomaticRouteChoice = null
+        smartComposeRouteController.cancelChoice()
         pendingMessagingChoice = draft
+        pendingMessagingRecoveryMessage = recoveryMessage
+        pendingSuppressedSmartComposeRouteIds = suppressedRouteIds
         minkKeyboardMinimized = true
         keyboard?.hide()
         focusManager.clearFocus(force = true)
@@ -389,7 +474,7 @@ internal fun MagicBoxContent(
             actions.searchContacts(searchTerm, useDemoData = store.demoModeEnabled).take(5)
         } else emptyList()
     }
-    val recentConversations = rememberRecentConversationResults(
+    val messagingShortcuts = rememberMessagingShortcutResults(
         route = route,
         query = searchTerm,
         hasSelectedRecipient = selectedRecipient != null,
@@ -399,12 +484,42 @@ internal fun MagicBoxContent(
         demoModeEnabled = store.demoModeEnabled,
         actions = actions,
     )
-    val visibleRecentConversations = remember(recentConversations, effectiveAppAccessState) {
+    val visibleMessagingShortcuts = remember(messagingShortcuts, effectiveAppAccessState) {
         if (effectiveAppAccessState.isResolved) {
-            recentConversations.filterNot(effectiveAppAccessState::isPaused)
+            messagingShortcuts.filterNot(effectiveAppAccessState::isPaused)
         } else {
-            recentConversations
+            messagingShortcuts
         }
+    }
+    val activeConversationResults = if (
+        expanded && route == MagicBoxRoute.MESSAGE && selectedRecipient == null
+    ) {
+        conversationCenterTargets(
+            conversations = ConversationNotificationStore.currentConversations(
+                useDemoData = store.demoModeEnabled,
+                demoScenario = store.demoScenario,
+                demoConversationState = store.demoConversationState,
+                demoSessionStartedAt = store.demoSessionStartedAt,
+            ),
+            query = searchTerm,
+        ).filterNot { conversation ->
+                effectiveAppAccessState.isResolved &&
+                    effectiveAppAccessState.isPaused(conversation.packageName)
+            }
+            .take(MAXIMUM_MAGIC_CONVERSATIONS)
+    } else {
+        emptyList()
+    }
+    val messageFavorites = if (
+        expanded && route == MagicBoxRoute.MESSAGE && selectedRecipient == null
+    ) {
+        rememberOrderedConversationFavorites(
+            store = store,
+            refreshKey = launcherShortcutsRevision to hasContacts,
+            actions = actions,
+        ).filter(FavoriteContact::canComposeMagicMessage)
+    } else {
+        emptyList()
     }
     val alwaysVisibleTargetKeys = store.pinnedLauncherSelectionKeys
     val appSearchMatcher = remember(actions) { AppSearchMatcher(actions::appLabel) }
@@ -494,10 +609,69 @@ internal fun MagicBoxContent(
         text = TextFieldValue()
         selectedRecipient = null
         pendingAutomaticRouteChoice = null
+        pendingMessagingRecoveryMessage = null
+        pendingSuppressedSmartComposeRouteIds = emptySet()
+        messagingSubmissionInFlight = false
         smartComposeRouteController.reset()
         route = MagicBoxRoute.SEARCH
         pendingCalendarReview = null
     }
+
+    fun showHandoffConfirmation(
+        providerLabel: String,
+        destinationLabel: String,
+        providerPackage: String?,
+        sourceNotificationKey: String? = null,
+        sentAsSms: Boolean,
+    ) {
+        pendingMessagingChoice = null
+        clearCommand()
+        keyboard?.hide()
+        expanded = false
+        handoffConfirmationToken++
+        handoffConfirmation = MessageHandoffConfirmation(
+            token = handoffConfirmationToken,
+            providerLabel = providerLabel,
+            destinationLabel = destinationLabel,
+            providerPackage = providerPackage,
+            sourceNotificationKey = sourceNotificationKey,
+            sentAsSms = sentAsSms,
+        )
+    }
+
+    fun finishHandoffConfirmation(openProvider: Boolean) {
+        val confirmation = handoffConfirmation ?: return
+        handoffConfirmation = null
+        if (openProvider) {
+            val openedConversation = confirmation.sourceNotificationKey
+                ?.let { key ->
+                    ConversationNotificationStore.activeNotifications
+                        .firstOrNull { notification -> notification.key == key }
+                }
+                ?.let { notification ->
+                    ConversationNotificationStore.openConversation(context, notification)
+                } == true
+            if (!openedConversation) {
+                confirmation.providerPackage?.let(actions::launchPackage)
+            }
+        }
+        onSessionComplete()
+    }
+
+    val smsFlow = rememberMagicSmsFlow(
+        actions = actions,
+        onSessionComplete = onSessionComplete,
+        onHandedOff = { draft ->
+            val providerPackage = actions.defaultMessagingPackage()
+            showHandoffConfirmation(
+                providerLabel = providerPackage?.let(actions::appLabel)
+                    ?: context.getString(R.string.system_messages),
+                destinationLabel = draft.recipient.displayName,
+                providerPackage = providerPackage,
+                sentAsSms = true,
+            )
+        },
+    )
 
     fun activateRoute(
         nextRoute: MagicBoxRoute,
@@ -724,14 +898,25 @@ internal fun MagicBoxContent(
             }
             MessagingSendRoute.PREFERRED_DRAFT -> {
                 keyboard?.hide()
-                openMessagingProvider(
+                val providerPackage = if (draft.providerRouteOverridden) {
+                    draft.conversationPackage
+                } else {
+                    draft.conversationPackage ?: store.preferredMessagingPackage
+                }
+                val result = openMessagingProvider(
                     draft,
-                    if (draft.providerRouteOverridden) {
-                        draft.conversationPackage
-                    } else {
-                        draft.conversationPackage ?: store.preferredMessagingPackage
-                    },
+                    providerPackage,
                 )
+                if (result == PreferredMessageDraftResult.FAILED) {
+                    showMessagingChooser(
+                        draft = draft,
+                        recoveryMessage = context.getString(
+                            R.string.smart_compose_provider_unavailable,
+                            providerPackage?.let(actions::appLabel)
+                                ?: context.getString(R.string.system_messages),
+                        ),
+                    )
+                }
             }
             MessagingSendRoute.PROVIDER_PICKER -> showMessagingChooser(draft)
         }
@@ -769,6 +954,7 @@ internal fun MagicBoxContent(
         resolvedPreference: SmartComposeRoutePreference? = null,
     ) {
         pendingAutomaticRouteChoice = null
+        pendingMessagingChoice = null
         smartComposeRouteController.cancelChoice()
         when (attempt) {
             is AutomaticMessageAttempt.Address -> when (
@@ -779,20 +965,27 @@ internal fun MagicBoxContent(
                 )
             ) {
                 AutomaticAddressMessageFallback.DirectSystemMessage -> {
+                    messagingSubmissionInFlight = false
                     collapseForDialog()
                     smsFlow.requestDirect(attempt.draft)
                 }
-                is AutomaticAddressMessageFallback.ProviderDraft ->
+                is AutomaticAddressMessageFallback.ProviderDraft -> {
                     useExistingAddressMessageFlow(fallback.draft)
+                    messagingSubmissionInFlight = false
+                }
             }
-            is AutomaticMessageAttempt.Conversation -> useConversationShortcutDraft(attempt.draft)
+            is AutomaticMessageAttempt.Conversation -> {
+                useConversationShortcutDraft(attempt.draft)
+                messagingSubmissionInFlight = false
+            }
         }
     }
 
-    fun showAutomaticMessageFallbackNotice(
+    fun showAutomaticMessageRecovery(
         result: AutomaticMessageRouteStartResult.UseFallback,
-    ) {
-        if (result.attempt !is AutomaticMessageAttempt.Address) return
+    ): Boolean {
+        val addressAttempt = result.attempt as? AutomaticMessageAttempt.Address ?: return false
+        if (result.reason == AutomaticMessageRouteFallbackReason.NO_SAVED_ROUTE) return false
         val providerLabel = when (val preference = result.resolvedPreference) {
             SmartComposeRoutePreference.SystemMessages ->
                 context.getString(R.string.system_messages)
@@ -804,72 +997,146 @@ internal fun MagicBoxContent(
                     ?: context.getString(R.string.system_messages)
         }
         val message = when (result.reason) {
-            AutomaticMessageRouteFallbackReason.NO_SAVED_ROUTE -> return
+            AutomaticMessageRouteFallbackReason.NO_SAVED_ROUTE -> return false
             AutomaticMessageRouteFallbackReason.SAVED_ROUTE_UNAVAILABLE,
             AutomaticMessageRouteFallbackReason.ROUTE_LOOKUP_FAILED,
             -> context.getString(
-                R.string.saved_reply_unavailable_fallback,
+                R.string.smart_compose_continue_ready,
                 providerLabel,
             )
             AutomaticMessageRouteFallbackReason.INDISTINGUISHABLE_ROUTES -> context.getString(
-                R.string.saved_conversation_unmatched_fallback,
-                providerLabel,
+                R.string.smart_compose_choose_safe_destination,
             )
             AutomaticMessageRouteFallbackReason.PERMISSION_UNAVAILABLE -> context.getString(
-                R.string.notification_access_unavailable_fallback,
-                providerLabel,
+                R.string.smart_compose_temporarily_unavailable,
             )
             AutomaticMessageRouteFallbackReason.INVALID_RECIPIENT -> context.getString(
-                R.string.saved_conversation_unmatched_fallback,
-                providerLabel,
+                R.string.smart_compose_choose_safe_destination,
             )
         }
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        val chooserDraft = when (
+            val fallback = automaticAddressMessageFallback(
+                draft = addressAttempt.draft,
+                providerPackageOverride = null,
+                resolvedPreference = result.resolvedPreference,
+            )
+        ) {
+            AutomaticAddressMessageFallback.DirectSystemMessage -> addressAttempt.draft.copy(
+                conversationPackage = null,
+                providerRouteOverridden = true,
+            )
+            is AutomaticAddressMessageFallback.ProviderDraft -> fallback.draft
+        }
+        showMessagingChooser(chooserDraft, recoveryMessage = message)
+        return true
+    }
+
+    fun showSmartComposeDispatchRecovery(
+        attempt: AutomaticMessageAttempt,
+        candidate: SmartComposeRouteCandidate,
+    ): Boolean {
+        val addressAttempt = attempt as? AutomaticMessageAttempt.Address ?: return false
+        val providerPackage = candidate.key.packageName
+        val providerLabel = actions.appLabel(providerPackage)
+        showMessagingChooser(
+            draft = addressAttempt.draft.copy(
+                conversationPackage = providerPackage,
+                providerRouteOverridden = true,
+            ),
+            recoveryMessage = context.getString(
+                R.string.smart_compose_continue_ready,
+                providerLabel,
+            ),
+            suppressedRouteIds = setOf(candidate.routeId.value),
+        )
+        return true
+    }
+
+    fun handleSmartComposeDispatchResult(
+        attempt: AutomaticMessageAttempt,
+        result: SmartComposeRouteDispatchResult,
+    ) {
+        when (result) {
+            is SmartComposeRouteDispatchResult.HandedOff -> {
+                val label = actions.appLabel(result.candidate.key.packageName)
+                showHandoffConfirmation(
+                    providerLabel = label,
+                    destinationLabel = attempt.recipientLabel,
+                    providerPackage = result.candidate.key.packageName,
+                    sourceNotificationKey = result.candidate.sourceNotificationKey,
+                    sentAsSms = false,
+                )
+            }
+            is SmartComposeRouteDispatchResult.HandleChanged -> {
+                messagingSubmissionInFlight = false
+                if (!showSmartComposeDispatchRecovery(
+                        attempt,
+                        result.candidate,
+                    )) {
+                    useExistingMessageFlow(
+                        attempt = attempt,
+                        providerPackageOverride = result.candidate.key.packageName,
+                    )
+                }
+            }
+            is SmartComposeRouteDispatchResult.ReplyActionFailed -> {
+                messagingSubmissionInFlight = false
+                if (!showSmartComposeDispatchRecovery(
+                        attempt,
+                        result.candidate,
+                    )) {
+                    useExistingMessageFlow(
+                        attempt = attempt,
+                        providerPackageOverride = result.candidate.key.packageName,
+                    )
+                }
+            }
+            SmartComposeRouteDispatchResult.InvalidMessage -> {
+                messagingSubmissionInFlight = false
+                pendingAutomaticRouteChoice = null
+                smartComposeRouteController.cancelChoice()
+                refocus()
+            }
+            SmartComposeRouteDispatchResult.DuplicateSuppressed -> {
+                messagingSubmissionInFlight = false
+                pendingAutomaticRouteChoice = null
+                smartComposeRouteController.cancelChoice()
+                refocus()
+            }
+        }
     }
 
     suspend fun dispatchSmartCompose(
         pending: PendingAutomaticMessageRouteChoice,
         candidate: SmartComposeRouteCandidate,
     ) {
-        when (
+        val result = withContext(Dispatchers.IO) {
+            smartComposeRouteController.dispatch(
+                pending = pending,
+                candidate = candidate,
+            )
+        }
+        handleSmartComposeDispatchResult(pending.attempt, result)
+    }
+
+    fun dispatchManualSmartCompose(
+        draft: MessageDraft,
+        candidate: SmartComposeRouteCandidate,
+    ) {
+        if (messagingSubmissionInFlight) return
+        messagingSubmissionInFlight = true
+        coroutineScope.launch {
+            val attempt = AutomaticMessageAttempt.Address(draft)
             val result = withContext(Dispatchers.IO) {
-                smartComposeRouteController.dispatch(
-                    pending = pending,
-                    candidate = candidate,
-                )
+                smartComposeRouteController.dispatchManual(attempt, candidate)
             }
-        ) {
-            is SmartComposeRouteDispatchResult.HandedOff -> {
-                val label = actions.appLabel(result.candidate.key.packageName)
-                Toast.makeText(
-                    context,
-                    "${context.getString(R.string.sent)} · $label",
-                    Toast.LENGTH_SHORT,
-                ).show()
-                dismiss()
-            }
-            is SmartComposeRouteDispatchResult.HandleChanged -> {
-                useExistingMessageFlow(
-                    attempt = pending.attempt,
-                    providerPackageOverride = result.candidate.key.packageName,
-                )
-            }
-            is SmartComposeRouteDispatchResult.ReplyActionFailed -> {
-                useExistingMessageFlow(
-                    attempt = pending.attempt,
-                    providerPackageOverride = result.candidate.key.packageName,
-                )
-            }
-            SmartComposeRouteDispatchResult.InvalidMessage -> {
-                pendingAutomaticRouteChoice = null
-                smartComposeRouteController.cancelChoice()
-                refocus()
-            }
-            SmartComposeRouteDispatchResult.DuplicateSuppressed -> Unit
+            handleSmartComposeDispatchResult(attempt, result)
         }
     }
 
     fun beginAutomaticMessage(attempt: AutomaticMessageAttempt) {
+        if (messagingSubmissionInFlight) return
+        messagingSubmissionInFlight = true
         coroutineScope.launch {
             when (
                 val result = withContext(Dispatchers.IO) {
@@ -883,20 +1150,25 @@ internal fun MagicBoxContent(
                     dispatchSmartCompose(result.pending, result.candidate)
                 is AutomaticMessageRouteStartResult.NeedsChoice -> {
                     pendingAutomaticRouteChoice = result.pending
+                    messagingSubmissionInFlight = false
                     minkKeyboardMinimized = true
                     keyboard?.hide()
                     focusManager.clearFocus(force = true)
                 }
                 is AutomaticMessageRouteStartResult.UseFallback -> {
-                    showAutomaticMessageFallbackNotice(result)
-                    useExistingMessageFlow(
-                        attempt = result.attempt,
-                        resolvedPreference = result.resolvedPreference,
-                    )
+                    if (showAutomaticMessageRecovery(result)) {
+                        messagingSubmissionInFlight = false
+                    } else {
+                        useExistingMessageFlow(
+                            attempt = result.attempt,
+                            resolvedPreference = result.resolvedPreference,
+                        )
+                    }
                 }
-                AutomaticMessageRouteStartResult.Abandoned,
-                AutomaticMessageRouteStartResult.AlreadyInFlight,
-                -> Unit
+                AutomaticMessageRouteStartResult.Abandoned -> {
+                    messagingSubmissionInFlight = false
+                }
+                AutomaticMessageRouteStartResult.AlreadyInFlight -> Unit
             }
         }
     }
@@ -1014,6 +1286,64 @@ internal fun MagicBoxContent(
         )
     }
 
+    fun selectActiveConversation(conversation: MagicActiveConversationTarget) {
+        smartComposeRouteController.beginRecipient()
+        route = MagicBoxRoute.MESSAGE
+        selectedRecipient = SelectedMessageRecipient.ActiveConversationRecipient(
+            conversationId = conversation.conversationId,
+            label = conversation.name,
+            providerPackage = conversation.packageName,
+        )
+        text = TextFieldValue()
+        refocus()
+    }
+
+    fun selectFavoriteAddress(selection: MagicFavoriteContactSelection.Address) {
+        smartComposeRouteController.beginRecipient()
+        route = MagicBoxRoute.MESSAGE
+        selectedRecipient = SelectedMessageRecipient.AddressRecipient(
+            recipient = selection.recipient,
+            providerPackage = selection.providerPackage,
+            providerRouteOverridden = selection.providerRouteOverridden,
+        )
+        text = TextFieldValue()
+        refocus()
+    }
+
+    fun selectFavoritePhone(
+        contact: FavoriteAndroidContact,
+        phone: AndroidContactPhone,
+    ) {
+        selectFavoriteAddress(phone.toMagicSelection(contact))
+    }
+
+    fun selectFavoriteContact(favorite: FavoriteContact) {
+        when (
+            val selection = resolveMagicFavoriteContact(
+                favorite = favorite,
+                routes = favoriteContactRoutes.routes(favorite.id),
+                resolveShortcut = actions::resolveIntegratedContact,
+                providerInstalled = { packageName ->
+                    actions.messagingProviderAvailability(packageName).installed
+                },
+                appLabel = actions::appLabel,
+            )
+        ) {
+            is MagicFavoriteContactSelection.Address -> selectFavoriteAddress(selection)
+            is MagicFavoriteContactSelection.Conversation ->
+                selectRecentConversation(selection.shortcut)
+            is MagicFavoriteContactSelection.ChoosePhone -> {
+                pendingFavoritePhoneChoice = selection
+                keyboard?.hide()
+            }
+            MagicFavoriteContactSelection.Unavailable -> Toast.makeText(
+                context,
+                R.string.integrated_contact_unavailable,
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
     fun selectApp(app: LauncherTarget) {
         if (store.demoModeEnabled) {
             Toast.makeText(context, R.string.demo_preview_action, Toast.LENGTH_SHORT).show()
@@ -1051,7 +1381,11 @@ internal fun MagicBoxContent(
                     return true
                 }
                 if (route == MagicBoxRoute.MESSAGE) {
-                    visibleRecentConversations.firstOrNull()?.let {
+                    activeConversationResults.firstOrNull()?.let {
+                        selectActiveConversation(it)
+                        return true
+                    }
+                    visibleMessagingShortcuts.firstOrNull()?.let {
                         selectRecentConversation(it)
                         return true
                     }
@@ -1067,6 +1401,7 @@ internal fun MagicBoxContent(
     }
 
     fun submit() {
+        if (messagingSubmissionInFlight && route == MagicBoxRoute.MESSAGE) return
         if (onOpenTodos != null && isOpenTodosCommand(text.text, route)) {
             openTodos()
             return
@@ -1150,15 +1485,53 @@ internal fun MagicBoxContent(
                 if (store.sendMessagesAutomatically) {
                     beginAutomaticMessage(AutomaticMessageAttempt.Address(draft))
                 } else {
-                    useExistingAddressMessageFlow(draft)
+                    showMessagingChooser(draft)
                 }
             },
             onConversationShortcutMessage = { draft ->
                 keyboard?.hide()
                 if (store.sendMessagesAutomatically) {
                     beginAutomaticMessage(AutomaticMessageAttempt.Conversation(draft))
-                } else {
+                } else if (!messagingSubmissionInFlight) {
+                    messagingSubmissionInFlight = true
                     useConversationShortcutDraft(draft)
+                    messagingSubmissionInFlight = false
+                }
+            },
+            onActiveConversationMessage = { recipient, body ->
+                if (!messagingSubmissionInFlight) {
+                    messagingSubmissionInFlight = true
+                    keyboard?.hide()
+                    val target = ConversationNotificationStore.currentConversations(
+                        useDemoData = store.demoModeEnabled,
+                        demoScenario = store.demoScenario,
+                        demoConversationState = store.demoConversationState,
+                        demoSessionStartedAt = store.demoSessionStartedAt,
+                    )
+                        .firstOrNull { it.id == recipient.conversationId }
+                        ?.notifications
+                        ?.filter { notification ->
+                            notification.canReply &&
+                                notification.packageName == recipient.providerPackage
+                        }
+                        ?.maxByOrNull { it.postedAt }
+                    if (target != null && ConversationNotificationStore.sendReply(target, body)) {
+                        showHandoffConfirmation(
+                            providerLabel = actions.appLabel(target.packageName),
+                            destinationLabel = recipient.label,
+                            providerPackage = target.packageName,
+                            sourceNotificationKey = target.key,
+                            sentAsSms = false,
+                        )
+                    } else {
+                        messagingSubmissionInFlight = false
+                        Toast.makeText(
+                            context,
+                            R.string.conversation_draft_unavailable_text_kept,
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        refocus()
+                    }
                 }
             },
             onDismiss = ::dismiss,
@@ -1173,7 +1546,7 @@ internal fun MagicBoxContent(
         keyboardInputEnabled,
         useMinkKeyboard,
         expanded,
-        smsFlow.sentConfirmationVisible,
+        handoffConfirmation,
         showKeyboardWhileCollapsed,
         todoCompletionPending,
         focusRearmToken,
@@ -1186,7 +1559,7 @@ internal fun MagicBoxContent(
         } else if (!keyboardInputEnabled) {
             keyboard?.hide()
             focusManager.clearFocus(force = true)
-        } else if (!expanded && !smsFlow.sentConfirmationVisible && !todoCompletionPending) {
+        } else if (!expanded && handoffConfirmation == null && !todoCompletionPending) {
             if (showKeyboardWhileCollapsed) {
                 while (!textFieldPlaced) withFrameNanos { }
                 withFrameNanos { }
@@ -1273,7 +1646,7 @@ internal fun MagicBoxContent(
             keyboardInputEnabled &&
             !featureTourActive &&
             !expanded &&
-            !smsFlow.sentConfirmationVisible &&
+            handoffConfirmation == null &&
             !todoCompletionPending,
         onHotkey = ::beginCollapsedHardwareInput,
     )
@@ -1295,7 +1668,7 @@ internal fun MagicBoxContent(
         !minkKeyboardMinimized &&
         shouldAutoOpenOnHome &&
         !expanded &&
-        !smsFlow.sentConfirmationVisible &&
+        handoffConfirmation == null &&
         !todoCompletionPending
     val showLauncherKeyboard = keyboardInputEnabled &&
         useMinkKeyboard &&
@@ -1303,6 +1676,12 @@ internal fun MagicBoxContent(
         !minkKeyboardMinimized &&
         !todoCompletionPending &&
         (expanded || showDockedLauncherKeyboard)
+    val showHomeHotkeyBar = homeHotkeyBarEnabled &&
+        keyboardInputEnabled &&
+        !showLauncherKeyboard &&
+        !featureTourActive &&
+        handoffConfirmation == null &&
+        !todoCompletionPending
 
     LaunchedEffect(showLauncherKeyboard) {
         onLauncherKeyboardVisibilityChanged(showLauncherKeyboard)
@@ -1323,6 +1702,47 @@ internal fun MagicBoxContent(
         focusManager.clearFocus(force = true)
     }
 
+    fun handleOutsideTap() {
+        if (showLauncherKeyboard) {
+            minimizeMinkKeyboard()
+        } else {
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
+    }
+
+    fun activateFreshHotkeyRoute(
+        trigger: Char,
+        showSoftwareKeyboard: Boolean,
+    ): Boolean {
+        val nextRoute = MagicBoxRoute.fromTrigger(trigger)
+        val shouldActivateRoute = nextRoute != null &&
+            shouldActivateLauncherKeyboardRoute(
+                route = route,
+                text = text.text,
+                hasSelectedRecipient = selectedRecipient != null,
+            )
+        if (shouldActivateRoute) {
+            activateRoute(
+                checkNotNull(nextRoute),
+                showSoftwareKeyboard = showSoftwareKeyboard,
+            )
+        }
+        return shouldActivateRoute
+    }
+
+    fun handleHomeHotkey(trigger: Char) {
+        if (activateFreshHotkeyRoute(trigger, showSoftwareKeyboard = !useMinkKeyboard)) return
+
+        // Once a command is in progress these keys are punctuation, matching Mink Keyboard.
+        updateEditorValue(
+            insertLauncherKeyboardText(text, trigger.toString()),
+            correctHardwareInput = false,
+        )
+        expanded = true
+        refocus()
+    }
+
     BackHandler(enabled = (expanded || showLauncherKeyboard) && !featureTourActive) {
         if (!todoCompletionPending) {
             if (showLauncherKeyboard) minimizeMinkKeyboard() else requestDismiss()
@@ -1331,7 +1751,16 @@ internal fun MagicBoxContent(
 
     Box(modifier) {
         if (expanded) {
-            Box(Modifier.matchParentSize().background(MinkBlack.copy(alpha = .48f)).clickable(onClick = { requestDismiss() }))
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(MinkBlack.copy(alpha = .48f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = ::handleOutsideTap,
+                    ),
+            )
         }
 
         Box(
@@ -1339,8 +1768,12 @@ internal fun MagicBoxContent(
                 .matchParentSize()
                 .statusBarsPadding()
                 .then(
-                    if (!useMinkKeyboard) {
-                        Modifier.imePadding()
+                    if (!showLauncherKeyboard) {
+                        Modifier
+                            .navigationBarsPadding()
+                            .then(
+                                if (!useMinkKeyboard) Modifier.imePadding() else Modifier,
+                            )
                     } else {
                         Modifier
                     },
@@ -1379,7 +1812,9 @@ internal fun MagicBoxContent(
                         hasMediaAccess = hasMediaAccess,
                         canSearchContacts = canSearchContacts,
                         contactResults = contactResults,
-                        recentConversations = visibleRecentConversations,
+                        activeConversations = activeConversationResults,
+                        messagingShortcuts = visibleMessagingShortcuts,
+                        recipientRailContentColor = favoriteRowContentColor,
                         forcedRecipient = searchTerm.takeIf {
                             (route == MagicBoxRoute.MESSAGE || route == MagicBoxRoute.CALL) &&
                                 it.isNotBlank() &&
@@ -1425,6 +1860,7 @@ internal fun MagicBoxContent(
                         },
                         onOpenTodos = onOpenTodos?.let { { openTodos() } },
                         onSelectContact = ::selectContact,
+                        onSelectActiveConversation = ::selectActiveConversation,
                         onSelectRecentConversation = ::selectRecentConversation,
                         onSelectForcedRecipient = { identifier ->
                             if (store.demoModeEnabled && route == MagicBoxRoute.CALL) {
@@ -1505,6 +1941,31 @@ internal fun MagicBoxContent(
                 )
             }
 
+            if (expanded && route == MagicBoxRoute.MESSAGE && selectedRecipient == null) {
+                MagicFavoriteContactsRow(
+                    favorites = messageFavorites,
+                    actions = actions,
+                    launcherAppsRevision = launcherAppsRevision,
+                    launcherShortcutsRevision = launcherShortcutsRevision,
+                    messageAppPackageFor = { favorite ->
+                        favorite.magicMessageAppPackage(
+                            routes = favoriteContactRoutes.routes(favorite.id),
+                            inheritedPackage = store.preferredMessagingPackage,
+                            systemMessagingPackage = actions.defaultMessagingPackage(),
+                        )
+                    },
+                    attentionColorFor = { favoriteId ->
+                        if (store.demoModeEnabled) {
+                            store.demoFavoriteAttentionColor(favoriteId)
+                        } else {
+                            store.favoriteAttentionColorStore.color(favoriteId)
+                        }
+                    },
+                    contentColor = favoriteRowContentColor,
+                    onSelect = ::selectFavoriteContact,
+                )
+            }
+
             MagicEditorSurface(
                 noteMode = noteMode,
                 text = text,
@@ -1520,7 +1981,7 @@ internal fun MagicBoxContent(
                     }
                 },
                 route = route,
-                submissionPending = todoCompletionPending,
+                submissionPending = todoCompletionPending || messagingSubmissionInFlight,
                 acceptPlatformTextInput = !useMinkKeyboard && !featureTourActive,
                 actionVisuals = actionVisuals,
                 actionContentColor = actionContentColor,
@@ -1552,6 +2013,16 @@ internal fun MagicBoxContent(
                 ),
             )
 
+                if (expanded && showHomeHotkeyBar) {
+                    LauncherKeyboardHotkeyBar(
+                        preferences = launcherKeyboardPreferences,
+                        themePrimaryArgb = store.effectiveHomePanelColorArgb,
+                        themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
+                        onHotkey = ::handleHomeHotkey,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
                 if (expanded && showLauncherKeyboard) {
                     Spacer(
                         Modifier.height(
@@ -1563,8 +2034,8 @@ internal fun MagicBoxContent(
 
         }
 
-        if (!expanded && !smsFlow.sentConfirmationVisible && !todoCompletionPending) {
-            CollapsedMagicBar(
+        if (!expanded && handoffConfirmation == null && !todoCompletionPending) {
+            Column(
                 modifier = collapsedModifier
                     .then(
                         if (showDockedLauncherKeyboard) {
@@ -1578,24 +2049,51 @@ internal fun MagicBoxContent(
                         },
                     )
                     .align(Alignment.BottomCenter),
-                minimumHeight = magicBoxMinimumHeight,
-                armedFocusRequester = armedFocusRequester,
-                onArmedPlaced = { armedTargetPlaced = true },
-                onPrintableKeyDown = { typedText, keyCode ->
-                    if (!expanded) {
-                        beginCollapsedHardwareInput(typedText, keyCode)
-                    } else {
-                        val updatedText = text.text + typedText
-                        text = TextFieldValue(updatedText, selection = TextRange(updatedText.length))
-                    }
-                },
-                onOpen = {
-                    clearCommand()
-                    expanded = true
-                    refocus(showSoftwareKeyboard = !useMinkKeyboard)
-                },
-                onOpenTotalScreen = onOpenTotalScreen,
-            )
+                verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
+            ) {
+                CollapsedMagicBar(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coordinates ->
+                            val origin = coordinates.positionInRoot()
+                            onCollapsedMagicCenterChanged(
+                                origin + Offset(
+                                    coordinates.size.width / 2f,
+                                    coordinates.size.height / 2f,
+                                ),
+                            )
+                        },
+                    minimumHeight = magicBoxMinimumHeight,
+                    armedFocusRequester = armedFocusRequester,
+                    onArmedPlaced = { armedTargetPlaced = true },
+                    onPrintableKeyDown = { typedText, keyCode ->
+                        if (!expanded) {
+                            beginCollapsedHardwareInput(typedText, keyCode)
+                        } else {
+                            val updatedText = text.text + typedText
+                            text = TextFieldValue(
+                                updatedText,
+                                selection = TextRange(updatedText.length),
+                            )
+                        }
+                    },
+                    onOpen = {
+                        clearCommand()
+                        expanded = true
+                        refocus(showSoftwareKeyboard = !useMinkKeyboard)
+                    },
+                    onOpenTotalScreen = onOpenTotalScreen,
+                )
+                if (showHomeHotkeyBar) {
+                    LauncherKeyboardHotkeyBar(
+                        preferences = launcherKeyboardPreferences,
+                        themePrimaryArgb = store.effectiveHomePanelColorArgb,
+                        themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
+                        onHotkey = ::handleHomeHotkey,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
 
         }
 
@@ -1617,17 +2115,7 @@ internal fun MagicBoxContent(
                 themePrimaryArgb = store.effectiveHomePanelColorArgb,
                 themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
                 onHotkey = { trigger ->
-                    val nextRoute = MagicBoxRoute.fromTrigger(trigger)
-                    val shouldActivateRoute = nextRoute != null &&
-                        shouldActivateLauncherKeyboardRoute(
-                            route = route,
-                            text = text.text,
-                            hasSelectedRecipient = selectedRecipient != null,
-                        )
-                    if (shouldActivateRoute) {
-                        activateRoute(checkNotNull(nextRoute), showSoftwareKeyboard = false)
-                    }
-                    shouldActivateRoute
+                    activateFreshHotkeyRoute(trigger, showSoftwareKeyboard = false)
                 },
                 onSubmit = ::submit,
                 multiline = expanded && noteMode,
@@ -1637,10 +2125,16 @@ internal fun MagicBoxContent(
             )
         }
 
-        SmsSentConfirmation(
-            visible = smsFlow.sentConfirmationVisible,
-            modifier = Modifier.align(Alignment.Center),
-        )
+        handoffConfirmation?.let { confirmation ->
+            MessageHandoffConfirmationCard(
+                confirmation = confirmation,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = Dimens.dp16, vertical = Dimens.dp18),
+                onOpenProvider = { finishHandoffConfirmation(openProvider = true) },
+                onTimeout = { finishHandoffConfirmation(openProvider = false) },
+            )
+        }
 
         if (featureTourActive) {
             MagicBoxFeatureTour(
@@ -1711,6 +2205,10 @@ internal fun MagicBoxContent(
         automaticRouteCandidates = pendingAutomaticRouteChoice?.candidates,
         messagingOptions = messagingProviders.options,
         messagingOptionsLoaded = messagingProviders.loaded,
+        manualSmartComposeRoutes = manualSmartComposeRoutes.choices,
+        manualSmartComposeRoutesLoading = manualSmartComposeRoutes.loading,
+        messagingSubmissionInFlight = messagingSubmissionInFlight,
+        messagingRecoveryMessage = pendingMessagingRecoveryMessage,
         preferredMessagingPackage = store.preferredMessagingPackage,
         showAiPicker = showAiPicker,
         showAllAiApps = showAllAiApps,
@@ -1720,12 +2218,25 @@ internal fun MagicBoxContent(
         allAiAppsLoaded = allAiAppsLoaded,
         preferredAiPackage = store.preferredAiPackage,
         onMessagingProvider = { draft, option ->
-            pendingMessagingChoice = null
-            openMessagingProvider(
+            if (messagingSubmissionInFlight) return@MagicPickerDialogHost
+            messagingSubmissionInFlight = true
+            val result = openMessagingProvider(
                 draft,
                 providerPackage = if (option.systemDefault) null else option.preferencePackageName,
             )
+            messagingSubmissionInFlight = false
+            if (result != PreferredMessageDraftResult.FAILED) {
+                pendingMessagingChoice = null
+                pendingMessagingRecoveryMessage = null
+                pendingSuppressedSmartComposeRouteIds = emptySet()
+            } else {
+                pendingMessagingRecoveryMessage = context.getString(
+                    R.string.smart_compose_provider_unavailable,
+                    option.label,
+                )
+            }
         },
+        onManualSmartComposeRoute = ::dispatchManualSmartCompose,
         onMessagingDraftChange = { draft ->
             pendingMessagingChoice = draft
             if (route == MagicBoxRoute.MESSAGE && selectedRecipient != null) {
@@ -1739,18 +2250,26 @@ internal fun MagicBoxContent(
             option.preferencePackageName?.let(actions::openMessagingProviderInstallPage)
         },
         onSeeAllMessagingApps = { draft ->
+            if (messagingSubmissionInFlight) return@MagicPickerDialogHost
+            messagingSubmissionInFlight = true
             pendingMessagingChoice = null
             chooseMessagingApp(draft)
+            messagingSubmissionInFlight = false
         },
         onDismissMessaging = {
             pendingMessagingChoice = null
+            pendingMessagingRecoveryMessage = null
+            pendingSuppressedSmartComposeRouteIds = emptySet()
             refocus()
         },
         automaticRouteAppLabel = actions::appLabel,
+        automaticRouteAppIcon = actions::appIcon,
         automaticRouteIsWorkProfile = smartComposeRoutes::isWorkProfile,
+        automaticRouteFallbackTitle = pendingAutomaticRouteChoice?.attempt?.recipientLabel,
         onAutomaticRoute = { candidate ->
             pendingAutomaticRouteChoice?.let { pending ->
-                pendingAutomaticRouteChoice = null
+                if (messagingSubmissionInFlight) return@let
+                messagingSubmissionInFlight = true
                 coroutineScope.launch { dispatchSmartCompose(pending, candidate) }
             }
         },
@@ -1779,13 +2298,31 @@ internal fun MagicBoxContent(
         callAutomatically = callFlow.callAutomatically,
         smsDraft = smsFlow.draftToConfirm,
         assistantActive = actions.isAssistantRoleHeld(),
+        smsSending = smsFlow.sending,
         onCallNow = { callFlow.callNow() },
         onChooseCallingApp = { callFlow.chooseCallingApp() },
         onDismissCall = callFlow::dismiss,
         onSendSms = { smsFlow.confirmDraft() },
-        onChooseMessagingApp = { smsFlow.chooseMessagingApp(::showMessagingChooser) },
+        onChooseMessagingApp = {
+            smsFlow.chooseMessagingApp { draft -> showMessagingChooser(draft) }
+        },
         onDismissSms = { smsFlow.dismissDraft(onSessionComplete) },
     )
+    pendingFavoritePhoneChoice?.let { pending ->
+        FavoritePhonePickerDialog(
+            contact = pending.contact,
+            phones = pending.phones,
+            action = FavoriteContactAction.MESSAGE,
+            onPhone = { phone ->
+                pendingFavoritePhoneChoice = null
+                selectFavoritePhone(pending.contact, phone)
+            },
+            onDismiss = {
+                pendingFavoritePhoneChoice = null
+                refocus()
+            },
+        )
+    }
     pendingCalendarReview?.let { review ->
         CalendarReviewDialog(
             result = review,
@@ -1806,6 +2343,7 @@ internal fun MagicBoxContent(
 }
 
 private const val ANDROID_SETTINGS_PACKAGE = "com.android.settings"
+private const val MAXIMUM_MAGIC_CONVERSATIONS = 12
 
 private fun Context.findComponentActivity(): ComponentActivity? {
     var current: Context? = this

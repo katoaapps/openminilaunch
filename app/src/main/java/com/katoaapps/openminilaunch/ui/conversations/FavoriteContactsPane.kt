@@ -28,6 +28,7 @@ import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsRep
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactCatalog
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactAddResult
+import com.katoaapps.openminilaunch.features.contacts.preferredMessageEndpoint
 import com.katoaapps.openminilaunch.features.demo.DemoFavoriteData
 import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResult
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
@@ -830,17 +831,6 @@ private fun SmartComposeRoutePreference.toContactAppRoute(): ContactAppRoute = w
     SmartComposeRoutePreference.Inherit -> ContactAppRoute.Inherit
     SmartComposeRoutePreference.SystemMessages -> ContactAppRoute.SystemDefault
     is SmartComposeRoutePreference.Integration -> ContactAppRoute.Package(target.packageName)
-}
-
-private fun FavoriteIntegratedContact.preferredMessageEndpoint(
-    preference: SmartComposeRoutePreference,
-): IntegratedContactEndpoint? {
-    val preferredPackage = (preference as? SmartComposeRoutePreference.Integration)
-        ?.target
-        ?.packageName
-    return preferredPackage
-        ?.let { packageName -> endpoints.firstOrNull { it.packageName == packageName } }
-        ?: endpoints.firstOrNull()
 }
 
 private data class PendingPhoneChoice(

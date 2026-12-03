@@ -482,6 +482,9 @@
     <string name="contacts">聯絡人</string>
     <string name="messages">訊息</string>
     <string name="recent_conversations">最近嘅對話</string>
+    <string name="app_name_shortcuts">%1$s 捷徑</string>
+    <string name="mink_shortcuts">Mink 捷徑</string>
+    <string name="mink_favorites">Mink 收藏</string>
     <string name="contacts_onboarding_description">只有喺你搵人嗰陣先會睇。</string>
     <string name="document_folder_scope_description">對於文件， Android 只畀你揀 %1$s 可以搜尋嘅資料夾。</string>
     <string name="permission_sequence_description">Android 接下來會顯示聯絡人和來電提示。如果 Mink 助理已經啟用，並且啟用咗自動發送系統訊息， Android 可能會喺可選嘅對話同 Mink’s Day 解釋之前授予或者要求發送 SMS 存取權。媒體存取權只會喺你啟用檔案搜尋嗰陣顯示。</string>
@@ -1160,4 +1163,20 @@
     <string name="clear_local_data_title">清除%1$s資料？</string>
     <string name="local_data_cleared">已清除%1$s資料</string>
     <string name="local_data_clear_failed">未能清除%1$s資料</string>
+    <string name="smart_compose_send_now">立即傳送</string>
+    <string name="smart_compose_continue_in_app">喺應用程式入面繼續</string>
+    <string name="smart_compose_sending">傳送中…</string>
+    <string name="smart_compose_send_with_provider">使用 %1$s 傳送</string>
+    <string name="smart_compose_continue_in_provider">喺 %1$s 入面繼續</string>
+    <string name="smart_compose_choose_where_to_send">選擇傳送位置</string>
+    <string name="smart_compose_sends_after_choice">你揀選後，訊息會立即傳送。</string>
+    <string name="smart_compose_keep_editing">繼續編輯</string>
+    <string name="smart_compose_sent_with_provider">已使用 %1$s 傳送</string>
+    <string name="smart_compose_open_provider">開啟 %1$s</string>
+    <string name="smart_compose_personal_profile">個人</string>
+    <string name="smart_compose_continue_ready">揀「喺 %1$s 入面繼續」完成呢則訊息。你嘅文字已準備好。</string>
+    <string name="smart_compose_choose_safe_destination">選擇要喺邊度繼續。你嘅訊息仍然保留喺度。</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose 暫時未能使用。你嘅訊息仍然保留喺度。</string>
+    <string name="smart_compose_provider_unavailable">未能開啟 %1$s。你嘅訊息仍然保留喺度。</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s 未能使用，所以你嘅訊息已喺系統訊息準備好。</string>
 </resources>

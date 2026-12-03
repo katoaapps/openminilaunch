@@ -482,6 +482,9 @@
     <string name="contacts">Contactos</string>
     <string name="messages">Mensajes</string>
     <string name="recent_conversations">Conversaciones recientes</string>
+    <string name="app_name_shortcuts">Atajos de %1$s</string>
+    <string name="mink_shortcuts">Accesos directos de Mink</string>
+    <string name="mink_favorites">Favoritos de Mink</string>
     <string name="contacts_onboarding_description">Lee solo cuando busques a una persona.</string>
     <string name="document_folder_scope_description">Para documentos, Android le permite elegir solo las carpetas que %1$s puede buscar.</string>
     <string name="permission_sequence_description">Android mostrará Contactos y mensajes de llamada a continuación. Si el Asistente Mink está activo y el envío automático de Mensajes del Sistema está habilitado, Android puede otorgar o solicitar acceso a Enviar SMS antes de las Conversaciones opcionales y las explicaciones de Mink’s Day. El acceso a los medios aparece solo cuando habilita la búsqueda de archivos.</string>
@@ -1160,4 +1163,20 @@
     <string name="clear_local_data_title">¿Borrar los datos de %1$s?</string>
     <string name="local_data_cleared">Se borraron los datos de %1$s</string>
     <string name="local_data_clear_failed">No se pudieron borrar los datos de %1$s</string>
+    <string name="smart_compose_send_now">Enviar ahora</string>
+    <string name="smart_compose_continue_in_app">Continuar en una app</string>
+    <string name="smart_compose_sending">Enviando…</string>
+    <string name="smart_compose_send_with_provider">Enviar con %1$s</string>
+    <string name="smart_compose_continue_in_provider">Continuar en %1$s</string>
+    <string name="smart_compose_choose_where_to_send">Elige dónde enviar</string>
+    <string name="smart_compose_sends_after_choice">Tu mensaje se enviará en cuanto elijas.</string>
+    <string name="smart_compose_keep_editing">Seguir editando</string>
+    <string name="smart_compose_sent_with_provider">Enviado con %1$s</string>
+    <string name="smart_compose_open_provider">Abrir %1$s</string>
+    <string name="smart_compose_personal_profile">Personal</string>
+    <string name="smart_compose_continue_ready">Elige “Continuar en %1$s” para terminar este mensaje. Tu texto está listo.</string>
+    <string name="smart_compose_choose_safe_destination">Elige dónde continuar. Tu mensaje sigue aquí.</string>
+    <string name="smart_compose_temporarily_unavailable">Smart Compose no está disponible en este momento. Tu mensaje sigue aquí.</string>
+    <string name="smart_compose_provider_unavailable">No se pudo abrir %1$s. Tu mensaje sigue aquí.</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s no estaba disponible, así que tu mensaje está listo en Mensajes del sistema.</string>
 </resources>

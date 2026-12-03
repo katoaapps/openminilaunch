@@ -1,12 +1,7 @@
 package com.katoaapps.openminilaunch.ui.magic
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -26,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material3.CircularProgressIndicator
@@ -55,7 +49,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.zIndex
 import com.katoaapps.openminilaunch.ui.onboarding.HomeTourTarget
 import com.katoaapps.openminilaunch.ui.onboarding.homeTourTarget
 import com.katoaapps.openminilaunch.R
@@ -237,7 +230,6 @@ internal fun MagicEditorSurface(
         }
     }
 }
-
 @Composable
 private fun MagicHotkeyIndicator(
     trigger: Char,
@@ -259,7 +251,6 @@ private fun MagicHotkeyIndicator(
         }
     }
 }
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun CollapsedMagicBar(
@@ -326,43 +317,6 @@ internal fun CollapsedMagicBar(
                     stringResource(R.string.open_magic_box),
                     tint = MaterialTheme.colorScheme.onPrimary,
                 )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun SmsSentConfirmation(visible: Boolean, modifier: Modifier = Modifier) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier.zIndex(30f),
-        enter = fadeIn(tween(220)) + scaleIn(tween(260), initialScale = .88f),
-        exit = fadeOut(tween(350)) + scaleOut(tween(350), targetScale = .94f),
-    ) {
-        Surface(
-            shape = RoundedCornerShape(Dimens.dp28),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            shadowElevation = Dimens.dp16,
-        ) {
-            Row(
-                Modifier.padding(horizontal = Dimens.dp28, vertical = Dimens.dp20),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.dp12),
-            ) {
-                Icon(Icons.Default.CheckCircle, null, Modifier.size(Dimens.dp30))
-                Column {
-                    Text(
-                        stringResource(R.string.message_sent),
-                        fontSize = Dimens.sp19,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    Text(
-                        stringResource(R.string.sent_as_sms),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .72f),
-                        fontSize = Dimens.sp13,
-                    )
-                }
             }
         }
     }

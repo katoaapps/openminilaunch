@@ -1,5 +1,6 @@
 package com.katoaapps.openminilaunch.features.contacts
 
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
@@ -58,6 +59,22 @@ internal fun FavoriteIntegratedContact.hasValidKindShape(): Boolean = when (kind
         callEndpoint == null &&
             endpoints.isNotEmpty() &&
             endpoints.all { it is IntegratedContactEndpoint.ConversationShortcut }
+}
+
+/** Resolves the endpoint selected for messaging without flattening an exact favorite preference. */
+internal fun FavoriteIntegratedContact.preferredMessageEndpoint(
+    preference: SmartComposeRoutePreference,
+): IntegratedContactEndpoint? {
+    val preferredTarget = (preference as? SmartComposeRoutePreference.Integration)?.target
+    return preferredTarget
+        ?.let { target ->
+            endpoints.firstOrNull { endpoint ->
+                endpoint.packageName == target.packageName &&
+                    (endpoint !is IntegratedContactEndpoint.ConversationShortcut ||
+                        endpoint.userSerial == target.userSerial)
+            }
+        }
+        ?: endpoints.firstOrNull()
 }
 
 internal fun String.cleanCallNumber(): String? {

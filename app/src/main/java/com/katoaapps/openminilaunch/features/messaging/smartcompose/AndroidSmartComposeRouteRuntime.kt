@@ -197,16 +197,16 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
     fun isWorkProfile(candidate: SmartComposeRouteCandidate): Boolean =
         candidate.key.userSerial != personalUserSerial
 
-    /** Multiple routes in one app/profile are not visually distinguishable with safe metadata. */
+    /** Same-profile routes are eligible only when provider-owned labels distinguish every choice. */
     private fun sanitizeChoices(
         resolution: SmartComposeRouteResolution,
     ): SmartComposeRouteResolution {
         val choices = (resolution as? SmartComposeRouteResolution.NeedsExactRouteChoice)
             ?: return resolution
-        val visibleIdentities = choices.candidates.map { candidate ->
-            candidate.key.packageName to candidate.key.userSerial
-        }
-        return if (visibleIdentities.distinct().size == visibleIdentities.size) {
+        val visuallyDistinct = choices.candidates
+            .visuallyDistinguishableChoices()
+            .size == choices.candidates.size
+        return if (visuallyDistinct) {
             resolution
         } else {
             SmartComposeRouteResolution.IndistinguishableRoutes(choices.candidates)

@@ -482,6 +482,9 @@
     <string name="contacts">連絡先</string>
     <string name="messages">メッセージ</string>
     <string name="recent_conversations">最近の会話</string>
+    <string name="app_name_shortcuts">%1$s のショートカット</string>
+    <string name="mink_shortcuts">Mink のショートカット</string>
+    <string name="mink_favorites">Mink のお気に入り</string>
     <string name="contacts_onboarding_description">人物を検索する場合にのみお読みください。</string>
     <string name="document_folder_scope_description">ドキュメントの場合、Android では、%1$s が検索できるフォルダーのみを選択できます。</string>
     <string name="permission_sequence_description">Android は次に連絡先と通話プロンプトを表示します。 Mink アシスタントがアクティブで、システム メッセージの自動送信が有効になっている場合、Android は、オプションの会話および Mink’s Day の説明の前に、SMS の送信アクセスを許可または要求することがあります。メディア アクセスは、ファイル検索を有効にした場合にのみ表示されます。</string>
@@ -1160,4 +1163,20 @@
     <string name="clear_local_data_title">%1$s のデータを消去しますか？</string>
     <string name="local_data_cleared">%1$s のデータを消去しました</string>
     <string name="local_data_clear_failed">%1$s のデータを消去できませんでした</string>
+    <string name="smart_compose_send_now">今すぐ送信</string>
+    <string name="smart_compose_continue_in_app">アプリで続ける</string>
+    <string name="smart_compose_sending">送信中…</string>
+    <string name="smart_compose_send_with_provider">%1$s で送信</string>
+    <string name="smart_compose_continue_in_provider">%1$s で続ける</string>
+    <string name="smart_compose_choose_where_to_send">送信先を選択</string>
+    <string name="smart_compose_sends_after_choice">選択するとすぐにメッセージが送信されます。</string>
+    <string name="smart_compose_keep_editing">編集を続ける</string>
+    <string name="smart_compose_sent_with_provider">%1$s で送信しました</string>
+    <string name="smart_compose_open_provider">%1$s を開く</string>
+    <string name="smart_compose_personal_profile">個人用</string>
+    <string name="smart_compose_continue_ready">このメッセージを完了するには「%1$s で続ける」を選択してください。テキストは準備できています。</string>
+    <string name="smart_compose_choose_safe_destination">続ける場所を選択してください。メッセージはここに残っています。</string>
+    <string name="smart_compose_temporarily_unavailable">現在 Smart Compose を使用できません。メッセージはここに残っています。</string>
+    <string name="smart_compose_provider_unavailable">%1$s を開けませんでした。メッセージはここに残っています。</string>
+    <string name="smart_compose_provider_fallback_opened">%1$s を使用できなかったため、メッセージをシステム メッセージで準備しました。</string>
 </resources>

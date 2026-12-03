@@ -1,6 +1,7 @@
 package com.katoaapps.openminilaunch.features.messaging.smartcompose
 
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
+import java.util.Locale
 
 /** Exact recipient evidence created transiently for one compose action. */
 internal data class SmartComposeRouteRecipientSelector(
@@ -22,6 +23,10 @@ internal data class SmartComposeRouteCandidate(
     val lifecycle: SmartComposeRouteHandleLifecycle,
     val identityStrength: SmartComposeRouteIdentityStrength,
     val observedAtEpochMillis: Long,
+    /** Encrypted device-local labels used only to explain this exact choice to the user. */
+    val presentation: SmartComposeRoutePresentation = SmartComposeRoutePresentation.Empty,
+    /** Process-local source used only to reopen the exact conversation after a handoff. */
+    val sourceNotificationKey: String? = null,
 )
 
 /** Durable route knowledge joined to an executable handle when one exists in this process. */
@@ -30,6 +35,7 @@ internal data class SmartComposeRouteDiscovery(
     val key: SmartComposeRouteKey,
     val identityStrength: SmartComposeRouteIdentityStrength,
     val observedAtEpochMillis: Long,
+    val presentation: SmartComposeRoutePresentation = SmartComposeRoutePresentation.Empty,
     val executable: SmartComposeRouteCandidate?,
 )
 
@@ -98,7 +104,8 @@ internal object SmartComposeRouteResolver {
                     key = record.key,
                     identityStrength = record.identityStrength,
                     observedAtEpochMillis = record.lastObservedEpochMillis,
-                    executable = handle?.toCandidate(),
+                    presentation = record.presentation,
+                    executable = handle?.toCandidate(record.presentation),
                 )
             }
             .toList()
@@ -115,6 +122,7 @@ internal object SmartComposeRouteResolver {
                     key = handle.key,
                     identityStrength = handle.identityStrength,
                     observedAtEpochMillis = handle.observedAtEpochMillis,
+                    presentation = SmartComposeRoutePresentation.Empty,
                     executable = handle.toCandidate(),
                 )
             }
@@ -147,7 +155,9 @@ internal object SmartComposeRouteResolver {
         }
     }
 
-    private fun SmartComposeRouteHandleSnapshot<*, *>.toCandidate() =
+    private fun SmartComposeRouteHandleSnapshot<*, *>.toCandidate(
+        presentation: SmartComposeRoutePresentation = SmartComposeRoutePresentation.Empty,
+    ) =
         SmartComposeRouteCandidate(
             routeId = routeId,
             key = key,
@@ -155,20 +165,9 @@ internal object SmartComposeRouteResolver {
             lifecycle = lifecycle,
             identityStrength = identityStrength,
             observedAtEpochMillis = observedAtEpochMillis,
+            presentation = presentation,
+            sourceNotificationKey = sourceNotificationKey,
         )
-
-    private fun SmartComposeRoutePreference.matchesChosenProvider(
-        key: SmartComposeRouteKey,
-    ): Boolean = when (this) {
-        SmartComposeRoutePreference.Inherit -> false
-        SmartComposeRoutePreference.SystemMessages ->
-            key.integrationId == MessagingProviderCatalog.SYSTEM_DEFAULT_PROVIDER_ID
-        is SmartComposeRoutePreference.Integration -> when {
-            target.integrationId == LEGACY_PACKAGE_INTEGRATION_ID ->
-                target.packageName == key.packageName
-            else -> target.matches(key)
-        }
-    }
 
     private fun SmartComposeRouteRecipientSelector.matchesExactRecipient(
         key: SmartComposeRouteKey,
@@ -188,3 +187,34 @@ internal object SmartComposeRouteResolver {
         { it.key.providerConversationFingerprint },
     )
 }
+
+/** Applies the already-resolved provider choice without changing the selected recipient. */
+internal fun SmartComposeRoutePreference.matchesChosenProvider(
+    key: SmartComposeRouteKey,
+): Boolean = when (this) {
+    SmartComposeRoutePreference.Inherit -> false
+    SmartComposeRoutePreference.SystemMessages ->
+        key.integrationId == MessagingProviderCatalog.SYSTEM_DEFAULT_PROVIDER_ID
+    is SmartComposeRoutePreference.Integration -> when {
+        target.integrationId == LEGACY_PACKAGE_INTEGRATION_ID ->
+            target.packageName == key.packageName
+        else -> target.matches(key)
+    }
+}
+
+/** Removes same-provider/profile groups whose user-facing labels cannot be told apart safely. */
+internal fun List<SmartComposeRouteCandidate>.visuallyDistinguishableChoices():
+    List<SmartComposeRouteCandidate> =
+    groupBy { candidate ->
+        candidate.key.packageName to candidate.key.userSerial
+    }.values.flatMap { sameProfileChoices ->
+        if (sameProfileChoices.size == 1) return@flatMap sameProfileChoices
+        val labels = sameProfileChoices.map { candidate ->
+            candidate.presentation.labels().firstOrNull()?.lowercase(Locale.ROOT)
+        }
+        if (labels.none(String?::isNullOrBlank) && labels.distinct().size == labels.size) {
+            sameProfileChoices
+        } else {
+            emptyList()
+        }
+    }

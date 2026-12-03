@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.katoaapps.openminilaunch.R
@@ -46,7 +47,8 @@ import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.LauncherTargetIcon
 import com.katoaapps.openminilaunch.ui.magic.communication.MagicResultSectionTitle
-import com.katoaapps.openminilaunch.ui.magic.communication.RecentConversationResults
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicActiveConversationTarget
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicMessageRecipientRails
 import com.katoaapps.openminilaunch.ui.magic.tutorial.MagicBoxTourTarget
 import com.katoaapps.openminilaunch.ui.magic.tutorial.MagicBoxTourTargetRegistry
 import com.katoaapps.openminilaunch.ui.magic.tutorial.magicBoxTourTarget
@@ -71,7 +73,9 @@ internal fun MagicResultsPanel(
     hasMediaAccess: Boolean,
     canSearchContacts: Boolean,
     contactResults: List<ContactResult>,
-    recentConversations: List<LauncherShortcutTarget>,
+    activeConversations: List<MagicActiveConversationTarget>,
+    messagingShortcuts: List<LauncherShortcutTarget>,
+    recipientRailContentColor: Color,
     forcedRecipient: String?,
     appResults: List<LauncherTarget>,
     includeAppShortcuts: Boolean,
@@ -85,6 +89,7 @@ internal fun MagicResultsPanel(
     onSubmitAi: () -> Unit,
     onOpenTodos: (() -> Unit)?,
     onSelectContact: (ContactResult) -> Unit,
+    onSelectActiveConversation: (MagicActiveConversationTarget) -> Unit,
     onSelectRecentConversation: (LauncherShortcutTarget) -> Unit,
     onSelectForcedRecipient: (String) -> Unit,
     onSelectApp: (LauncherTarget) -> Unit,
@@ -115,7 +120,9 @@ internal fun MagicResultsPanel(
                 hasMediaAccess = hasMediaAccess,
                 canSearchContacts = canSearchContacts,
                 contactResults = contactResults,
-                recentConversations = recentConversations,
+                activeConversations = activeConversations,
+                messagingShortcuts = messagingShortcuts,
+                recipientRailContentColor = recipientRailContentColor,
                 forcedRecipient = forcedRecipient,
                 appResults = appResults,
                 includeAppShortcuts = includeAppShortcuts,
@@ -127,6 +134,7 @@ internal fun MagicResultsPanel(
                 onSubmitAi = onSubmitAi,
                 onOpenTodos = onOpenTodos,
                 onSelectContact = onSelectContact,
+                onSelectActiveConversation = onSelectActiveConversation,
                 onSelectRecentConversation = onSelectRecentConversation,
                 onSelectForcedRecipient = onSelectForcedRecipient,
                 onSelectApp = onSelectApp,
@@ -168,7 +176,9 @@ internal fun MagicResultsContent(
     hasMediaAccess: Boolean,
     canSearchContacts: Boolean,
     contactResults: List<ContactResult>,
-    recentConversations: List<LauncherShortcutTarget>,
+    activeConversations: List<MagicActiveConversationTarget>,
+    messagingShortcuts: List<LauncherShortcutTarget>,
+    recipientRailContentColor: Color,
     forcedRecipient: String?,
     appResults: List<LauncherTarget>,
     includeAppShortcuts: Boolean,
@@ -180,6 +190,7 @@ internal fun MagicResultsContent(
     onSubmitAi: () -> Unit,
     onOpenTodos: (() -> Unit)?,
     onSelectContact: (ContactResult) -> Unit,
+    onSelectActiveConversation: (MagicActiveConversationTarget) -> Unit,
     onSelectRecentConversation: (LauncherShortcutTarget) -> Unit,
     onSelectForcedRecipient: (String) -> Unit,
     onSelectApp: (LauncherTarget) -> Unit,
@@ -280,12 +291,16 @@ internal fun MagicResultsContent(
             Icons.Default.Person,
         ) { onSelectContact(contact) }
     }
-    RecentConversationResults(
-        conversations = recentConversations,
+    MagicMessageRecipientRails(
+        activeConversations = activeConversations,
+        shortcuts = messagingShortcuts,
         actions = actions,
         appsRevision = launcherAppsRevision,
         shortcutsRevision = launcherShortcutsRevision,
-        onOpen = onSelectRecentConversation,
+        groupByProvider = store.sendMessagesAutomatically,
+        contentColor = recipientRailContentColor,
+        onOpenConversation = onSelectActiveConversation,
+        onOpenShortcut = onSelectRecentConversation,
     )
     forcedRecipient?.let { identifier ->
         val isMessage = route == MagicBoxRoute.MESSAGE
