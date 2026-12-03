@@ -482,6 +482,9 @@
     <string name="contacts">Contacts</string>
     <string name="messages">Messages</string>
     <string name="recent_conversations">Recent conversations</string>
+    <string name="app_name_shortcuts">%1$s Shortcuts</string>
+    <string name="messaging_app_shortcuts">Messaging App Shortcuts</string>
+    <string name="mink_favorites">Mink Favorites</string>
     <string name="contacts_onboarding_description">Only read when you search for a person.</string>
     <string name="document_folder_scope_description">For documents, Android lets you choose only the folders %1$s may search.</string>
     <string name="permission_sequence_description">Android will show Contacts and Call prompts next. If Mink Assistant is active and automatic System Messages sending is enabled, Android may grant or request Send SMS access before the optional Conversations and Mink’s Day explanations. Media access appears only when you enable file search.</string>

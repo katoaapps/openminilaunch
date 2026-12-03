@@ -285,6 +285,7 @@ internal fun MagicResultsContent(
         actions = actions,
         appsRevision = launcherAppsRevision,
         shortcutsRevision = launcherShortcutsRevision,
+        groupByProvider = store.sendMessagesAutomatically,
         onOpen = onSelectRecentConversation,
     )
     forcedRecipient?.let { identifier ->

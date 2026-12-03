@@ -482,6 +482,9 @@
     <string name="contacts">聯絡人</string>
     <string name="messages">訊息</string>
     <string name="recent_conversations">最近嘅對話</string>
+    <string name="app_name_shortcuts">%1$s 捷徑</string>
+    <string name="messaging_app_shortcuts">通訊應用程式捷徑</string>
+    <string name="mink_favorites">Mink 收藏</string>
     <string name="contacts_onboarding_description">只有喺你搵人嗰陣先會睇。</string>
     <string name="document_folder_scope_description">對於文件， Android 只畀你揀 %1$s 可以搜尋嘅資料夾。</string>
     <string name="permission_sequence_description">Android 接下來會顯示聯絡人和來電提示。如果 Mink 助理已經啟用，並且啟用咗自動發送系統訊息， Android 可能會喺可選嘅對話同 Mink’s Day 解釋之前授予或者要求發送 SMS 存取權。媒體存取權只會喺你啟用檔案搜尋嗰陣顯示。</string>

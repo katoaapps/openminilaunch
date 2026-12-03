@@ -482,6 +482,9 @@
     <string name="contacts">連絡先</string>
     <string name="messages">メッセージ</string>
     <string name="recent_conversations">最近の会話</string>
+    <string name="app_name_shortcuts">%1$s のショートカット</string>
+    <string name="messaging_app_shortcuts">メッセージアプリのショートカット</string>
+    <string name="mink_favorites">Mink のお気に入り</string>
     <string name="contacts_onboarding_description">人物を検索する場合にのみお読みください。</string>
     <string name="document_folder_scope_description">ドキュメントの場合、Android では、%1$s が検索できるフォルダーのみを選択できます。</string>
     <string name="permission_sequence_description">Android は次に連絡先と通話プロンプトを表示します。 Mink アシスタントがアクティブで、システム メッセージの自動送信が有効になっている場合、Android は、オプションの会話および Mink’s Day の説明の前に、SMS の送信アクセスを許可または要求することがあります。メディア アクセスは、ファイル検索を有効にした場合にのみ表示されます。</string>

@@ -78,24 +78,60 @@ internal fun RecentConversationResults(
     actions: DeviceActions,
     appsRevision: Long,
     shortcutsRevision: Long,
+    groupByProvider: Boolean,
     onOpen: (LauncherShortcutTarget) -> Unit,
 ) {
     if (conversations.isEmpty()) return
 
-    MagicResultSectionTitle(stringResource(R.string.recent_conversations))
-    conversations.forEach { conversation ->
-        SuggestionRow(
-            text = launcherDiscoveryLabel(conversation, actions::appLabel),
-            leadingContent = {
-                RecentConversationIcon(
-                    conversation = conversation,
-                    actions = actions,
-                    shortcutsRevision = shortcutsRevision,
-                    appsRevision = appsRevision,
-                )
-            },
-        ) { onOpen(conversation) }
+    if (!groupByProvider) {
+        MagicResultSectionTitle(stringResource(R.string.messaging_app_shortcuts))
+        conversations.forEach { conversation ->
+            RecentConversationRow(
+                conversation = conversation,
+                actions = actions,
+                appsRevision = appsRevision,
+                shortcutsRevision = shortcutsRevision,
+                onOpen = onOpen,
+            )
+        }
+        return
     }
+
+    conversations.groupBy(LauncherShortcutTarget::packageName).forEach { (packageName, shortcuts) ->
+        MagicResultSectionTitle(
+            stringResource(R.string.app_name_shortcuts, actions.appLabel(packageName)),
+        )
+        shortcuts.forEach { conversation ->
+            RecentConversationRow(
+                conversation = conversation,
+                actions = actions,
+                appsRevision = appsRevision,
+                shortcutsRevision = shortcutsRevision,
+                onOpen = onOpen,
+            )
+        }
+    }
+}
+
+@Composable
+private fun RecentConversationRow(
+    conversation: LauncherShortcutTarget,
+    actions: DeviceActions,
+    appsRevision: Long,
+    shortcutsRevision: Long,
+    onOpen: (LauncherShortcutTarget) -> Unit,
+) {
+    SuggestionRow(
+        text = launcherDiscoveryLabel(conversation, actions::appLabel),
+        leadingContent = {
+            RecentConversationIcon(
+                conversation = conversation,
+                actions = actions,
+                shortcutsRevision = shortcutsRevision,
+                appsRevision = appsRevision,
+            )
+        },
+    ) { onOpen(conversation) }
 }
 
 @Composable

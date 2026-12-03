@@ -482,6 +482,9 @@
     <string name="contacts">رابطے</string>
     <string name="messages">پیغامات</string>
     <string name="recent_conversations">حالیہ گفتگو</string>
+    <string name="app_name_shortcuts">%1$s شارٹ کٹس</string>
+    <string name="messaging_app_shortcuts">میسجنگ ایپ شارٹ کٹس</string>
+    <string name="mink_favorites">Mink پسندیدہ</string>
     <string name="contacts_onboarding_description">صرف اس وقت پڑھیں جب آپ کسی شخص کو تلاش کریں۔</string>
     <string name="document_folder_scope_description">دستاویزات کے لیے، Android آپ کو صرف وہ فولڈر منتخب کرنے دیتا ہے جو %1$s تلاش کر سکتے ہیں۔</string>
     <string name="permission_sequence_description">Android آگے رابطے اور کال پرامپٹس دکھائے گا۔ اگر Mink اسسٹنٹ فعال ہے اور خودکار سسٹم پیغامات بھیجنا فعال ہے، Android اختیاری بات چیت اور Mink’s Day وضاحتوں سے پہلے SMS بھیجنے کی اجازت دے سکتا ہے یا اس کی درخواست کر سکتا ہے۔ میڈیا تک رسائی صرف اس وقت ظاہر ہوتی ہے جب آپ فائل کی تلاش کو فعال کرتے ہیں۔</string>

@@ -482,6 +482,9 @@
     <string name="contacts">Kontak</string>
     <string name="messages">Pesan</string>
     <string name="recent_conversations">Percakapan baru-baru ini</string>
+    <string name="app_name_shortcuts">Pintasan %1$s</string>
+    <string name="messaging_app_shortcuts">Pintasan aplikasi perpesanan</string>
+    <string name="mink_favorites">Favorit Mink</string>
     <string name="contacts_onboarding_description">Hanya baca saat Anda mencari seseorang.</string>
     <string name="document_folder_scope_description">Untuk dokumen, Android memungkinkan Anda memilih hanya folder yang dapat dicari %1$s.</string>
     <string name="permission_sequence_description">Android akan menampilkan perintah Kontak dan Panggilan selanjutnya. Jika Asisten Mink aktif dan pengiriman Pesan Sistem otomatis diaktifkan, Android dapat memberikan atau meminta akses Kirim SMS sebelum Percakapan opsional dan penjelasan Mink’s Day. Akses media hanya muncul ketika Anda mengaktifkan pencarian file.</string>

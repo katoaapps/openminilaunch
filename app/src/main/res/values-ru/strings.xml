@@ -482,6 +482,9 @@
     <string name="contacts">Контакты</string>
     <string name="messages">Сообщения</string>
     <string name="recent_conversations">Недавние разговоры</string>
+    <string name="app_name_shortcuts">Ярлыки %1$s</string>
+    <string name="messaging_app_shortcuts">Ярлыки приложений для сообщений</string>
+    <string name="mink_favorites">Избранное Mink</string>
     <string name="contacts_onboarding_description">Читайте только тогда, когда ищете человека.</string>
     <string name="document_folder_scope_description">Для документов Android позволяет выбирать только те папки, в которых может выполнять поиск %1$s.</string>
     <string name="permission_sequence_description">Android затем отобразит контакты и подсказки для вызова. Если Mink Assistant активен и включена автоматическая отправка системных сообщений, Android может предоставить или запросить доступ к отправке SMS перед дополнительными разговорами и пояснениями Mink’s Day. Доступ к мультимедиа появляется только при включении поиска файлов.</string>

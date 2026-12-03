@@ -482,6 +482,9 @@
     <string name="contacts">পরিচিতি</string>
     <string name="messages">বার্তা</string>
     <string name="recent_conversations">সাম্প্রতিক কথোপকথন</string>
+    <string name="app_name_shortcuts">%1$s শর্টকাট</string>
+    <string name="messaging_app_shortcuts">মেসেজিং অ্যাপ শর্টকাট</string>
+    <string name="mink_favorites">Mink পছন্দসমূহ</string>
     <string name="contacts_onboarding_description">আপনি যখন একজন ব্যক্তির সন্ধান করেন তখনই পড়ুন।</string>
     <string name="document_folder_scope_description">নথিগুলির জন্য, Android আপনাকে %1$s অনুসন্ধান করতে পারে এমন ফোল্ডারগুলি বেছে নিতে দেয়৷</string>
     <string name="permission_sequence_description">Android পরবর্তী পরিচিতি এবং কল প্রম্পট দেখাবে। যদি Mink অ্যাসিস্ট্যান্ট সক্রিয় থাকে এবং স্বয়ংক্রিয় সিস্টেম বার্তা পাঠানো সক্ষম থাকে, তাহলে Android ঐচ্ছিক কথোপকথন এবং Mink’s Day ব্যাখ্যার আগে SMS অ্যাক্সেস পাঠাতে অনুমতি দিতে বা অনুরোধ করতে পারে। আপনি ফাইল অনুসন্ধান সক্ষম করলেই মিডিয়া অ্যাক্সেস উপস্থিত হয়৷</string>

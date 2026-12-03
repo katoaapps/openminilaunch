@@ -26,6 +26,10 @@ import com.katoaapps.openminilaunch.features.messaging.smartcompose.*
 import com.katoaapps.minkboard.core.LauncherCardAddResult
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.ui.components.*
+import com.katoaapps.openminilaunch.ui.conversations.FavoriteContactAction
+import com.katoaapps.openminilaunch.ui.conversations.FavoritePhonePickerDialog
+import com.katoaapps.openminilaunch.ui.conversations.rememberOrderedConversationFavorites
+import com.katoaapps.openminilaunch.ui.conversations.resolveIntegratedContact
 import com.katoaapps.openminilaunch.ui.magic.bubbles.MagicAppBubbleDialogHost
 import com.katoaapps.openminilaunch.ui.magic.bubbles.MagicAppBubbleHost
 import com.katoaapps.openminilaunch.ui.magic.bubbles.rememberMagicAppBubbleFlow
@@ -40,6 +44,8 @@ import com.katoaapps.openminilaunch.ui.magic.communication.PendingAutomaticMessa
 import com.katoaapps.openminilaunch.ui.magic.communication.ManualMessageRouteChoices
 import com.katoaapps.openminilaunch.ui.magic.communication.MessageHandoffConfirmation
 import com.katoaapps.openminilaunch.ui.magic.communication.MessageHandoffConfirmationCard
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicFavoriteContactsRow
+import com.katoaapps.openminilaunch.ui.magic.communication.MagicFavoriteContactSelection
 import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import com.katoaapps.openminilaunch.ui.magic.communication.automaticAddressMessageFallback
 import com.katoaapps.openminilaunch.ui.magic.communication.detail
@@ -49,6 +55,9 @@ import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicCallFlow
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicSmsFlow
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberRecentConversationResults
 import com.katoaapps.openminilaunch.ui.magic.communication.recipientLabel
+import com.katoaapps.openminilaunch.ui.magic.communication.canComposeMagicMessage
+import com.katoaapps.openminilaunch.ui.magic.communication.resolveMagicFavoriteContact
+import com.katoaapps.openminilaunch.ui.magic.communication.toMagicSelection
 import com.katoaapps.openminilaunch.ui.magic.input.InitialMagicInputCorrection
 import com.katoaapps.openminilaunch.ui.magic.input.MagicActionVisuals
 import com.katoaapps.openminilaunch.ui.magic.input.MagicHardwareHotkeyEffect
@@ -212,6 +221,9 @@ internal fun MagicBoxContent(
     }
     var pendingAutomaticRouteChoice by remember {
         mutableStateOf<PendingAutomaticMessageRouteChoice?>(null)
+    }
+    var pendingFavoritePhoneChoice by remember {
+        mutableStateOf<MagicFavoriteContactSelection.ChoosePhone?>(null)
     }
     var messagingSubmissionInFlight by remember { mutableStateOf(false) }
     var handoffConfirmation by remember { mutableStateOf<MessageHandoffConfirmation?>(null) }
@@ -466,6 +478,17 @@ internal fun MagicBoxContent(
         } else {
             recentConversations
         }
+    }
+    val messageFavorites = if (
+        expanded && route == MagicBoxRoute.MESSAGE && selectedRecipient == null
+    ) {
+        rememberOrderedConversationFavorites(
+            store = store,
+            refreshKey = launcherShortcutsRevision to hasContacts,
+            actions = actions,
+        ).filter(FavoriteContact::canComposeMagicMessage)
+    } else {
+        emptyList()
     }
     val alwaysVisibleTargetKeys = store.pinnedLauncherSelectionKeys
     val appSearchMatcher = remember(actions) { AppSearchMatcher(actions::appLabel) }
@@ -1232,6 +1255,52 @@ internal fun MagicBoxContent(
         )
     }
 
+    fun selectFavoriteAddress(selection: MagicFavoriteContactSelection.Address) {
+        smartComposeRouteController.beginRecipient()
+        route = MagicBoxRoute.MESSAGE
+        selectedRecipient = SelectedMessageRecipient.AddressRecipient(
+            recipient = selection.recipient,
+            providerPackage = selection.providerPackage,
+            providerRouteOverridden = selection.providerRouteOverridden,
+        )
+        text = TextFieldValue()
+        refocus()
+    }
+
+    fun selectFavoritePhone(
+        contact: FavoriteAndroidContact,
+        phone: AndroidContactPhone,
+    ) {
+        selectFavoriteAddress(phone.toMagicSelection(contact))
+    }
+
+    fun selectFavoriteContact(favorite: FavoriteContact) {
+        when (
+            val selection = resolveMagicFavoriteContact(
+                favorite = favorite,
+                routes = favoriteContactRoutes.routes(favorite.id),
+                resolveShortcut = actions::resolveIntegratedContact,
+                providerInstalled = { packageName ->
+                    actions.messagingProviderAvailability(packageName).installed
+                },
+                appLabel = actions::appLabel,
+            )
+        ) {
+            is MagicFavoriteContactSelection.Address -> selectFavoriteAddress(selection)
+            is MagicFavoriteContactSelection.Conversation ->
+                selectRecentConversation(selection.shortcut)
+            is MagicFavoriteContactSelection.ChoosePhone -> {
+                pendingFavoritePhoneChoice = selection
+                keyboard?.hide()
+            }
+            MagicFavoriteContactSelection.Unavailable -> Toast.makeText(
+                context,
+                R.string.integrated_contact_unavailable,
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
+
     fun selectApp(app: LauncherTarget) {
         if (store.demoModeEnabled) {
             Toast.makeText(context, R.string.demo_preview_action, Toast.LENGTH_SHORT).show()
@@ -1726,6 +1795,23 @@ internal fun MagicBoxContent(
                 )
             }
 
+            if (expanded && route == MagicBoxRoute.MESSAGE && selectedRecipient == null) {
+                MagicFavoriteContactsRow(
+                    favorites = messageFavorites,
+                    actions = actions,
+                    launcherAppsRevision = launcherAppsRevision,
+                    launcherShortcutsRevision = launcherShortcutsRevision,
+                    attentionColorFor = { favoriteId ->
+                        if (store.demoModeEnabled) {
+                            store.demoFavoriteAttentionColor(favoriteId)
+                        } else {
+                            store.favoriteAttentionColorStore.color(favoriteId)
+                        }
+                    },
+                    onSelect = ::selectFavoriteContact,
+                )
+            }
+
             MagicEditorSurface(
                 noteMode = noteMode,
                 text = text,
@@ -2041,6 +2127,21 @@ internal fun MagicBoxContent(
         },
         onDismissSms = { smsFlow.dismissDraft(onSessionComplete) },
     )
+    pendingFavoritePhoneChoice?.let { pending ->
+        FavoritePhonePickerDialog(
+            contact = pending.contact,
+            phones = pending.phones,
+            action = FavoriteContactAction.MESSAGE,
+            onPhone = { phone ->
+                pendingFavoritePhoneChoice = null
+                selectFavoritePhone(pending.contact, phone)
+            },
+            onDismiss = {
+                pendingFavoritePhoneChoice = null
+                refocus()
+            },
+        )
+    }
     pendingCalendarReview?.let { review ->
         CalendarReviewDialog(
             result = review,

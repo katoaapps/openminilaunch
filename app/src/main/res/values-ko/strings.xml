@@ -482,6 +482,9 @@
     <string name="contacts">연락처</string>
     <string name="messages">메시지</string>
     <string name="recent_conversations">최근 대화</string>
+    <string name="app_name_shortcuts">%1$s 바로가기</string>
+    <string name="messaging_app_shortcuts">메시지 앱 바로가기</string>
+    <string name="mink_favorites">Mink 즐겨찾기</string>
     <string name="contacts_onboarding_description">사람을 검색할 때만 읽으세요.</string>
     <string name="document_folder_scope_description">문서의 경우 Android를 사용하면 %1$s가 검색할 수 있는 폴더만 선택할 수 있습니다.</string>
     <string name="permission_sequence_description">Android는 다음에 연락처 및 통화 프롬프트를 표시합니다. Mink 도우미가 활성화되어 있고 자동 시스템 메시지 전송이 활성화된 경우, Android는 선택적 대화 및 Mink’s Day 설명 전에 SMS 전송 액세스 권한을 부여하거나 요청할 수 있습니다. 미디어 액세스는 파일 검색을 활성화한 경우에만 나타납니다.</string>

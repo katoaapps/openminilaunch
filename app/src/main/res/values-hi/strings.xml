@@ -482,6 +482,9 @@
     <string name="contacts">संपर्क</string>
     <string name="messages">संदेश</string>
     <string name="recent_conversations">हाल की बातचीत</string>
+    <string name="app_name_shortcuts">%1$s शॉर्टकट</string>
+    <string name="messaging_app_shortcuts">मैसेजिंग ऐप शॉर्टकट</string>
+    <string name="mink_favorites">Mink पसंदीदा</string>
     <string name="contacts_onboarding_description">केवल तभी पढ़ें जब आप किसी व्यक्ति को खोज रहे हों।</string>
     <string name="document_folder_scope_description">दस्तावेज़ों के लिए, Android आपको केवल वे फ़ोल्डर चुनने देता है जिन्हें %1$s खोज सकता है।</string>
     <string name="permission_sequence_description">Android आगे संपर्क और कॉल संकेत दिखाएगा। यदि Mink सहायक सक्रिय है और स्वचालित सिस्टम संदेश भेजने में सक्षम है, तो Android वैकल्पिक वार्तालाप और Mink’s Day स्पष्टीकरण से पहले SMS पहुंच प्रदान या अनुरोध कर सकता है। मीडिया एक्सेस तभी प्रकट होता है जब आप फ़ाइल खोज सक्षम करते हैं।</string>

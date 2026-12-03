@@ -482,6 +482,9 @@
     <string name="contacts">Contactos</string>
     <string name="messages">Mensajes</string>
     <string name="recent_conversations">Conversaciones recientes</string>
+    <string name="app_name_shortcuts">Atajos de %1$s</string>
+    <string name="messaging_app_shortcuts">Atajos de apps de mensajería</string>
+    <string name="mink_favorites">Favoritos de Mink</string>
     <string name="contacts_onboarding_description">Lee solo cuando busques a una persona.</string>
     <string name="document_folder_scope_description">Para documentos, Android le permite elegir solo las carpetas que %1$s puede buscar.</string>
     <string name="permission_sequence_description">Android mostrará Contactos y mensajes de llamada a continuación. Si el Asistente Mink está activo y el envío automático de Mensajes del Sistema está habilitado, Android puede otorgar o solicitar acceso a Enviar SMS antes de las Conversaciones opcionales y las explicaciones de Mink’s Day. El acceso a los medios aparece solo cuando habilita la búsqueda de archivos.</string>
