@@ -154,6 +154,7 @@ internal fun MagicBoxContent(
         finished()
     },
     onOpenTodos: (() -> Unit)? = null,
+    onOpenMagicBoxSettings: () -> Unit = {},
     onOpenKeyboardSettings: () -> Unit = {},
     onOpenTotalScreen: (() -> Unit)? = null,
     onSessionComplete: () -> Unit = {},
@@ -2015,6 +2016,12 @@ internal fun MagicBoxContent(
                     keyboard?.hide()
                     showNoteDeleteConfirmation = true
                 },
+                onOpenSettings = {
+                    keyboard?.hide()
+                    onOpenMagicBoxSettings()
+                },
+                settingsEnabled = !featureTourActive,
+                settingsVisible = text.text.isEmpty() && route == MagicBoxRoute.SEARCH,
                 visible = expanded,
                 modifier = Modifier.fillMaxWidth().then(
                     if (noteMode) Modifier.weight(1f) else Modifier.heightIn(min = magicBoxMinimumHeight),
@@ -2090,6 +2097,8 @@ internal fun MagicBoxContent(
                         expanded = true
                         refocus(showSoftwareKeyboard = !useMinkKeyboard)
                     },
+                    onOpenSettings = onOpenMagicBoxSettings,
+                    settingsEnabled = !featureTourActive,
                     onOpenTotalScreen = onOpenTotalScreen,
                 )
                 if (showHomeHotkeyBar) {

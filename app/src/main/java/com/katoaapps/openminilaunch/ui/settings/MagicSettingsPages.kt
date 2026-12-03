@@ -52,12 +52,35 @@ internal fun MagicBoxSettingsPage(
     mediaGranted: Boolean,
     onPickWeb: () -> Unit,
     onPickAi: () -> Unit,
+    onOpenMinkAssistant: () -> Unit,
+    onOpenMessaging: () -> Unit,
+    onOpenCalling: () -> Unit,
     onOpenKeyboard: () -> Unit,
     onOpenFileSearch: () -> Unit,
     onOpenAppBubbles: () -> Unit,
     goBack: () -> Unit,
 ) {
     SettingsPage(stringResource(R.string.magic_box), goBack) {
+        SettingsRow(
+            stringResource(R.string.mink_assistant),
+            stringResource(R.string.settings_assistant_summary),
+            Icons.Default.Assistant,
+            onClick = onOpenMinkAssistant,
+        )
+        SettingsRow(
+            stringResource(R.string.messaging),
+            store.preferredMessagingPackage?.let(actions::appLabel)
+                ?: actions.defaultMessagingAppLabel(),
+            Icons.AutoMirrored.Filled.Chat,
+            onClick = onOpenMessaging,
+        )
+        SettingsRow(
+            stringResource(R.string.calling),
+            store.preferredCallingPackage?.let(actions::appLabel)
+                ?: actions.defaultCallingAppLabel(),
+            Icons.Default.Phone,
+            onClick = onOpenCalling,
+        )
         SettingsRow(
             stringResource(R.string.launcher_keyboard),
             stringResource(R.string.launcher_keyboard_summary),

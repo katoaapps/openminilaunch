@@ -12,6 +12,7 @@ internal enum class SettingsDestination {
     APPEARANCE_ICONS,
     APPEARANCE_LAYOUT_CLOCK,
     MINK_SPACE,
+    MAGIC_BOX,
     TODOS_HOME,
     APP_GRID,
     QUICK_DRAWER,
@@ -122,7 +123,8 @@ internal fun settingsPathTo(destination: SettingsDestination): List<SettingsDest
         SettingsDestination.LAUNCHER,
         destination,
     )
-    SettingsDestination.MINK_SPACE -> listOf(SettingsDestination.OVERVIEW)
+    SettingsDestination.MINK_SPACE,
+    SettingsDestination.MAGIC_BOX -> listOf(SettingsDestination.OVERVIEW)
     SettingsDestination.TODOS_HOME -> listOf(
         SettingsDestination.OVERVIEW,
         SettingsDestination.TODOS_HOME,

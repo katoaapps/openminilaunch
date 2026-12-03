@@ -105,6 +105,20 @@ internal fun SettingsDestinationContent(
             onPickGateway = onPickPrivateContainerGateway,
             goBack = onNavigateBack,
         )
+        SettingsDestination.MAGIC_BOX -> MagicBoxSettingsPage(
+            store = store,
+            actions = actions,
+            mediaGranted = permissionState.mediaGranted,
+            onPickWeb = onPickWeb,
+            onPickAi = onPickAi,
+            onOpenMinkAssistant = { onNavigate(SettingsDestination.MINK_ASSISTANT) },
+            onOpenMessaging = { onNavigate(SettingsDestination.MESSAGING) },
+            onOpenCalling = { onNavigate(SettingsDestination.CALLING) },
+            onOpenKeyboard = { onNavigate(SettingsDestination.KEYBOARD) },
+            onOpenFileSearch = { onNavigate(SettingsDestination.FILE_SEARCH) },
+            onOpenAppBubbles = { onNavigate(SettingsDestination.APP_BUBBLES) },
+            goBack = onNavigateBack,
+        )
         SettingsDestination.APP_BUBBLES -> AppBubbleSettingsPage(
             store = store,
             actions = actions,

@@ -370,6 +370,7 @@ internal fun HomeScreen(
                         }
                     }
                 },
+                onOpenMagicBoxSettings = { openSettings(SettingsDestination.MAGIC_BOX) },
                 onOpenKeyboardSettings = { openSettings(SettingsDestination.KEYBOARD) },
                 onOpenTotalScreen = store.minkSpaceTotalScreenShortcut
                     ?.takeIf { MinkSpaceMiniAppCatalog.get(it).supportsTotalScreen }
