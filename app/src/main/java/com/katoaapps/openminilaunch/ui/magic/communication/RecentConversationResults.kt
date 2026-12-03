@@ -223,13 +223,14 @@ private fun MessagingShortcutTile(
 }
 
 @Composable
-private fun MessagingShortcutIcon(
+internal fun MessagingShortcutIcon(
     conversation: LauncherShortcutTarget,
     actions: DeviceActions,
     shortcutsRevision: Long,
     appsRevision: Long,
+    modifier: Modifier = Modifier,
 ) {
-    Box(Modifier.size(Dimens.dp42)) {
+    Box(modifier.size(Dimens.dp42)) {
         DrawableIcon(
             drawable = actions.launcherTargetIcon(conversation)
                 ?: actions.appIcon(conversation.packageName),

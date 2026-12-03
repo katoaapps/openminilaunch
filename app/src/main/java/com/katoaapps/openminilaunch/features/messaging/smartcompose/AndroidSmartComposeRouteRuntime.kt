@@ -74,6 +74,29 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
         )
     }
 
+    /**
+     * Returns provider notification evidence for a shortcut without guessing from its title.
+     * Conflicting evidence is treated as a group so it can never be attached to an Android person.
+     */
+    suspend fun knownConversationGroupStatus(shortcut: LauncherShortcutTarget): Boolean? {
+        val target = (preferenceForConversation(shortcut) as? SmartComposeRoutePreference.Integration)
+            ?.target
+            ?: return null
+        awaitCurrentPrimer()
+        return operationMutex.withLock {
+            val groupStates = writer.savedRouteRecords()
+                .asSequence()
+                .filter { record -> target.matches(record.key) }
+                .mapNotNull { record -> record.presentation.isGroupConversation }
+                .toSet()
+            when {
+                true in groupStates -> true
+                false in groupStates -> false
+                else -> null
+            }
+        }
+    }
+
     suspend fun resolveAddress(
         preference: SmartComposeRoutePreference,
         rawAddress: String,

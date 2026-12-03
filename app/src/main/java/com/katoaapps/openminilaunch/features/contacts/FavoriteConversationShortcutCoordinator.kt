@@ -44,59 +44,22 @@ internal class FavoriteConversationShortcutCoordinator(
         matchedFavoriteId: FavoriteContactId?,
         group: Boolean,
     ): FavoriteConversationShortcutStarResult {
-        val exactTarget = runCatching {
+        val exactPreference = runCatching {
             SmartComposeRoutePreferenceTarget.fromConversationShortcut(
                 integrationId = integrationId,
                 shortcut = shortcut,
                 identityFingerprinter = identityFingerprinter,
             )
-        }.getOrNull() ?: return FavoriteConversationShortcutStarResult.Failed
-        if (group && matchedFavoriteId is FavoriteContactId.Android) {
-            return FavoriteConversationShortcutStarResult.Failed
-        }
-
-        var shortcutMutation: FavoriteShortcutMutationResult? = null
-        val favoriteId = when (matchedFavoriteId) {
-            is FavoriteContactId.Android -> matchedFavoriteId
-            is FavoriteContactId.Integrated, null -> {
-                val mutation = integratedContacts.addOrAttachShortcut(
-                    shortcut = shortcut,
-                    kind = if (group) {
-                        FavoriteIntegratedContactKind.CONVERSATION_GROUP
-                    } else {
-                        FavoriteIntegratedContactKind.PERSON
-                    },
-                    existingFavoriteId = matchedFavoriteId,
-                )
-                shortcutMutation = mutation
-                mutation.favoriteId ?: return FavoriteConversationShortcutStarResult.Failed
-            }
-        }
-        val desiredPreference = SmartComposeRoutePreference.Integration(exactTarget)
-        val alreadyPreferred = preferences.routes(favoriteId).message == desiredPreference
-        if (!preferences.updateMessage(favoriteId, desiredPreference)) {
-            when (shortcutMutation) {
-                is FavoriteShortcutMutationResult.Added ->
-                    integratedContacts.remove(favoriteId as FavoriteContactId.Integrated)
-                is FavoriteShortcutMutationResult.Attached ->
-                    integratedContacts.detachShortcut(
-                        favoriteId as FavoriteContactId.Integrated,
-                        shortcut,
-                    )
-                else -> Unit
-            }
-            return FavoriteConversationShortcutStarResult.Failed
-        }
-
-        return if (alreadyPreferred && (
-            shortcutMutation == null ||
-                shortcutMutation is FavoriteShortcutMutationResult.AlreadyAttached
-            )
-        ) {
-            FavoriteConversationShortcutStarResult.AlreadyStarred(favoriteId)
-        } else {
-            FavoriteConversationShortcutStarResult.Starred(favoriteId)
-        }
+        }.getOrNull()?.let(SmartComposeRoutePreference::Integration)
+            ?: return FavoriteConversationShortcutStarResult.Failed
+        return starFavoriteConversationShortcut(
+            integratedContacts = integratedContacts,
+            preferences = preferences,
+            shortcut = shortcut,
+            exactPreference = exactPreference,
+            matchedFavoriteId = matchedFavoriteId,
+            group = group,
+        )
     }
 
     fun unstar(
@@ -157,5 +120,73 @@ internal class FavoriteConversationShortcutCoordinator(
             }
             else -> FavoriteConversationShortcutUnstarResult.Failed
         }
+    }
+}
+
+/**
+ * Adds an already verified exact shortcut preference without exposing Smart Compose's HMAC key to
+ * the Conversations UI. The runtime creates [exactPreference]; this boundary owns favorite
+ * mutation and rollback if the preference cannot be persisted.
+ */
+internal fun starFavoriteConversationShortcut(
+    integratedContacts: FavoriteIntegratedContactStore,
+    preferences: FavoriteContactRouteStore,
+    shortcut: LauncherShortcutTarget,
+    exactPreference: SmartComposeRoutePreference.Integration,
+    matchedFavoriteId: FavoriteContactId?,
+    group: Boolean,
+): FavoriteConversationShortcutStarResult {
+    val exactTarget = exactPreference.target
+    if (
+        !exactTarget.isExactConversation ||
+        exactTarget.packageName != shortcut.packageName ||
+        exactTarget.userSerial != shortcut.userSerial
+    ) {
+        return FavoriteConversationShortcutStarResult.Failed
+    }
+    if (group && matchedFavoriteId is FavoriteContactId.Android) {
+        return FavoriteConversationShortcutStarResult.Failed
+    }
+
+    var shortcutMutation: FavoriteShortcutMutationResult? = null
+    val favoriteId = when (matchedFavoriteId) {
+        is FavoriteContactId.Android -> matchedFavoriteId
+        is FavoriteContactId.Integrated, null -> {
+            val mutation = integratedContacts.addOrAttachShortcut(
+                shortcut = shortcut,
+                kind = if (group) {
+                    FavoriteIntegratedContactKind.CONVERSATION_GROUP
+                } else {
+                    FavoriteIntegratedContactKind.PERSON
+                },
+                existingFavoriteId = matchedFavoriteId,
+            )
+            shortcutMutation = mutation
+            mutation.favoriteId ?: return FavoriteConversationShortcutStarResult.Failed
+        }
+    }
+    val alreadyPreferred = preferences.routes(favoriteId).message == exactPreference
+    if (!preferences.updateMessage(favoriteId, exactPreference)) {
+        when (shortcutMutation) {
+            is FavoriteShortcutMutationResult.Added ->
+                integratedContacts.remove(favoriteId as FavoriteContactId.Integrated)
+            is FavoriteShortcutMutationResult.Attached ->
+                integratedContacts.detachShortcut(
+                    favoriteId as FavoriteContactId.Integrated,
+                    shortcut,
+                )
+            else -> Unit
+        }
+        return FavoriteConversationShortcutStarResult.Failed
+    }
+
+    return if (alreadyPreferred && (
+        shortcutMutation == null ||
+            shortcutMutation is FavoriteShortcutMutationResult.AlreadyAttached
+        )
+    ) {
+        FavoriteConversationShortcutStarResult.AlreadyStarred(favoriteId)
+    } else {
+        FavoriteConversationShortcutStarResult.Starred(favoriteId)
     }
 }

@@ -2,6 +2,7 @@ package com.katoaapps.openminilaunch.ui.conversations
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,9 +34,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -63,8 +66,14 @@ import com.katoaapps.openminilaunch.ui.theme.Muted
 import com.katoaapps.openminilaunch.ui.theme.MinkFeatureColors
 import com.katoaapps.openminilaunch.ui.theme.Rust
 import com.katoaapps.openminilaunch.ui.theme.Sage
+import kotlinx.coroutines.flow.first
 
 private const val CONVERSATION_FEATURE_TOUR_ID = "conversation_feature_tour_v1"
+
+private data class FavoriteShortcutFlight(
+    val shortcut: LauncherShortcutTarget,
+    val start: Offset,
+)
 
 /** Embedded host state; content selection and reply drafts remain owned by Conversations. */
 internal data class ConversationCenterUiState(
@@ -99,6 +108,11 @@ internal fun ConversationCenterScreen(
     }
     var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedSection by rememberSaveable { mutableStateOf(ConversationSection.MESSAGES) }
+    var favoriteMutationRevision by remember { mutableIntStateOf(0) }
+    var favoriteTabCenter by remember { mutableStateOf(Offset.Zero) }
+    var favoriteShortcutFlight by remember { mutableStateOf<FavoriteShortcutFlight?>(null) }
+    var favoriteShortcutFlightActive by remember { mutableStateOf(false) }
+    val favoriteShortcutFlightProgress = remember { Animatable(0f) }
     var acknowledgementRevision by remember { mutableIntStateOf(0) }
     var conversationKeyboardVisible by remember { mutableStateOf(false) }
     val conversations = ConversationNotificationStore.currentConversations(
@@ -109,7 +123,7 @@ internal fun ConversationCenterScreen(
     )
     val favoriteContacts = rememberOrderedConversationFavorites(
         store = store,
-        refreshKey = selectedSection to shortcutsRevision,
+        refreshKey = Triple(selectedSection, shortcutsRevision, favoriteMutationRevision),
         actions = actions,
     )
     val orderedConversations = remember(conversations, favoriteContacts) {
@@ -158,6 +172,17 @@ internal fun ConversationCenterScreen(
         keyboardVisible = conversationKeyboardVisible,
     )
     val currentOnUiStateChanged by rememberUpdatedState(onUiStateChanged)
+
+    LaunchedEffect(favoriteShortcutFlight) {
+        val flight = favoriteShortcutFlight ?: return@LaunchedEffect
+        snapshotFlow { favoriteTabCenter }
+            .first { destination -> destination != Offset.Zero && flight.start != Offset.Zero }
+        favoriteShortcutFlightProgress.snapTo(0f)
+        favoriteShortcutFlightActive = true
+        favoriteShortcutFlightProgress.animateTo(1f, favoriteShortcutFlightAnimationSpec())
+        favoriteShortcutFlightActive = false
+        favoriteShortcutFlight = null
+    }
 
     LaunchedEffect(uiState) {
         currentOnUiStateChanged(uiState)
@@ -231,13 +256,29 @@ internal fun ConversationCenterScreen(
                     ),
                 ) {
                     if (!embedded) PageHeader(stringResource(R.string.conversations), goBack)
-                    ConversationSectionTabs(selectedSection) { selectedSection = it }
+                    ConversationSectionTabs(
+                        selected = selectedSection,
+                        onSelected = { selectedSection = it },
+                        onSectionCenterChanged = { section, center ->
+                            if (section == ConversationSection.FAVORITES) favoriteTabCenter = center
+                        },
+                    )
                     when (selectedSection) {
                         ConversationSection.FAVORITES -> FavoriteContactsPane(
                             store = store,
                             actions = actions,
                             onComposeMessage = onComposeMessage,
                             onComposeConversationMessage = onComposeConversationMessage,
+                        )
+                        ConversationSection.SHORTCUTS -> ConversationShortcutsPane(
+                            store = store,
+                            actions = actions,
+                            favorites = favoriteContacts,
+                            shortcutsRevision = shortcutsRevision,
+                            onFavoritesChanged = { favoriteMutationRevision++ },
+                            onShortcutFavorited = { shortcut, start ->
+                                favoriteShortcutFlight = FavoriteShortcutFlight(shortcut, start)
+                            },
                         )
                         ConversationSection.MESSAGES -> when {
                             !accessGranted && !demoModeEnabled -> {
@@ -254,6 +295,18 @@ internal fun ConversationCenterScreen(
                         }
                     }
                 }
+            }
+        }
+        favoriteShortcutFlight?.takeIf { favoriteShortcutFlightActive }?.let { flight ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+                FavoriteShortcutFlightChip(
+                    shortcut = flight.shortcut,
+                    actions = actions,
+                    shortcutsRevision = shortcutsRevision,
+                    progress = favoriteShortcutFlightProgress,
+                    start = flight.start,
+                    destination = favoriteTabCenter,
+                )
             }
         }
     }
