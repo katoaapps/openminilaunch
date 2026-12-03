@@ -324,9 +324,14 @@ private fun FavoriteContactsContent(
         integratedContacts,
         shortcutsRevision,
         resumeRevision,
+        routeRevision,
     ) {
         integratedContacts.orEmpty().associate { contact ->
-            contact.id to actions.integratedContactAvailability(contact)
+            val preference = routeStore.routes(contact.id).message
+            contact.id to actions.integratedContactAvailability(
+                contact = contact,
+                endpoint = contact.preferredMessageEndpoint(preference),
+            )
         }
     }
     val integratedCallAvailability = remember(
@@ -413,14 +418,16 @@ private fun FavoriteContactsContent(
         }
     }
 
-    fun composeSmartCompose(contact: FavoriteIntegratedContact) {
-        val preference = routeStore.routes(contact.id).message
-        when (val endpoint = contact.preferredMessageEndpoint(preference)) {
+    fun composeIntegratedEndpoint(
+        contact: FavoriteIntegratedContact,
+        endpoint: IntegratedContactEndpoint?,
+    ): Boolean {
+        when (endpoint) {
             is IntegratedContactEndpoint.ConversationShortcut -> {
                 val target = actions.resolveIntegratedContact(endpoint)
                 if (target != null) {
                     onComposeConversationMessage(target)
-                    return
+                    return true
                 }
             }
             is IntegratedContactEndpoint.ProviderAddress -> {
@@ -434,21 +441,31 @@ private fun FavoriteContactsContent(
                         ),
                         ContactAppRoute.Package(endpoint.packageName),
                     )
-                    return
+                    return true
                 }
             }
             null -> Unit
         }
-        Toast.makeText(
-            context,
-            context.getString(R.string.integrated_contact_unavailable),
-            Toast.LENGTH_LONG,
-        ).show()
+        showConversationShortcutUnavailable(
+            context = context,
+            actions = actions,
+            providerLabel = endpoint?.packageName
+                ?.let(actions::messagingProviderAvailability)
+                ?.label
+                ?: contact.displayName,
+        )
+        return false
     }
 
-    fun openIntegratedConversation(contact: FavoriteIntegratedContact) {
+    fun composeSmartCompose(contact: FavoriteIntegratedContact): Boolean {
         val preference = routeStore.routes(contact.id).message
-        val opened = when (val endpoint = contact.preferredMessageEndpoint(preference)) {
+        return composeIntegratedEndpoint(contact, contact.preferredMessageEndpoint(preference))
+    }
+
+    fun openIntegratedConversation(contact: FavoriteIntegratedContact): Boolean {
+        val preference = routeStore.routes(contact.id).message
+        val endpoint = contact.preferredMessageEndpoint(preference)
+        val opened = when (endpoint) {
             is IntegratedContactEndpoint.ConversationShortcut -> {
                 actions.resolveIntegratedContact(endpoint)?.let(actions::launchLauncherTarget)
                     ?: false
@@ -468,12 +485,16 @@ private fun FavoriteContactsContent(
             null -> false
         }
         if (!opened) {
-            Toast.makeText(
-                context,
-                context.getString(R.string.integrated_contact_unavailable),
-                Toast.LENGTH_LONG,
-            ).show()
+            showConversationShortcutUnavailable(
+                context = context,
+                actions = actions,
+                providerLabel = endpoint?.packageName
+                    ?.let(actions::messagingProviderAvailability)
+                    ?.label
+                    ?: contact.displayName,
+            )
         }
+        return opened
     }
 
     fun callIntegratedContact(contact: FavoriteIntegratedContact) {
@@ -579,28 +600,39 @@ private fun FavoriteContactsContent(
     }
 
     selectedIntegratedContact?.let { contact ->
+        val preferredEndpoint = contact.preferredMessageEndpoint(
+            routeStore.routes(contact.id).message,
+        )
         val availability = integratedAvailability[contact.id]
-            ?: actions.integratedContactAvailability(contact)
+            ?: actions.integratedContactAvailability(contact, preferredEndpoint)
+        val alternativeMessageOptions = remember(
+            contact,
+            preferredEndpoint,
+            shortcutsRevision,
+            resumeRevision,
+        ) {
+            actions.availableIntegratedMessageOptions(contact)
+                .filterNot { option -> option.endpoint == preferredEndpoint }
+        }
         FavoriteIntegratedContactActionDialog(
             contact = contact,
             actions = actions,
             availability = availability,
+            alternativeMessageOptions = alternativeMessageOptions,
             callAvailability = integratedCallAvailability[contact.id],
             attentionColorArgb = attentionColorStore.color(contact.id),
             onMessage = {
-                selectedIntegratedContact = null
-                composeSmartCompose(contact)
+                if (composeSmartCompose(contact)) selectedIntegratedContact = null
             },
             onOpenConversation = {
-                selectedIntegratedContact = null
-                openIntegratedConversation(contact)
+                if (openIntegratedConversation(contact)) selectedIntegratedContact = null
             },
             onCall = {
                 selectedIntegratedContact = null
                 callIntegratedContact(contact)
             },
             onInstallProvider = {
-                val packageName = contact.endpoints.firstOrNull()?.packageName
+                val packageName = preferredEndpoint?.packageName
                 if (packageName != null && actions.openMessagingProviderInstallPage(packageName)) {
                     selectedIntegratedContact = null
                 } else {
@@ -614,6 +646,11 @@ private fun FavoriteContactsContent(
             onReconnect = {
                 selectedIntegratedContact = null
                 reconnectingIntegratedContact = contact
+            },
+            onAlternativeMessage = { option ->
+                if (composeIntegratedEndpoint(contact, option.endpoint)) {
+                    selectedIntegratedContact = null
+                }
             },
             onRemove = {
                 selectedIntegratedContact = null

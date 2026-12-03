@@ -153,7 +153,15 @@ internal fun ConversationShortcutsPane(
                         favorite = shortcut.selectionKey in favoriteShortcutKeys ||
                             shortcut.selectionKey in locallyStarredShortcutKeys,
                         pending = shortcut.selectionKey in pendingShortcutKeys,
-                        onOpen = { actions.launchLauncherTarget(shortcut) },
+                        onOpen = {
+                            if (!actions.launchLauncherTarget(shortcut)) {
+                                showConversationShortcutUnavailable(
+                                    context = context,
+                                    actions = actions,
+                                    providerLabel = appLabel,
+                                )
+                            }
+                        },
                         onFavorite = { sourceCenter ->
                             if (
                                 shortcut.selectionKey in favoriteShortcutKeys ||

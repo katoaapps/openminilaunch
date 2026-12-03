@@ -167,6 +167,9 @@ class DeviceActions(private val context: Context) {
 
     fun installedShortcuts(): List<LauncherShortcutTarget> = launcherShortcutRepository.targets()
 
+    /** Drops stale app-published shortcut state after a launch failure and refreshes observers. */
+    fun refreshLauncherShortcuts() = launcherShortcutRepository.invalidate()
+
     fun recentConversationShortcuts(
         sendAutomatically: Boolean,
         preferredMessagingPackage: String?,
