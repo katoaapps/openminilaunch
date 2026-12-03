@@ -23,6 +23,7 @@ import com.katoaapps.openminilaunch.features.files.*
 import com.katoaapps.openminilaunch.features.magic.*
 import com.katoaapps.openminilaunch.features.messaging.*
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.*
+import com.katoaapps.openminilaunch.features.keyboard.insertLauncherKeyboardText
 import com.katoaapps.minkboard.core.LauncherCardAddResult
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.ui.components.*
@@ -65,6 +66,7 @@ import com.katoaapps.openminilaunch.ui.magic.input.InitialMagicInputCorrection
 import com.katoaapps.openminilaunch.ui.magic.input.MagicActionVisuals
 import com.katoaapps.openminilaunch.ui.magic.input.MagicHardwareHotkeyEffect
 import com.katoaapps.openminilaunch.ui.magic.input.MagicLauncherKeyboardHost
+import com.katoaapps.openminilaunch.ui.keyboard.LauncherKeyboardHotkeyBar
 import com.katoaapps.openminilaunch.ui.magic.results.MagicBoxLegend
 import com.katoaapps.openminilaunch.ui.magic.results.MagicResultsPanel
 import com.katoaapps.openminilaunch.ui.magic.results.QuickAppsPanel
@@ -111,7 +113,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
@@ -155,6 +160,8 @@ internal fun MagicBoxContent(
     onBubblePublished: () -> Unit = {},
     appBubbleHost: MagicAppBubbleHost = MagicAppBubbleHost.HOME,
     appAccessState: MinkAppAccessState? = null,
+    homeHotkeyBarEnabled: Boolean = false,
+    onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
 ) {
     val magicBoxMinimumHeight = Dimens.dp64
@@ -1669,6 +1676,12 @@ internal fun MagicBoxContent(
         !minkKeyboardMinimized &&
         !todoCompletionPending &&
         (expanded || showDockedLauncherKeyboard)
+    val showHomeHotkeyBar = homeHotkeyBarEnabled &&
+        keyboardInputEnabled &&
+        !showLauncherKeyboard &&
+        !featureTourActive &&
+        handoffConfirmation == null &&
+        !todoCompletionPending
 
     LaunchedEffect(showLauncherKeyboard) {
         onLauncherKeyboardVisibilityChanged(showLauncherKeyboard)
@@ -1689,6 +1702,47 @@ internal fun MagicBoxContent(
         focusManager.clearFocus(force = true)
     }
 
+    fun handleOutsideTap() {
+        if (showLauncherKeyboard) {
+            minimizeMinkKeyboard()
+        } else {
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
+    }
+
+    fun activateFreshHotkeyRoute(
+        trigger: Char,
+        showSoftwareKeyboard: Boolean,
+    ): Boolean {
+        val nextRoute = MagicBoxRoute.fromTrigger(trigger)
+        val shouldActivateRoute = nextRoute != null &&
+            shouldActivateLauncherKeyboardRoute(
+                route = route,
+                text = text.text,
+                hasSelectedRecipient = selectedRecipient != null,
+            )
+        if (shouldActivateRoute) {
+            activateRoute(
+                checkNotNull(nextRoute),
+                showSoftwareKeyboard = showSoftwareKeyboard,
+            )
+        }
+        return shouldActivateRoute
+    }
+
+    fun handleHomeHotkey(trigger: Char) {
+        if (activateFreshHotkeyRoute(trigger, showSoftwareKeyboard = !useMinkKeyboard)) return
+
+        // Once a command is in progress these keys are punctuation, matching Mink Keyboard.
+        updateEditorValue(
+            insertLauncherKeyboardText(text, trigger.toString()),
+            correctHardwareInput = false,
+        )
+        expanded = true
+        refocus()
+    }
+
     BackHandler(enabled = (expanded || showLauncherKeyboard) && !featureTourActive) {
         if (!todoCompletionPending) {
             if (showLauncherKeyboard) minimizeMinkKeyboard() else requestDismiss()
@@ -1697,7 +1751,16 @@ internal fun MagicBoxContent(
 
     Box(modifier) {
         if (expanded) {
-            Box(Modifier.matchParentSize().background(MinkBlack.copy(alpha = .48f)).clickable(onClick = { requestDismiss() }))
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(MinkBlack.copy(alpha = .48f))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = ::handleOutsideTap,
+                    ),
+            )
         }
 
         Box(
@@ -1705,8 +1768,12 @@ internal fun MagicBoxContent(
                 .matchParentSize()
                 .statusBarsPadding()
                 .then(
-                    if (!useMinkKeyboard) {
-                        Modifier.imePadding()
+                    if (!showLauncherKeyboard) {
+                        Modifier
+                            .navigationBarsPadding()
+                            .then(
+                                if (!useMinkKeyboard) Modifier.imePadding() else Modifier,
+                            )
                     } else {
                         Modifier
                     },
@@ -1946,6 +2013,16 @@ internal fun MagicBoxContent(
                 ),
             )
 
+                if (expanded && showHomeHotkeyBar) {
+                    LauncherKeyboardHotkeyBar(
+                        preferences = launcherKeyboardPreferences,
+                        themePrimaryArgb = store.effectiveHomePanelColorArgb,
+                        themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
+                        onHotkey = ::handleHomeHotkey,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
                 if (expanded && showLauncherKeyboard) {
                     Spacer(
                         Modifier.height(
@@ -1958,7 +2035,7 @@ internal fun MagicBoxContent(
         }
 
         if (!expanded && handoffConfirmation == null && !todoCompletionPending) {
-            CollapsedMagicBar(
+            Column(
                 modifier = collapsedModifier
                     .then(
                         if (showDockedLauncherKeyboard) {
@@ -1972,24 +2049,51 @@ internal fun MagicBoxContent(
                         },
                     )
                     .align(Alignment.BottomCenter),
-                minimumHeight = magicBoxMinimumHeight,
-                armedFocusRequester = armedFocusRequester,
-                onArmedPlaced = { armedTargetPlaced = true },
-                onPrintableKeyDown = { typedText, keyCode ->
-                    if (!expanded) {
-                        beginCollapsedHardwareInput(typedText, keyCode)
-                    } else {
-                        val updatedText = text.text + typedText
-                        text = TextFieldValue(updatedText, selection = TextRange(updatedText.length))
-                    }
-                },
-                onOpen = {
-                    clearCommand()
-                    expanded = true
-                    refocus(showSoftwareKeyboard = !useMinkKeyboard)
-                },
-                onOpenTotalScreen = onOpenTotalScreen,
-            )
+                verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
+            ) {
+                CollapsedMagicBar(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coordinates ->
+                            val origin = coordinates.positionInRoot()
+                            onCollapsedMagicCenterChanged(
+                                origin + Offset(
+                                    coordinates.size.width / 2f,
+                                    coordinates.size.height / 2f,
+                                ),
+                            )
+                        },
+                    minimumHeight = magicBoxMinimumHeight,
+                    armedFocusRequester = armedFocusRequester,
+                    onArmedPlaced = { armedTargetPlaced = true },
+                    onPrintableKeyDown = { typedText, keyCode ->
+                        if (!expanded) {
+                            beginCollapsedHardwareInput(typedText, keyCode)
+                        } else {
+                            val updatedText = text.text + typedText
+                            text = TextFieldValue(
+                                updatedText,
+                                selection = TextRange(updatedText.length),
+                            )
+                        }
+                    },
+                    onOpen = {
+                        clearCommand()
+                        expanded = true
+                        refocus(showSoftwareKeyboard = !useMinkKeyboard)
+                    },
+                    onOpenTotalScreen = onOpenTotalScreen,
+                )
+                if (showHomeHotkeyBar) {
+                    LauncherKeyboardHotkeyBar(
+                        preferences = launcherKeyboardPreferences,
+                        themePrimaryArgb = store.effectiveHomePanelColorArgb,
+                        themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
+                        onHotkey = ::handleHomeHotkey,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
 
         }
 
@@ -2011,17 +2115,7 @@ internal fun MagicBoxContent(
                 themePrimaryArgb = store.effectiveHomePanelColorArgb,
                 themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
                 onHotkey = { trigger ->
-                    val nextRoute = MagicBoxRoute.fromTrigger(trigger)
-                    val shouldActivateRoute = nextRoute != null &&
-                        shouldActivateLauncherKeyboardRoute(
-                            route = route,
-                            text = text.text,
-                            hasSelectedRecipient = selectedRecipient != null,
-                        )
-                    if (shouldActivateRoute) {
-                        activateRoute(checkNotNull(nextRoute), showSoftwareKeyboard = false)
-                    }
-                    shouldActivateRoute
+                    activateFreshHotkeyRoute(trigger, showSoftwareKeyboard = false)
                 },
                 onSubmit = ::submit,
                 multiline = expanded && noteMode,

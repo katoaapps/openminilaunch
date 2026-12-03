@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.platform.DeviceActions
@@ -35,6 +36,7 @@ internal fun HomeMagicBox(
     onOpenKeyboardSettings: () -> Unit,
     onOpenTotalScreen: (() -> Unit)?,
     appAccessState: MinkAppAccessState,
+    onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     collapsedModifier: Modifier = Modifier,
@@ -61,6 +63,8 @@ internal fun HomeMagicBox(
         onOpenKeyboardSettings = onOpenKeyboardSettings,
         onOpenTotalScreen = onOpenTotalScreen,
         appAccessState = appAccessState,
+        homeHotkeyBarEnabled = true,
+        onCollapsedMagicCenterChanged = onCollapsedMagicCenterChanged,
         onLauncherKeyboardVisibilityChanged = onLauncherKeyboardVisibilityChanged,
     )
 }
