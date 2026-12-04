@@ -111,6 +111,8 @@ internal data class MessageDraft(
     val conversationPackage: String? = null,
     /** Distinguishes an explicit System Messages route from inherited launcher settings. */
     val providerRouteOverridden: Boolean = false,
+    /** Exact Android profile for a linked app client; null retains legacy personal-profile flow. */
+    val conversationUserSerial: Long? = null,
 )
 
 /** A provider-published conversation selected before the user types the message body. */

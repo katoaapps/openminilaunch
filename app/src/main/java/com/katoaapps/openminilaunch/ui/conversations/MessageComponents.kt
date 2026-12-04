@@ -6,9 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,6 +58,7 @@ internal data class MessageFavoriteRowStyle(
 internal fun MessageCard(
     message: NotificationConversation,
     favoriteContact: FavoriteContact?,
+    linkedAndroidClient: Boolean,
     actions: DeviceActions,
     favoriteStyle: MessageFavoriteRowStyle?,
     favorite: Boolean,
@@ -70,6 +73,11 @@ internal fun MessageCard(
     val contentColor = unreadFavoriteColor?.let { readableContentColor(it) }
         ?: MaterialTheme.colorScheme.onSurface
     val secondaryContentColor = contentColor.copy(alpha = .72f)
+    val linkedAndroidContact = (favoriteContact as? FavoriteAndroidContact)
+        ?.takeIf { linkedAndroidClient }
+    val clientLabel = message.latestNotification.appName
+        .takeIf(String::isNotBlank)
+        ?: actions.appLabel(message.packageName)
     val favoriteDescription = stringResource(
         R.string.two_part_label,
         if (favorite) stringResource(R.string.favorites) else stringResource(R.string.add_person),
@@ -94,12 +102,48 @@ internal fun MessageCard(
             )
             Column(Modifier.weight(1f).padding(horizontal = Dimens.dp12)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        favoriteContact?.displayName ?: message.name,
-                        Modifier.weight(1f),
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                    )
+                    Column(Modifier.weight(1f)) {
+                        if (linkedAndroidContact == null) {
+                            Text(
+                                favoriteContact?.displayName ?: message.name,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    message.name,
+                                    Modifier.weight(1f),
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                )
+                                Text("\u203a", color = secondaryContentColor)
+                                Spacer(Modifier.width(Dimens.dp4))
+                                AppIcon(
+                                    packageName = message.packageName,
+                                    actions = actions,
+                                    size = Dimens.dp14,
+                                    contentDescription = clientLabel,
+                                )
+                                Spacer(Modifier.width(Dimens.dp4))
+                                Text(
+                                    clientLabel,
+                                    color = secondaryContentColor,
+                                    fontSize = Dimens.sp11,
+                                    maxLines = 1,
+                                )
+                            }
+                            Text(
+                                stringResource(
+                                    R.string.client_of_contact,
+                                    linkedAndroidContact.displayName,
+                                ),
+                                color = secondaryContentColor,
+                                fontSize = Dimens.sp12,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                     Text(
                         DateFormat.getTimeInstance(DateFormat.SHORT).format(
                             Date(latest?.timestamp ?: message.latestNotification.postedAt),

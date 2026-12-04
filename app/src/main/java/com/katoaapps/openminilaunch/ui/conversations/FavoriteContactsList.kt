@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -58,7 +59,9 @@ import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContact
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.components.AppIcon
 import com.katoaapps.openminilaunch.ui.components.moveItem
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.MinkFeatureColors
@@ -74,6 +77,7 @@ internal fun FavoriteContactsList(
     attentionColorFor: (FavoriteContactId) -> Int?,
     integratedAvailability: Map<FavoriteContactId.Integrated, FavoriteIntegratedContactAvailability>,
     integratedCallAvailability: Map<FavoriteContactId.Integrated, FavoriteIntegratedCallAvailability?>,
+    linkedMessagingClients: Map<FavoriteContactId.Android, List<FavoriteMessagingClient>>,
     onOpen: (FavoriteContact) -> Unit,
     onAddPerson: () -> Unit,
     onReorder: (List<FavoriteContactId>) -> Unit,
@@ -174,7 +178,9 @@ internal fun FavoriteContactsList(
                     when (contact) {
                         is FavoriteAndroidContact -> FavoriteAndroidContactCard(
                             contact = contact,
+                            actions = actions,
                             attentionColorArgb = attentionColorFor(contact.id),
+                            linkedMessagingClients = linkedMessagingClients[contact.id].orEmpty(),
                             modifier = cardModifier,
                             dragHandle = dragHandle,
                             onOpen = onOpen,
@@ -199,7 +205,9 @@ internal fun FavoriteContactsList(
 @Composable
 private fun FavoriteAndroidContactCard(
     contact: FavoriteAndroidContact,
+    actions: DeviceActions,
     attentionColorArgb: Int?,
+    linkedMessagingClients: List<FavoriteMessagingClient>,
     modifier: Modifier,
     dragHandle: @Composable () -> Unit,
     onOpen: (FavoriteContact) -> Unit,
@@ -211,6 +219,12 @@ private fun FavoriteAndroidContactCard(
         dragHandle = dragHandle,
         avatar = {
             FavoriteContactAvatar(contact.displayName, contact.photoUri, size = Dimens.dp40)
+        },
+        linkedClients = {
+            LinkedMessagingClientIcons(
+                clients = linkedMessagingClients,
+                actions = actions,
+            )
         },
         detail = contact.organization
             ?: contact.phones.firstOrNull()?.label
@@ -273,6 +287,7 @@ private fun FavoriteIntegratedContactCard(
                 size = Dimens.dp40,
             )
         },
+        linkedClients = {},
         detail = detail,
         error = unavailable,
         onOpen = onOpen,
@@ -286,6 +301,7 @@ private fun FavoriteContactGridCard(
     modifier: Modifier,
     dragHandle: @Composable () -> Unit,
     avatar: @Composable () -> Unit,
+    linkedClients: @Composable () -> Unit,
     detail: String,
     error: Boolean,
     onOpen: (FavoriteContact) -> Unit,
@@ -325,6 +341,7 @@ private fun FavoriteContactGridCard(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
+            linkedClients()
             Text(
                 detail,
                 modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.dp30),
@@ -332,6 +349,40 @@ private fun FavoriteContactGridCard(
                 fontSize = Dimens.sp11,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LinkedMessagingClientIcons(
+    clients: List<FavoriteMessagingClient>,
+    actions: DeviceActions,
+) {
+    val visibleApps = remember(clients) {
+        clients.distinctBy { client -> client.packageName to client.userSerial }
+    }
+    if (visibleApps.isEmpty()) return
+
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.dp20),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        visibleApps.take(5).forEach { client ->
+            AppIcon(
+                packageName = client.packageName,
+                actions = actions,
+                size = Dimens.dp14,
+                contentDescription = client.label,
+            )
+        }
+        if (visibleApps.size > 5) {
+            Text(
+                text = "\u2026",
+                modifier = Modifier.width(Dimens.dp14),
+                fontSize = Dimens.sp12,
                 textAlign = TextAlign.Center,
             )
         }

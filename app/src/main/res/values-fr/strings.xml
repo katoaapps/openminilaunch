@@ -1179,4 +1179,17 @@
     <string name="smart_compose_temporarily_unavailable">Smart Compose est temporairement indisponible. Votre message est toujours ici.</string>
     <string name="smart_compose_provider_unavailable">Impossible d’ouvrir %1$s. Votre message est toujours ici.</string>
     <string name="smart_compose_provider_fallback_opened">%1$s était indisponible. Votre message est donc prêt dans l’application Messages du système.</string>
+    <string name="linked_messaging_clients">Discussions associées</string>
+    <string name="link_messaging_clients">Associer des discussions</string>
+    <string name="link_clients">Associer des discussions</string>
+    <string name="choose_number_before_linking_clients">Choisissez un numéro ci-dessus avant d’associer des discussions.</string>
+    <string name="preferred_messenger">Messagerie préférée</string>
+    <string name="link_messaging_clients_description">Choisissez une application de messagerie principale et des discussions pour ce contact.</string>
+    <string name="main_messenger_app">Application de messagerie principale</string>
+    <string name="choose_one_label">%1$s (1 choix)</string>
+    <string name="client_of_contact">Discussion de %1$s</string>
+    <string name="choose_messaging_client">Choisir une messagerie</string>
+    <string name="choose_messaging_client_description">Choisissez l’une des discussions associées à ce contact. Mink utilisera la composition intelligente lorsqu’une réponse enregistrée est disponible et conservera votre brouillon dans le cas contraire.</string>
+    <string name="open_chats">Ouvrir les discussions</string>
+    <string name="open_in_contacts">Ouvrir dans Contacts</string>
 </resources>

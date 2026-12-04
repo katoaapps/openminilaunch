@@ -3,12 +3,35 @@ package com.katoaapps.openminilaunch.features.contacts
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteIdentityFingerprinter
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
+import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContact
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.model.launcherShortcutSelectionKey
+
+/** Finds the Android favorite that explicitly linked this exact app/profile shortcut client. */
+internal fun findLinkedConversationShortcutAndroidFavoriteId(
+    shortcut: LauncherShortcutTarget,
+    favorites: List<FavoriteContact>,
+    mappingsForFavorite: (FavoriteContactId.Android) -> Collection<FavoriteMessagingClientMapping>,
+): FavoriteContactId.Android? {
+    val shortcutKey = launcherShortcutSelectionKey(
+        userSerial = shortcut.userSerial,
+        packageName = shortcut.packageName,
+        shortcutId = shortcut.shortcutId,
+    )
+    return favorites.filterIsInstance<FavoriteAndroidContact>()
+        .firstOrNull { favorite ->
+            mappingsForFavorite(favorite.id).any { mapping ->
+                shortcutKey in mapping.linkedShortcutKeys
+            }
+        }
+        ?.id
+}
 
 internal sealed interface FavoriteConversationShortcutStarResult {
     data class Starred(val favoriteId: FavoriteContactId) :
@@ -167,6 +190,9 @@ internal fun starFavoriteConversationShortcut(
     exactFavoriteId: FavoriteContactId?,
     group: Boolean,
 ): FavoriteConversationShortcutStarResult {
+    if (shortcut.selectionKey in preferences.linkedMessagingShortcutKeys()) {
+        return FavoriteConversationShortcutStarResult.Failed
+    }
     val exactTarget = exactPreference.target
     if (
         !exactTarget.isExactConversation ||

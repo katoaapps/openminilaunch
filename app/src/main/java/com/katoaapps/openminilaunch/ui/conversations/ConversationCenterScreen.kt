@@ -298,6 +298,8 @@ internal fun ConversationCenterScreen(
                                 messages = orderedMessages,
                                 favoriteRowStyles = favoriteRowStyles,
                                 favoriteContacts = favoriteContactsByMessage,
+                                linkedAndroidClientMessageIds =
+                                    messageFavorites.linkedAndroidClientMessageIds,
                                 actions = actions,
                                 favoriteMessageIds = messageFavorites.favoriteMessageIds,
                                 pendingFavoriteMessageIds = messageFavorites.pendingMessageIds,

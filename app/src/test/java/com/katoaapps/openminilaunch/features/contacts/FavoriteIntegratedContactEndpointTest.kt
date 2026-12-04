@@ -5,6 +5,7 @@ import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartCompose
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
+import com.katoaapps.openminilaunch.model.launcherShortcutSelectionKey
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -31,6 +32,19 @@ class FavoriteIntegratedContactEndpointTest {
         assertEquals(
             first,
             favorite(first, second).preferredMessageEndpoint(SmartComposeRoutePreference.Inherit),
+        )
+    }
+
+    @Test fun topLevelFavoriteShortcutKeysPreserveAppAndProfileIdentity() {
+        val personal = shortcut(userSerial = 1L, shortcutId = "conversation")
+        val work = shortcut(userSerial = 9L, shortcutId = "conversation")
+
+        assertEquals(
+            setOf(
+                launcherShortcutSelectionKey(1L, PACKAGE_NAME, "conversation"),
+                launcherShortcutSelectionKey(9L, PACKAGE_NAME, "conversation"),
+            ),
+            listOf(favorite(personal, work)).conversationShortcutSelectionKeys(),
         )
     }
 

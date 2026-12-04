@@ -37,6 +37,7 @@ internal fun MessageList(
     messages: List<NotificationConversation>,
     favoriteRowStyles: Map<String, MessageFavoriteRowStyle>,
     favoriteContacts: Map<String, FavoriteContact>,
+    linkedAndroidClientMessageIds: Set<String>,
     actions: DeviceActions,
     favoriteMessageIds: Set<String>,
     pendingFavoriteMessageIds: Set<String>,
@@ -60,6 +61,7 @@ internal fun MessageList(
             MessageCard(
                 message = message,
                 favoriteContact = favoriteContacts[message.id],
+                linkedAndroidClient = message.id in linkedAndroidClientMessageIds,
                 actions = actions,
                 favoriteStyle = favoriteRowStyles[message.id],
                 favorite = message.id in favoriteMessageIds,

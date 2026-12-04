@@ -52,6 +52,7 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
             put("detail", recipient.detail)
             put("entered", recipient.userEntered)
             put("lookupKey", recipient.contactLookupKey.orEmpty())
+            put("favoriteEndpoint", recipient.favoriteEndpointFingerprint.orEmpty())
             put("package", providerPackage.orEmpty())
             put("providerRouteOverridden", providerRouteOverridden)
         }
@@ -69,6 +70,7 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
                 put("fallbackName", fallback.displayName)
                 put("fallbackDetail", fallback.detail)
                 put("fallbackLookupKey", fallback.contactLookupKey.orEmpty())
+                put("fallbackFavoriteEndpoint", fallback.favoriteEndpointFingerprint.orEmpty())
             }
         }
         is SelectedMessageRecipient.ActiveConversationRecipient -> {
@@ -90,6 +92,8 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                 detail = json.getString("detail"),
                 userEntered = json.optBoolean("entered"),
                 contactLookupKey = json.optString("lookupKey").takeIf(String::isNotBlank),
+                favoriteEndpointFingerprint = json.optString("favoriteEndpoint")
+                    .takeIf(String::isNotBlank),
             ),
             providerPackage = json.optString("package").takeIf(String::isNotBlank),
             providerRouteOverridden = json.optBoolean("providerRouteOverridden"),
@@ -114,6 +118,8 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                         },
                         detail = json.optString("fallbackDetail"),
                         contactLookupKey = json.optString("fallbackLookupKey")
+                            .takeIf(String::isNotBlank),
+                        favoriteEndpointFingerprint = json.optString("fallbackFavoriteEndpoint")
                             .takeIf(String::isNotBlank),
                     )
                 },

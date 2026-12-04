@@ -5,6 +5,8 @@ import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
@@ -514,6 +516,58 @@ class FavoriteIntegratedContactStoreTest {
             ),
         )
         assertEquals(1, contactStore.contacts().single().endpoints.size)
+    }
+
+    @Test fun shortcutLinkedToAndroidContactCannotBecomeTopLevelFavorite() {
+        val contactStore = FavoriteIntegratedContactStore(
+            EncryptedFavoriteIntegratedContactPersistence(
+                MemoryContactDataStorage(),
+                testCipher(),
+            ),
+        )
+        val routeStore = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(
+                CoordinatorRouteStorage(),
+                testRouteCipher(),
+            ),
+        )
+        val coordinator = FavoriteConversationShortcutCoordinator(
+            integratedContacts = contactStore,
+            preferences = routeStore,
+            identityFingerprinter = TestIdentityFingerprinter,
+        )
+        val shortcut = shortcut("family", "Family chat")
+        val preferenceTarget = SmartComposeRoutePreferenceTarget.fromConversationShortcut(
+            integrationId = "example-chat",
+            shortcut = shortcut,
+            identityFingerprinter = TestIdentityFingerprinter,
+        )
+        val client = FavoriteMessagingClient.Shortcut(
+            packageName = shortcut.packageName,
+            shortcutId = shortcut.shortcutId,
+            userSerial = shortcut.userSerial,
+            workProfile = shortcut.isWorkProfile,
+            label = shortcut.label,
+            preferenceTarget = preferenceTarget,
+        )
+        assertTrue(
+            routeStore.updateMessagingClients(
+                contactId = FavoriteContactId.Android("android-owner"),
+                endpointFingerprint = "endpoint",
+                mapping = FavoriteMessagingClientMapping(listOf(client), client.key),
+            ),
+        )
+
+        assertEquals(
+            FavoriteConversationShortcutStarResult.Failed,
+            coordinator.star(
+                shortcut = shortcut,
+                integrationId = "example-chat",
+                exactFavoriteId = null,
+                group = true,
+            ),
+        )
+        assertTrue(contactStore.contacts().isEmpty())
     }
 
     @Test fun callerCannotAttachShortcutToAnUnrelatedAndroidFavorite() {

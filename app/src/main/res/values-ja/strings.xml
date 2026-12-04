@@ -1179,4 +1179,17 @@
     <string name="smart_compose_temporarily_unavailable">現在 Smart Compose を使用できません。メッセージはここに残っています。</string>
     <string name="smart_compose_provider_unavailable">%1$s を開けませんでした。メッセージはここに残っています。</string>
     <string name="smart_compose_provider_fallback_opened">%1$s を使用できなかったため、メッセージをシステム メッセージで準備しました。</string>
+    <string name="linked_messaging_clients">リンク済みチャット</string>
+    <string name="link_messaging_clients">チャットをリンク</string>
+    <string name="link_clients">チャットをリンク</string>
+    <string name="choose_number_before_linking_clients">チャットをリンクする前に、上の番号を選択してください。</string>
+    <string name="preferred_messenger">優先メッセンジャー</string>
+    <string name="link_messaging_clients_description">この連絡先で使用するメインのメッセージアプリとチャットを選択します。</string>
+    <string name="main_messenger_app">メインのメッセージアプリ</string>
+    <string name="choose_one_label">%1$s（1つ選択）</string>
+    <string name="client_of_contact">%1$s のチャット</string>
+    <string name="choose_messaging_client">メッセンジャーを選択</string>
+    <string name="choose_messaging_client_description">この連絡先にリンクされているチャットを選択します。保存済みの返信がある場合はMinkがスマート作成を使用し、ない場合は下書きを保持します。</string>
+    <string name="open_chats">チャットを開く</string>
+    <string name="open_in_contacts">連絡先で開く</string>
 </resources>

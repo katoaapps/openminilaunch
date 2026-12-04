@@ -1179,4 +1179,17 @@
     <string name="smart_compose_temporarily_unavailable">智能撰写暂时不可用。您的消息仍保留在这里。</string>
     <string name="smart_compose_provider_unavailable">无法打开 %1$s。您的消息仍保留在这里。</string>
     <string name="smart_compose_provider_fallback_opened">%1$s 不可用，因此您的消息已在系统信息中准备就绪。</string>
+    <string name="linked_messaging_clients">已关联的聊天</string>
+    <string name="link_messaging_clients">关联聊天</string>
+    <string name="link_clients">关联聊天</string>
+    <string name="choose_number_before_linking_clients">请先在上方选择号码，再关联聊天。</string>
+    <string name="preferred_messenger">首选消息客户端</string>
+    <string name="link_messaging_clients_description">选择用于此联系人的主要消息应用和聊天。</string>
+    <string name="main_messenger_app">主要消息应用</string>
+    <string name="choose_one_label">%1$s（选择 1 个）</string>
+    <string name="client_of_contact">%1$s 的聊天</string>
+    <string name="choose_messaging_client">选择消息客户端</string>
+    <string name="choose_messaging_client_description">选择与此联系人关联的聊天。当有已保存的回复时，Mink 会使用智能撰写；否则会保留你的草稿。</string>
+    <string name="open_chats">打开聊天</string>
+    <string name="open_in_contacts">在通讯录中打开</string>
 </resources>

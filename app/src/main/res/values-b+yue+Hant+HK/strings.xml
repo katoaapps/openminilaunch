@@ -1179,4 +1179,17 @@
     <string name="smart_compose_temporarily_unavailable">Smart Compose 暫時未能使用。你嘅訊息仍然保留喺度。</string>
     <string name="smart_compose_provider_unavailable">未能開啟 %1$s。你嘅訊息仍然保留喺度。</string>
     <string name="smart_compose_provider_fallback_opened">%1$s 未能使用，所以你嘅訊息已喺系統訊息準備好。</string>
+    <string name="linked_messaging_clients">已連結嘅對話</string>
+    <string name="link_messaging_clients">連結對話</string>
+    <string name="link_clients">連結對話</string>
+    <string name="choose_number_before_linking_clients">連結對話前，請先喺上面揀一個號碼。</string>
+    <string name="preferred_messenger">偏好通訊工具</string>
+    <string name="link_messaging_clients_description">揀選用於呢位聯絡人嘅主要通訊應用程式同對話。</string>
+    <string name="main_messenger_app">主要通訊應用程式</string>
+    <string name="choose_one_label">%1$s（揀 1 個）</string>
+    <string name="client_of_contact">%1$s 嘅對話</string>
+    <string name="choose_messaging_client">揀選通訊工具</string>
+    <string name="choose_messaging_client_description">揀選一個已連結到呢位聯絡人嘅對話。有已儲存回覆時，Mink 會使用智能撰寫；否則會保留你嘅草稿。</string>
+    <string name="open_chats">開啟對話</string>
+    <string name="open_in_contacts">喺通訊錄開啟</string>
 </resources>

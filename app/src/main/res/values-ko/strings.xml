@@ -1179,4 +1179,17 @@
     <string name="smart_compose_temporarily_unavailable">지금은 Smart Compose를 사용할 수 없습니다. 메시지는 여기에 남아 있습니다.</string>
     <string name="smart_compose_provider_unavailable">%1$s을(를) 열 수 없습니다. 메시지는 여기에 남아 있습니다.</string>
     <string name="smart_compose_provider_fallback_opened">%1$s을(를) 사용할 수 없어 시스템 메시지에 메시지를 준비했습니다.</string>
+    <string name="linked_messaging_clients">연결된 채팅</string>
+    <string name="link_messaging_clients">채팅 연결</string>
+    <string name="link_clients">채팅 연결</string>
+    <string name="choose_number_before_linking_clients">채팅을 연결하기 전에 위에서 번호를 선택하세요.</string>
+    <string name="preferred_messenger">기본 메신저</string>
+    <string name="link_messaging_clients_description">이 연락처에 사용할 기본 메시지 앱과 채팅을 선택하세요.</string>
+    <string name="main_messenger_app">기본 메시지 앱</string>
+    <string name="choose_one_label">%1$s (1개 선택)</string>
+    <string name="client_of_contact">%1$s의 채팅</string>
+    <string name="choose_messaging_client">메신저 선택</string>
+    <string name="choose_messaging_client_description">이 연락처에 연결된 채팅 중 하나를 선택하세요. 저장된 답장이 있으면 Mink가 스마트 작성을 사용하고, 없으면 초안을 유지합니다.</string>
+    <string name="open_chats">채팅 열기</string>
+    <string name="open_in_contacts">연락처에서 열기</string>
 </resources>

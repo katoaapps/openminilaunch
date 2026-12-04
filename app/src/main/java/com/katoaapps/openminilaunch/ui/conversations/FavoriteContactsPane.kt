@@ -23,11 +23,13 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.katoaapps.openminilaunch.R
+import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsRepository
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactCatalog
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactAddResult
+import com.katoaapps.openminilaunch.features.contacts.conversationShortcutSelectionKeys
 import com.katoaapps.openminilaunch.features.contacts.preferredMessageEndpoint
 import com.katoaapps.openminilaunch.features.demo.DemoFavoriteData
 import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResult
@@ -39,16 +41,23 @@ import com.katoaapps.openminilaunch.model.AndroidPhoneSelection
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
+import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.model.LauncherAppTarget
 import com.katoaapps.openminilaunch.model.favoritePhoneFingerprint
 import com.katoaapps.openminilaunch.model.launcherShortcutSelectionKey
+import com.katoaapps.openminilaunch.model.messagePreference
+import com.katoaapps.openminilaunch.model.messagingClients
 import com.katoaapps.openminilaunch.model.phoneSelection
 import com.katoaapps.openminilaunch.model.preferredPhone
 import com.katoaapps.openminilaunch.model.resolvePackage
+import com.katoaapps.openminilaunch.model.uniquePhones
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.platform.isPermanentlyDenied
 import com.katoaapps.openminilaunch.platform.supportsDirectCalls
@@ -74,6 +83,7 @@ internal fun FavoriteContactsPane(
             attentionColorFor = store::demoFavoriteAttentionColor,
             integratedAvailability = emptyMap(),
             integratedCallAvailability = emptyMap(),
+            linkedMessagingClients = emptyMap(),
             onOpen = { contact -> selectedContact = contact as? FavoriteAndroidContact },
             onAddPerson = {},
             onReorder = {},
@@ -83,8 +93,13 @@ internal fun FavoriteContactsPane(
             FavoriteAndroidContactActionDialog(
                 contact = contact,
                 routes = FavoriteContactActionRoutes(),
-                messagingOptions = emptyList(),
+                messagingClientMapping = FavoriteMessagingClientMapping(),
+                messagingAppClients = emptyList(),
+                messagingShortcutClients = emptyList(),
+                messagingEndpointReady = true,
                 callingOptions = emptyList(),
+                actions = actions,
+                shortcutsRevision = 0L,
                 preferredPhone = contact.phones.firstOrNull(),
                 attentionColorArgb = store.demoFavoriteAttentionColor(contact.id),
                 onAction = {
@@ -95,7 +110,7 @@ internal fun FavoriteContactsPane(
                     ).show()
                 },
                 onPreferredPhone = {},
-                onMessageRoute = {},
+                onMessagingClientMapping = {},
                 onCallRoute = {},
                 onAttentionColor = { color ->
                     store.updateDemoFavoriteAttentionColor(contact.id, color)
@@ -177,6 +192,8 @@ private fun FavoriteContactsContent(
         }
     }
     val routeStore = remember(context) { FavoriteContactRouteStore(context.applicationContext) }
+    val persistedRouteRevision by routeStore.revision.collectAsState()
+    val smartComposeRuntime = context.smartComposeRouteRuntime
     val orderStore = store.favoriteContactOrderStore
     val attentionColorStore = store.favoriteAttentionColorStore
     val integratedStore = store.favoriteIntegratedContactStore
@@ -239,6 +256,9 @@ private fun FavoriteContactsContent(
     ) {
         value = withContext(Dispatchers.IO) { integratedStore.contacts() }
     }
+    val topLevelFavoriteShortcutKeys = remember(storedIntegratedContacts) {
+        storedIntegratedContacts.orEmpty().conversationShortcutSelectionKeys()
+    }
     val integratedContacts = remember(
         storedIntegratedContacts,
         shortcutsRevision,
@@ -259,7 +279,26 @@ private fun FavoriteContactsContent(
                 FavoriteActionAppOptions(
                     messaging = actions.messagingProviderOptions().filter { it.installed },
                     calling = actions.callingAppOptions(),
+                    installedApps = actions.installedApps(),
                 )
+            }
+        }
+    }
+    val messagingAppClients = remember(
+        actionAppOptions.messaging,
+        actionAppOptions.installedApps,
+    ) {
+        actionAppOptions.messaging.flatMap { option ->
+            option.toFavoriteMessagingAppClients(actionAppOptions.installedApps)
+        }
+    }
+    val messagingShortcutClients = remember(shortcutsRevision, resumeRevision) {
+        actions.recentConversationShortcuts(
+            sendAutomatically = false,
+            preferredMessagingPackage = null,
+        ).mapNotNull { shortcut ->
+            smartComposeRuntime.preferenceForConversation(shortcut)?.let { preference ->
+                shortcut.toFavoriteMessagingShortcutClient(preference)
             }
         }
     }
@@ -320,6 +359,22 @@ private fun FavoriteContactsContent(
                 ?: orderStore.applyTo(combined)
         } }
     }
+    val linkedMessagingClients by produceState(
+        initialValue = emptyMap<FavoriteContactId.Android, List<FavoriteMessagingClient>>(),
+        key1 = contacts,
+        key2 = routeRevision,
+        key3 = persistedRouteRevision,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            contacts.orEmpty().associate { contact ->
+                contact.id to routeStore.routes(contact.id)
+                    .messagingClientsByEndpoint
+                    .values
+                    .flatMap(FavoriteMessagingClientMapping::linkedClients)
+                    .distinctBy(FavoriteMessagingClient::key)
+            }
+        }
+    }
     val integratedAvailability = remember(
         integratedContacts,
         shortcutsRevision,
@@ -360,6 +415,8 @@ private fun FavoriteContactsContent(
         action: FavoriteContactAction,
     ) {
         val routes = routeStore.routes(contact.id)
+        val endpointFingerprint = favoritePhoneFingerprint(contact.id, phone.normalizedNumber)
+        val messagePreference = routes.messagePreference(endpointFingerprint)
         when (action) {
             FavoriteContactAction.MESSAGE -> {
                 onComposeMessage(
@@ -368,8 +425,9 @@ private fun FavoriteContactsContent(
                         displayName = contact.displayName,
                         detail = phone.label,
                         contactLookupKey = contact.id.lookupKey,
+                        favoriteEndpointFingerprint = endpointFingerprint,
                     ),
-                    routes.message.toContactAppRoute(),
+                    messagePreference.toContactAppRoute(),
                 )
             }
             FavoriteContactAction.CALL -> {
@@ -383,9 +441,10 @@ private fun FavoriteContactsContent(
                         displayName = contact.displayName,
                         detail = phone.label,
                         contactLookupKey = contact.id.lookupKey,
+                        favoriteEndpointFingerprint = endpointFingerprint,
                     ),
                     body = "",
-                    preferredPackage = routes.message.resolvePackage(
+                    preferredPackage = messagePreference.resolvePackage(
                         store.preferredMessagingPackage,
                     ),
                 )
@@ -524,6 +583,7 @@ private fun FavoriteContactsContent(
             attentionColorFor = attentionColorStore::color,
             integratedAvailability = integratedAvailability,
             integratedCallAvailability = integratedCallAvailability,
+            linkedMessagingClients = linkedMessagingClients,
             onOpen = { contact ->
                 when (contact) {
                     is FavoriteAndroidContact -> selectedContact = contact
@@ -552,11 +612,69 @@ private fun FavoriteContactsContent(
         val preferredPhone = remember(contact.phones, contact.id, contactRoutes) {
             contact.preferredPhone(contact.id, contactRoutes.preferredPhoneFingerprint)
         }
+        val messagingEndpoint = preferredPhone ?: contact.uniquePhones().singleOrNull()
+        val endpointFingerprint = messagingEndpoint?.let { phone ->
+            favoritePhoneFingerprint(contact.id, phone.normalizedNumber)
+        }
+        val storedMessagingMapping = contactRoutes.messagingClients(endpointFingerprint)
+        val messagingMapping = remember(
+            endpointFingerprint,
+            storedMessagingMapping,
+            contactRoutes.message,
+            messagingAppClients,
+        ) {
+            if (
+                endpointFingerprint != null &&
+                endpointFingerprint !in contactRoutes.messagingClientsByEndpoint &&
+                contactRoutes.message != SmartComposeRoutePreference.Inherit
+            ) {
+                val legacyPackage = when (contactRoutes.message) {
+                    SmartComposeRoutePreference.SystemMessages -> actionAppOptions.messaging
+                        .firstOrNull { option -> option.systemDefault }
+                        ?.installedPackageName
+                    is SmartComposeRoutePreference.Integration ->
+                        contactRoutes.message.target.packageName
+                    SmartComposeRoutePreference.Inherit -> null
+                }
+                messagingAppClients.firstOrNull { client ->
+                    !client.workProfile && client.packageName == legacyPackage
+                }?.let { client ->
+                    FavoriteMessagingClientMapping(
+                        linkedClients = listOf(client),
+                        preferredClientKey = client.key,
+                    )
+                } ?: storedMessagingMapping
+            } else {
+                storedMessagingMapping
+            }
+        }
+        val unavailableShortcutKeys = remember(
+            contact.id,
+            routeRevision,
+            topLevelFavoriteShortcutKeys,
+        ) {
+            topLevelFavoriteShortcutKeys + routeStore.linkedMessagingShortcutKeys(
+                excludingContactId = contact.id,
+            )
+        }
+        val availableMessagingShortcutClients = remember(
+            messagingShortcutClients,
+            unavailableShortcutKeys,
+        ) {
+            messagingShortcutClients.filterNot { client ->
+                client.key in unavailableShortcutKeys
+            }
+        }
         FavoriteAndroidContactActionDialog(
             contact = contact,
             routes = contactRoutes,
-            messagingOptions = actionAppOptions.messaging,
+            messagingClientMapping = messagingMapping,
+            messagingAppClients = messagingAppClients,
+            messagingShortcutClients = availableMessagingShortcutClients,
+            messagingEndpointReady = endpointFingerprint != null,
             callingOptions = actionAppOptions.calling,
+            actions = actions,
+            shortcutsRevision = shortcutsRevision,
             preferredPhone = preferredPhone,
             attentionColorArgb = attentionColorStore.color(contact.id),
             onAction = { requestAction(contact, it) },
@@ -567,9 +685,16 @@ private fun FavoriteContactsContent(
                 )
                 routeRevision++
             },
-            onMessageRoute = { route ->
-                routeStore.updateMessage(contact.id, route)
-                routeRevision++
+            onMessagingClientMapping = { mapping ->
+                endpointFingerprint?.let { fingerprint ->
+                    routeStore.updateMessagingClients(
+                        contactId = contact.id,
+                        endpointFingerprint = fingerprint,
+                        mapping = mapping,
+                        reservedShortcutKeys = topLevelFavoriteShortcutKeys,
+                    )
+                    routeRevision++
+                }
             },
             onCallRoute = { route ->
                 routeStore.updateCall(contact.id, route)
@@ -880,4 +1005,5 @@ private data class FavoriteActionAppOptions(
     val messaging: List<com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption> =
         emptyList(),
     val calling: List<com.katoaapps.openminilaunch.features.contacts.CallingAppOption> = emptyList(),
+    val installedApps: List<LauncherAppTarget> = emptyList(),
 )

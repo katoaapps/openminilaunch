@@ -5,6 +5,7 @@ import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartCompose
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +58,48 @@ internal class FavoriteContactRouteStore internal constructor(
             it.copy(preferredPhoneFingerprint = fingerprint?.takeIf(String::isNotBlank))
         }
     }
+
+    @Synchronized
+    fun updateMessagingClients(
+        contactId: FavoriteContactId.Android,
+        endpointFingerprint: String,
+        mapping: FavoriteMessagingClientMapping,
+        reservedShortcutKeys: Set<String> = emptySet(),
+    ): Boolean {
+        if (endpointFingerprint.isBlank()) return false
+        val existingKeys = routes(contactId).messagingClientsByEndpoint[endpointFingerprint]
+            ?.linkedShortcutKeys
+            .orEmpty()
+        val unavailableKeys = reservedShortcutKeys + linkedMessagingShortcutKeys(
+            excludingContactId = contactId,
+        )
+        if ((mapping.linkedShortcutKeys - existingKeys).any(unavailableKeys::contains)) {
+            return false
+        }
+        return update(contactId) { current ->
+            val clientsByEndpoint = current.messagingClientsByEndpoint.toMutableMap().apply {
+                if (mapping.linkedClients.isEmpty()) remove(endpointFingerprint)
+                else put(endpointFingerprint, mapping)
+            }
+            current.copy(
+                // Android-contact routing now comes from its endpoint-scoped client mapping.
+                message = SmartComposeRoutePreference.Inherit,
+                messagingClientsByEndpoint = clientsByEndpoint,
+            )
+        }
+    }
+
+    /** Shortcuts claimed by Android-contact mappings, optionally excluding one contact owner. */
+    @Synchronized
+    fun linkedMessagingShortcutKeys(
+        excludingContactId: FavoriteContactId.Android? = null,
+    ): Set<String> = allRoutes().asSequence()
+        .filterNot { (storageKey, _) -> storageKey == excludingContactId?.storageKey }
+        .flatMap { (_, routes) ->
+            routes.messagingClientsByEndpoint.values.asSequence()
+        }
+        .flatMap { mapping -> mapping.linkedShortcutKeys.asSequence() }
+        .toSet()
 
     private fun update(
         contactId: FavoriteContactId,
@@ -135,4 +178,5 @@ private fun SmartComposeRoutePreference.normalized(): SmartComposeRoutePreferenc
 private fun FavoriteContactActionRoutes.isInherited(): Boolean =
     message == SmartComposeRoutePreference.Inherit &&
         call == ContactAppRoute.Inherit &&
-        preferredPhoneFingerprint == null
+        preferredPhoneFingerprint == null &&
+        messagingClientsByEndpoint.isEmpty()

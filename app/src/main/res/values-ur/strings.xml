@@ -1179,4 +1179,17 @@
     <string name="smart_compose_temporarily_unavailable">Smart Compose فی الحال دستیاب نہیں ہے۔ آپ کا پیغام یہیں موجود ہے۔</string>
     <string name="smart_compose_provider_unavailable">%1$s نہیں کھولا جا سکا۔ آپ کا پیغام یہیں موجود ہے۔</string>
     <string name="smart_compose_provider_fallback_opened">%1$s دستیاب نہیں تھا، اس لیے آپ کا پیغام سسٹم میسجز میں تیار ہے۔</string>
+    <string name="linked_messaging_clients">لنک کردہ چیٹس</string>
+    <string name="link_messaging_clients">چیٹس لنک کریں</string>
+    <string name="link_clients">چیٹس لنک کریں</string>
+    <string name="choose_number_before_linking_clients">چیٹس لنک کرنے سے پہلے اوپر ایک نمبر منتخب کریں۔</string>
+    <string name="preferred_messenger">ترجیحی میسنجر</string>
+    <string name="link_messaging_clients_description">اس رابطے کے لیے مرکزی میسجنگ ایپ اور چیٹس منتخب کریں۔</string>
+    <string name="main_messenger_app">مرکزی میسجنگ ایپ</string>
+    <string name="choose_one_label">%1$s (1 منتخب کریں)</string>
+    <string name="client_of_contact">%1$s کی چیٹ</string>
+    <string name="choose_messaging_client">میسنجر منتخب کریں</string>
+    <string name="choose_messaging_client_description">اس رابطے سے لنک کردہ چیٹس میں سے ایک منتخب کریں۔ محفوظ جواب دستیاب ہو تو Mink اسمارٹ کمپوز استعمال کرے گا، ورنہ آپ کا مسودہ محفوظ رکھے گا۔</string>
+    <string name="open_chats">چیٹس کھولیں</string>
+    <string name="open_in_contacts">رابطوں میں کھولیں</string>
 </resources>

@@ -161,6 +161,8 @@ class DeviceActions(private val context: Context) {
 
     fun installedApps(): List<LauncherAppTarget> = launcherAppRepository.targets()
 
+    fun personalUserSerial(): Long = launcherAppRepository.personalUserSerial()
+
     /** Apps plus in-process game destinations that may occupy launcher-owned surfaces. */
     internal fun selectableApps(): List<LauncherTarget> = installedApps() + sableGames.targets()
 

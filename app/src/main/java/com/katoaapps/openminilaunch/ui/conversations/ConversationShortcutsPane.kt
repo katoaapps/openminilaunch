@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -40,10 +41,12 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.data.conversationShortcutProviderKey
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteConversationShortcutStarResult
+import com.katoaapps.openminilaunch.features.contacts.conversationShortcutSelectionKeys
 import com.katoaapps.openminilaunch.features.contacts.findExactConversationShortcutFavoriteId
 import com.katoaapps.openminilaunch.features.contacts.starFavoriteConversationShortcut
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.FavoriteContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.smartComposeRouteRuntime
@@ -60,6 +63,16 @@ internal data class ConversationShortcutPublisher(
     val shortcuts: List<LauncherShortcutTarget>,
 ) {
     val providerKey: String = conversationShortcutProviderKey(packageName, userSerial)
+}
+
+internal fun List<ConversationShortcutPublisher>.withoutClaimedShortcuts(
+    claimedShortcutKeys: Set<String>,
+): List<ConversationShortcutPublisher> = mapNotNull { publisher ->
+    publisher.copy(
+        shortcuts = publisher.shortcuts.filterNot { shortcut ->
+            shortcut.selectionKey in claimedShortcutKeys
+        },
+    ).takeIf { it.shortcuts.isNotEmpty() }
 }
 
 /** Available integrated conversation shortcuts, grouped and filtered by app/profile provider. */
@@ -96,12 +109,6 @@ internal fun ConversationShortcutsPane(
                 )
             }
     }
-    val visiblePublishers = publishers.filter { publisher ->
-        store.isConversationShortcutProviderVisible(
-            packageName = publisher.packageName,
-            userSerial = publisher.userSerial,
-        )
-    }
     val favoriteShortcutKeys by produceState(
         initialValue = emptySet(),
         shortcuts,
@@ -128,6 +135,18 @@ internal fun ConversationShortcutsPane(
     }
     var pendingShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
     var locallyStarredShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
+    val linkedShortcutKeys by produceState<Set<String>?>(
+        initialValue = null,
+        key1 = favoriteRouteRevision,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            favoriteRoutes.linkedMessagingShortcutKeys()
+        }
+    }
+    val topLevelFavoriteShortcutKeys = remember(favorites) {
+        favorites.filterIsInstance<FavoriteIntegratedContact>()
+            .conversationShortcutSelectionKeys()
+    }
 
     LaunchedEffect(shortcuts, favoriteShortcutKeys) {
         val availableShortcutKeys = shortcuts.mapTo(
@@ -137,6 +156,28 @@ internal fun ConversationShortcutsPane(
         locallyStarredShortcutKeys = locallyStarredShortcutKeys.filter { shortcutKey ->
             shortcutKey in availableShortcutKeys && shortcutKey !in favoriteShortcutKeys
         }.toSet()
+    }
+    val claimedShortcutKeys = remember(
+        favoriteShortcutKeys,
+        topLevelFavoriteShortcutKeys,
+        linkedShortcutKeys,
+        locallyStarredShortcutKeys,
+    ) {
+        favoriteShortcutKeys + topLevelFavoriteShortcutKeys +
+            linkedShortcutKeys.orEmpty() + locallyStarredShortcutKeys
+    }
+    val availablePublishers = remember(publishers, claimedShortcutKeys, linkedShortcutKeys) {
+        if (linkedShortcutKeys == null) {
+            emptyList()
+        } else {
+            publishers.withoutClaimedShortcuts(claimedShortcutKeys)
+        }
+    }
+    val visiblePublishers = availablePublishers.filter { publisher ->
+        store.isConversationShortcutProviderVisible(
+            packageName = publisher.packageName,
+            userSerial = publisher.userSerial,
+        )
     }
 
     Column(Modifier.fillMaxSize()) {
@@ -156,7 +197,16 @@ internal fun ConversationShortcutsPane(
             }
         }
         when {
+            linkedShortcutKeys == null -> Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CircularProgressIndicator()
+            }
             publishers.isEmpty() -> ShortcutEmptyState(
+                message = stringResource(R.string.no_app_shortcuts_found),
+            )
+            availablePublishers.isEmpty() -> ShortcutEmptyState(
                 message = stringResource(R.string.no_app_shortcuts_found),
             )
             visiblePublishers.isEmpty() -> ShortcutEmptyState(

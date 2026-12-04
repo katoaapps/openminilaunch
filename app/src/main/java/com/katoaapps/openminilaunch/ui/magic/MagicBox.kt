@@ -49,7 +49,10 @@ import com.katoaapps.openminilaunch.ui.magic.communication.MagicFavoriteContacts
 import com.katoaapps.openminilaunch.ui.magic.communication.MagicFavoriteContactSelection
 import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import com.katoaapps.openminilaunch.ui.magic.communication.automaticAddressMessageFallback
+import com.katoaapps.openminilaunch.ui.magic.communication.allowsDirectCarrierSms
+import com.katoaapps.openminilaunch.ui.magic.communication.shouldShowAutomaticMessageRecovery
 import com.katoaapps.openminilaunch.ui.magic.communication.detail
+import com.katoaapps.openminilaunch.ui.magic.communication.forClient
 import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversationDraftSend
 import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversationTap
 import com.katoaapps.openminilaunch.ui.magic.communication.MagicActiveConversationTarget
@@ -234,6 +237,9 @@ internal fun MagicBoxContent(
     }
     var pendingAutomaticRouteChoice by remember {
         mutableStateOf<PendingAutomaticMessageRouteChoice?>(null)
+    }
+    var pendingAutomaticClientChoice by remember {
+        mutableStateOf<AutomaticMessageRouteStartResult.NeedsClientChoice?>(null)
     }
     var pendingFavoritePhoneChoice by remember {
         mutableStateOf<MagicFavoriteContactSelection.ChoosePhone?>(null)
@@ -427,6 +433,7 @@ internal fun MagicBoxContent(
         suppressedRouteIds: Set<String> = emptySet(),
     ) {
         pendingAutomaticRouteChoice = null
+        pendingAutomaticClientChoice = null
         smartComposeRouteController.cancelChoice()
         pendingMessagingChoice = draft
         pendingMessagingRecoveryMessage = recoveryMessage
@@ -610,6 +617,7 @@ internal fun MagicBoxContent(
         text = TextFieldValue()
         selectedRecipient = null
         pendingAutomaticRouteChoice = null
+        pendingAutomaticClientChoice = null
         pendingMessagingRecoveryMessage = null
         pendingSuppressedSmartComposeRouteIds = emptySet()
         messagingSubmissionInFlight = false
@@ -904,6 +912,20 @@ internal fun MagicBoxContent(
                 } else {
                     draft.conversationPackage ?: store.preferredMessagingPackage
                 }
+                if (
+                    draft.conversationUserSerial != null &&
+                    draft.conversationUserSerial != actions.personalUserSerial()
+                ) {
+                    showMessagingChooser(
+                        draft = draft,
+                        recoveryMessage = context.getString(
+                            R.string.smart_compose_provider_unavailable,
+                            providerPackage?.let(actions::appLabel)
+                                ?: context.getString(R.string.system_messages),
+                        ),
+                    )
+                    return
+                }
                 val result = openMessagingProvider(
                     draft,
                     providerPackage,
@@ -923,10 +945,19 @@ internal fun MagicBoxContent(
         }
     }
 
-    fun useConversationShortcutDraft(draft: ConversationShortcutDraft) {
-        when (handleRecentConversationDraftSend(draft, actions)) {
-            ConversationShortcutDraftHandoffResult.EXACT_DRAFT_OPENED -> Unit
+    fun useConversationShortcutDraft(draft: ConversationShortcutDraft): Boolean {
+        return when (handleRecentConversationDraftSend(draft, actions)) {
+            ConversationShortcutDraftHandoffResult.EXACT_DRAFT_OPENED -> true
             ConversationShortcutDraftHandoffResult.ADDRESS_DRAFT_REQUIRED -> {
+                if (draft.shortcut.isWorkProfile) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.conversation_draft_unavailable_text_kept),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    refocus()
+                    return false
+                }
                 useExistingAddressMessageFlow(
                     MessageDraft(
                         recipient = checkNotNull(draft.fallbackRecipient),
@@ -935,6 +966,7 @@ internal fun MagicBoxContent(
                         providerRouteOverridden = true,
                     ),
                 )
+                true
             }
             ConversationShortcutDraftHandoffResult.RECIPIENT_PICKER_OPENED -> {
                 Toast.makeText(
@@ -945,6 +977,7 @@ internal fun MagicBoxContent(
                     ),
                     Toast.LENGTH_LONG,
                 ).show()
+                true
             }
             ConversationShortcutDraftHandoffResult.UNAVAILABLE -> {
                 Toast.makeText(
@@ -953,6 +986,7 @@ internal fun MagicBoxContent(
                     Toast.LENGTH_LONG,
                 ).show()
                 refocus()
+                false
             }
         }
     }
@@ -963,6 +997,7 @@ internal fun MagicBoxContent(
         resolvedPreference: SmartComposeRoutePreference? = null,
     ) {
         pendingAutomaticRouteChoice = null
+        pendingAutomaticClientChoice = null
         pendingMessagingChoice = null
         smartComposeRouteController.cancelChoice()
         when (attempt) {
@@ -971,6 +1006,12 @@ internal fun MagicBoxContent(
                     draft = attempt.draft,
                     providerPackageOverride = providerPackageOverride,
                     resolvedPreference = resolvedPreference,
+                    allowDirectSms = allowsDirectCarrierSms(
+                        resolvedPreference = resolvedPreference,
+                        defaultSmsPackage = actions.defaultMessagingPackage(),
+                        personalUserSerial = actions.personalUserSerial(),
+                        sendAutomatically = store.sendMessagesAutomatically,
+                    ),
                 )
             ) {
                 AutomaticAddressMessageFallback.DirectSystemMessage -> {
@@ -994,7 +1035,17 @@ internal fun MagicBoxContent(
         result: AutomaticMessageRouteStartResult.UseFallback,
     ): Boolean {
         val addressAttempt = result.attempt as? AutomaticMessageAttempt.Address ?: return false
-        if (result.reason == AutomaticMessageRouteFallbackReason.NO_SAVED_ROUTE) return false
+        if (!shouldShowAutomaticMessageRecovery(
+                reason = result.reason,
+                draft = addressAttempt.draft,
+                resolvedPreference = result.resolvedPreference,
+                defaultSmsPackage = actions.defaultMessagingPackage(),
+                personalUserSerial = actions.personalUserSerial(),
+                sendAutomatically = store.sendMessagesAutomatically,
+            )
+        ) {
+            return false
+        }
         val providerLabel = when (val preference = result.resolvedPreference) {
             SmartComposeRoutePreference.SystemMessages ->
                 context.getString(R.string.system_messages)
@@ -1028,6 +1079,12 @@ internal fun MagicBoxContent(
                 draft = addressAttempt.draft,
                 providerPackageOverride = null,
                 resolvedPreference = result.resolvedPreference,
+                allowDirectSms = allowsDirectCarrierSms(
+                    resolvedPreference = result.resolvedPreference,
+                    defaultSmsPackage = actions.defaultMessagingPackage(),
+                    personalUserSerial = actions.personalUserSerial(),
+                    sendAutomatically = store.sendMessagesAutomatically,
+                ),
             )
         ) {
             AutomaticAddressMessageFallback.DirectSystemMessage -> addressAttempt.draft.copy(
@@ -1051,6 +1108,7 @@ internal fun MagicBoxContent(
             draft = addressAttempt.draft.copy(
                 conversationPackage = providerPackage,
                 providerRouteOverridden = true,
+                conversationUserSerial = candidate.key.userSerial,
             ),
             recoveryMessage = context.getString(
                 R.string.smart_compose_continue_ready,
@@ -1103,12 +1161,14 @@ internal fun MagicBoxContent(
             SmartComposeRouteDispatchResult.InvalidMessage -> {
                 messagingSubmissionInFlight = false
                 pendingAutomaticRouteChoice = null
+                pendingAutomaticClientChoice = null
                 smartComposeRouteController.cancelChoice()
                 refocus()
             }
             SmartComposeRouteDispatchResult.DuplicateSuppressed -> {
                 messagingSubmissionInFlight = false
                 pendingAutomaticRouteChoice = null
+                pendingAutomaticClientChoice = null
                 smartComposeRouteController.cancelChoice()
                 refocus()
             }
@@ -1159,6 +1219,13 @@ internal fun MagicBoxContent(
                     dispatchSmartCompose(result.pending, result.candidate)
                 is AutomaticMessageRouteStartResult.NeedsChoice -> {
                     pendingAutomaticRouteChoice = result.pending
+                    messagingSubmissionInFlight = false
+                    minkKeyboardMinimized = true
+                    keyboard?.hide()
+                    focusManager.clearFocus(force = true)
+                }
+                is AutomaticMessageRouteStartResult.NeedsClientChoice -> {
+                    pendingAutomaticClientChoice = result
                     messagingSubmissionInFlight = false
                     minkKeyboardMinimized = true
                     keyboard?.hide()
@@ -2220,6 +2287,7 @@ internal fun MagicBoxContent(
     MagicPickerDialogHost(
         messageDraft = pendingMessagingChoice,
         automaticRouteCandidates = pendingAutomaticRouteChoice?.candidates,
+        automaticClientChoices = pendingAutomaticClientChoice?.clients,
         messagingOptions = messagingProviders.options,
         messagingOptionsLoaded = messagingProviders.loaded,
         manualSmartComposeRoutes = manualSmartComposeRoutes.choices,
@@ -2252,6 +2320,31 @@ internal fun MagicBoxContent(
                     option.label,
                 )
             }
+        },
+        onManualMessagingClient = { draft, client ->
+            if (messagingSubmissionInFlight) return@MagicPickerDialogHost
+            messagingSubmissionInFlight = true
+            pendingMessagingChoice = null
+            when (client) {
+                is FavoriteMessagingClient.App -> useExistingAddressMessageFlow(
+                    draft.copy(
+                        conversationPackage = client.packageName,
+                        providerRouteOverridden = true,
+                        conversationUserSerial = client.userSerial,
+                    ),
+                )
+                is FavoriteMessagingClient.Shortcut -> {
+                    val handedOff = useConversationShortcutDraft(
+                        ConversationShortcutDraft(
+                            shortcut = client.toLauncherTarget(),
+                            body = draft.body,
+                            fallbackRecipient = draft.recipient,
+                        ),
+                    )
+                    if (!handedOff) pendingMessagingChoice = draft
+                }
+            }
+            messagingSubmissionInFlight = false
         },
         onManualSmartComposeRoute = ::dispatchManualSmartCompose,
         onMessagingDraftChange = { draft ->
@@ -2292,6 +2385,17 @@ internal fun MagicBoxContent(
         },
         onDismissAutomaticRoutes = {
             pendingAutomaticRouteChoice = null
+            smartComposeRouteController.cancelChoice()
+            refocus()
+        },
+        onAutomaticClient = { client ->
+            pendingAutomaticClientChoice?.let { pending ->
+                pendingAutomaticClientChoice = null
+                beginAutomaticMessage(pending.attempt.forClient(client))
+            }
+        },
+        onDismissAutomaticClients = {
+            pendingAutomaticClientChoice = null
             smartComposeRouteController.cancelChoice()
             refocus()
         },

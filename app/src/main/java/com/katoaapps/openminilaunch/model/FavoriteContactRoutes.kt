@@ -28,7 +28,25 @@ internal data class FavoriteContactActionRoutes(
     val message: SmartComposeRoutePreference = SmartComposeRoutePreference.Inherit,
     val call: ContactAppRoute = ContactAppRoute.Inherit,
     val preferredPhoneFingerprint: String? = null,
+    val messagingClientsByEndpoint: Map<String, FavoriteMessagingClientMapping> = emptyMap(),
 )
+
+internal fun FavoriteContactActionRoutes.messagingClients(
+    endpointFingerprint: String?,
+): FavoriteMessagingClientMapping = endpointFingerprint
+    ?.let(messagingClientsByEndpoint::get)
+    ?: FavoriteMessagingClientMapping()
+
+/** New endpoint mappings win; the legacy package preference remains an upgrade fallback. */
+internal fun FavoriteContactActionRoutes.messagePreference(
+    endpointFingerprint: String?,
+): SmartComposeRoutePreference {
+    val mapping = endpointFingerprint?.let(messagingClientsByEndpoint::get)
+    return when {
+        mapping != null -> mapping.preferredClient?.preference ?: SmartComposeRoutePreference.Inherit
+        else -> message
+    }
+}
 
 /** One-way correlation token; no phone number is copied into Mink's route store. */
 internal fun favoritePhoneFingerprint(

@@ -6,4 +6,5 @@ data class ContactResult(
     val phone: String,
     val phoneLabel: String,
     val lookupKey: String? = null,
+    val normalizedPhone: String? = null,
 )

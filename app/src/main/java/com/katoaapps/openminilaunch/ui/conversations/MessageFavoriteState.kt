@@ -18,6 +18,7 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteConversationShortcutStarResult
 import com.katoaapps.openminilaunch.features.contacts.findExactConversationShortcutFavoriteId
+import com.katoaapps.openminilaunch.features.contacts.findLinkedConversationShortcutAndroidFavoriteId
 import com.katoaapps.openminilaunch.features.contacts.starFavoriteConversationShortcut
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.features.conversations.matchingProviderScopedAndroidFavoriteId
@@ -33,11 +34,17 @@ import kotlinx.coroutines.withContext
 
 internal data class MessageFavoriteState(
     val favoriteIdByMessageId: Map<String, FavoriteContactId>,
+    val linkedAndroidClientMessageIds: Set<String>,
     val pendingMessageIds: Set<String>,
     val star: (NotificationConversation, Offset) -> Unit,
 ) {
     val favoriteMessageIds: Set<String> get() = favoriteIdByMessageId.keys
 }
+
+private data class PersistedMessageFavoriteResolution(
+    val favoriteId: FavoriteContactId,
+    val linkedAndroidClient: Boolean,
+)
 
 /** Resolves favorite ownership without crossing app or profile provider boundaries. */
 @Composable
@@ -45,7 +52,18 @@ internal fun rememberMessageFavoriteIds(
     messages: List<NotificationConversation>,
     favorites: List<FavoriteContact>,
     refreshKey: Any?,
-): Map<String, FavoriteContactId> {
+): Map<String, FavoriteContactId> = rememberMessageFavoriteResolutions(
+    messages = messages,
+    favorites = favorites,
+    refreshKey = refreshKey,
+).mapValues { (_, resolution) -> resolution.favoriteId }
+
+@Composable
+private fun rememberMessageFavoriteResolutions(
+    messages: List<NotificationConversation>,
+    favorites: List<FavoriteContact>,
+    refreshKey: Any?,
+): Map<String, PersistedMessageFavoriteResolution> {
     val context = LocalContext.current
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
@@ -62,7 +80,16 @@ internal fun rememberMessageFavoriteIds(
         value = withContext(Dispatchers.IO) {
             messages.mapNotNull { message ->
                 val shortcut = message.exactMessageShortcut()
-                val exactFavoriteId = shortcut?.let { exactShortcut ->
+                val linkedAndroidFavoriteId = shortcut?.let { exactShortcut ->
+                    findLinkedConversationShortcutAndroidFavoriteId(
+                        shortcut = exactShortcut,
+                        favorites = favorites,
+                        mappingsForFavorite = { favoriteId ->
+                            favoriteRoutes.routes(favoriteId).messagingClientsByEndpoint.values
+                        },
+                    )
+                }
+                val exactFavoriteId = linkedAndroidFavoriteId ?: shortcut?.let { exactShortcut ->
                     findExactConversationShortcutFavoriteId(
                         shortcut = exactShortcut,
                         exactPreference = routeRuntime.preferenceForConversation(exactShortcut)
@@ -81,7 +108,12 @@ internal fun rememberMessageFavoriteIds(
                         favoriteRoutes.routes(candidateId).message
                     },
                 )
-                favoriteId?.let { message.id to it }
+                favoriteId?.let {
+                    message.id to PersistedMessageFavoriteResolution(
+                        favoriteId = it,
+                        linkedAndroidClient = linkedAndroidFavoriteId != null,
+                    )
+                }
             }.toMap()
         }
     }
@@ -110,7 +142,19 @@ internal fun rememberMessageFavoriteState(
     var locallyStarredFavoriteIds by remember {
         mutableStateOf(emptyMap<String, FavoriteContactId>())
     }
-    val persistedFavoriteIds = rememberMessageFavoriteIds(messages, favorites, refreshKey)
+    val persistedFavoriteResolutions = rememberMessageFavoriteResolutions(
+        messages = messages,
+        favorites = favorites,
+        refreshKey = refreshKey,
+    )
+    val persistedFavoriteIds = remember(persistedFavoriteResolutions) {
+        persistedFavoriteResolutions.mapValues { (_, resolution) -> resolution.favoriteId }
+    }
+    val linkedAndroidClientMessageIds = remember(persistedFavoriteResolutions) {
+        persistedFavoriteResolutions.asSequence()
+            .filter { (_, resolution) -> resolution.linkedAndroidClient }
+            .mapTo(mutableSetOf()) { (messageId, _) -> messageId }
+    }
 
     LaunchedEffect(messages, persistedFavoriteIds) {
         val activeMessageIds = messages.mapTo(mutableSetOf(), NotificationConversation::id)
@@ -180,6 +224,7 @@ internal fun rememberMessageFavoriteState(
 
     return MessageFavoriteState(
         favoriteIdByMessageId = persistedFavoriteIds + locallyStarredFavoriteIds,
+        linkedAndroidClientMessageIds = linkedAndroidClientMessageIds,
         pendingMessageIds = pendingMessageIds,
         star = ::starMessage,
     )
