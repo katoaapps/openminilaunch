@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">लिंक की गई चैट</string>
     <string name="link_messaging_clients">चैट लिंक करें</string>
     <string name="link_clients">चैट लिंक करें</string>
+    <string name="link_to_favorite_contact">पसंदीदा संपर्क से लिंक करें</string>
+    <string name="open_linked_favorite_contact">लिंक किया पसंदीदा संपर्क खोलें</string>
+    <string name="link_chat_to_favorite_description">चुनें कि %1$s किस पसंदीदा संपर्क का है।</string>
+    <string name="no_android_favorites_to_link">इस चैट को लिंक करने से पहले Android संपर्क में किसी संपर्क को पसंदीदा बनाएं।</string>
+    <string name="could_not_link_chat">इस चैट को उस पसंदीदा संपर्क से लिंक नहीं किया जा सका।</string>
+    <string name="chat_linked_to_contact">चैट %1$s से लिंक हो गई।</string>
+    <string name="replace_linked_chat">लिंक की गई चैट बदलें?</string>
+    <string name="replace_linked_chat_description">इस ऐप और प्रोफ़ाइल के लिए %1$s पहले से %2$s से लिंक है। इसे बदलें?</string>
+    <string name="replace_linked_chat_action">चैट बदलें</string>
     <string name="choose_number_before_linking_clients">चैट लिंक करने से पहले ऊपर कोई नंबर चुनें।</string>
     <string name="preferred_messenger">पसंदीदा मैसेंजर</string>
     <string name="link_messaging_clients_description">इस संपर्क के लिए मुख्य मैसेजिंग ऐप और चैट चुनें।</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">%1$s की चैट</string>
     <string name="choose_messaging_client">मैसेंजर चुनें</string>
     <string name="choose_messaging_client_description">इस संपर्क से लिंक की गई चैट में से एक चुनें। सेव किया गया जवाब मिलने पर Mink स्मार्ट कंपोज़ का उपयोग करेगा, नहीं तो आपका ड्राफ़्ट सुरक्षित रखेगा।</string>
-    <string name="open_chats">चैट खोलें</string>
     <string name="open_in_contacts">संपर्क में खोलें</string>
 </resources>

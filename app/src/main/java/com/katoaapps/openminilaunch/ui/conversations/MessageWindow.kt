@@ -39,7 +39,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -63,9 +62,8 @@ internal fun MessageWindow(
     displayName: String,
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
-    favorite: Boolean,
-    favoritePending: Boolean,
-    onFavorite: (Offset) -> Unit,
+    linkedToFavorite: Boolean,
+    onLinkToFavorite: () -> Unit,
     goBack: () -> Unit,
     embedded: Boolean,
     launcherKeyboardVisible: Boolean,
@@ -123,9 +121,8 @@ internal fun MessageWindow(
             favoriteContact = favoriteContact,
             actions = actions,
             activity = activity,
-            favorite = favorite,
-            favoritePending = favoritePending,
-            onFavorite = onFavorite,
+            linkedToFavorite = linkedToFavorite,
+            onLinkToFavorite = onLinkToFavorite,
         )
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = Dimens.dp18),
@@ -180,9 +177,8 @@ private fun MessageWindowHeader(
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
     activity: ComponentActivity,
-    favorite: Boolean,
-    favoritePending: Boolean,
-    onFavorite: (Offset) -> Unit,
+    linkedToFavorite: Boolean,
+    onLinkToFavorite: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -215,10 +211,12 @@ private fun MessageWindowHeader(
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val compactHeader = maxWidth <= Dimens.dp420
-        val favoriteDescription = stringResource(
-            R.string.two_part_label,
-            if (favorite) stringResource(R.string.favorites) else stringResource(R.string.add_person),
-            message.name,
+        val linkDescription = stringResource(
+            if (linkedToFavorite) {
+                R.string.open_linked_favorite_contact
+            } else {
+                R.string.link_to_favorite_contact
+            },
         )
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Dimens.dp20, vertical = Dimens.dp6),
@@ -237,14 +235,14 @@ private fun MessageWindowHeader(
                 fontSize = Dimens.sp12,
                 maxLines = 2,
             )
-            ConversationFavoriteButton(
-                favorite = favorite,
-                pending = favoritePending,
-                available = message.shortcutId != null,
-                label = favoriteDescription,
-                onFavorite = onFavorite,
-                modifier = Modifier.size(Dimens.dp32),
-            )
+            if (message.shortcutId != null) {
+                ConversationContactLinkButton(
+                    linked = linkedToFavorite,
+                    label = linkDescription,
+                    onClick = onLinkToFavorite,
+                    modifier = Modifier.size(Dimens.dp32),
+                )
+            }
             if (compactHeader) {
                 IconButton(onClick = ::openMessage) {
                     Icon(

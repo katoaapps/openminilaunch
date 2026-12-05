@@ -1,6 +1,5 @@
 package com.katoaapps.openminilaunch.ui.conversations
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,17 +20,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -40,10 +36,8 @@ import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.data.conversationShortcutProviderKey
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
-import com.katoaapps.openminilaunch.features.contacts.FavoriteConversationShortcutStarResult
 import com.katoaapps.openminilaunch.features.contacts.conversationShortcutSelectionKeys
 import com.katoaapps.openminilaunch.features.contacts.findExactConversationShortcutFavoriteId
-import com.katoaapps.openminilaunch.features.contacts.starFavoriteConversationShortcut
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.FavoriteContact
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
@@ -53,7 +47,6 @@ import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.ui.magic.communication.MagicRecipientRail
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal data class ConversationShortcutPublisher(
@@ -82,11 +75,9 @@ internal fun ConversationShortcutsPane(
     actions: DeviceActions,
     favorites: List<FavoriteContact>,
     shortcutsRevision: Long,
-    onFavoritesChanged: () -> Unit,
-    onShortcutFavorited: (LauncherShortcutTarget, Offset) -> Unit,
+    onLinkToFavorite: (LauncherShortcutTarget) -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     var showAppPicker by remember { mutableStateOf(false) }
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
@@ -133,8 +124,6 @@ internal fun ConversationShortcutsPane(
             }.toSet()
         }
     }
-    var pendingShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
-    var locallyStarredShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
     val linkedShortcutKeys by produceState<Set<String>?>(
         initialValue = null,
         key1 = favoriteRouteRevision,
@@ -148,23 +137,13 @@ internal fun ConversationShortcutsPane(
             .conversationShortcutSelectionKeys()
     }
 
-    LaunchedEffect(shortcuts, favoriteShortcutKeys) {
-        val availableShortcutKeys = shortcuts.mapTo(
-            mutableSetOf(),
-            LauncherShortcutTarget::selectionKey,
-        )
-        locallyStarredShortcutKeys = locallyStarredShortcutKeys.filter { shortcutKey ->
-            shortcutKey in availableShortcutKeys && shortcutKey !in favoriteShortcutKeys
-        }.toSet()
-    }
     val claimedShortcutKeys = remember(
         favoriteShortcutKeys,
         topLevelFavoriteShortcutKeys,
         linkedShortcutKeys,
-        locallyStarredShortcutKeys,
     ) {
         favoriteShortcutKeys + topLevelFavoriteShortcutKeys +
-            linkedShortcutKeys.orEmpty() + locallyStarredShortcutKeys
+            linkedShortcutKeys.orEmpty()
     }
     val availablePublishers = remember(publishers, claimedShortcutKeys, linkedShortcutKeys) {
         if (linkedShortcutKeys == null) {
@@ -243,9 +222,7 @@ internal fun ConversationShortcutsPane(
                                 shortcut = shortcut,
                                 actions = actions,
                                 shortcutsRevision = shortcutsRevision,
-                                favorite = shortcut.selectionKey in favoriteShortcutKeys ||
-                                    shortcut.selectionKey in locallyStarredShortcutKeys,
-                                pending = shortcut.selectionKey in pendingShortcutKeys,
+                                linkedToFavorite = false,
                                 onOpen = {
                                     if (!actions.launchLauncherTarget(shortcut)) {
                                         showConversationShortcutUnavailable(
@@ -255,66 +232,7 @@ internal fun ConversationShortcutsPane(
                                         )
                                     }
                                 },
-                                onFavorite = { sourceCenter ->
-                                    if (
-                                        shortcut.selectionKey in favoriteShortcutKeys ||
-                                        shortcut.selectionKey in locallyStarredShortcutKeys ||
-                                        shortcut.selectionKey in pendingShortcutKeys
-                                    ) {
-                                        return@ConversationShortcutTile
-                                    }
-                                    pendingShortcutKeys += shortcut.selectionKey
-                                    scope.launch {
-                                        val result = withContext(Dispatchers.IO) {
-                                            val exactPreference = routeRuntime
-                                                .preferenceForConversation(shortcut)
-                                                as? SmartComposeRoutePreference.Integration
-                                                ?: return@withContext FavoriteConversationShortcutStarResult.Failed
-                                            val exactFavoriteId = findExactConversationShortcutFavoriteId(
-                                                shortcut = shortcut,
-                                                exactPreference = exactPreference,
-                                                favorites = favorites,
-                                                preferenceForFavorite = { favoriteId ->
-                                                    favoriteRoutes.routes(favoriteId).message
-                                                },
-                                            )
-                                            val isGroup = routeRuntime
-                                                .knownConversationGroupStatus(shortcut)
-                                                ?: false
-                                            starFavoriteConversationShortcut(
-                                                integratedContacts = store.favoriteIntegratedContactStore,
-                                                preferences = favoriteRoutes,
-                                                shortcut = shortcut,
-                                                exactPreference = exactPreference,
-                                                exactFavoriteId = exactFavoriteId,
-                                                group = isGroup,
-                                            )
-                                        }
-                                        pendingShortcutKeys -= shortcut.selectionKey
-                                        when (result) {
-                                            is FavoriteConversationShortcutStarResult.Starred,
-                                            is FavoriteConversationShortcutStarResult.AlreadyStarred -> {
-                                                locallyStarredShortcutKeys += shortcut.selectionKey
-                                                onFavoritesChanged()
-                                                onShortcutFavorited(shortcut, sourceCenter)
-                                                Toast.makeText(
-                                                    context,
-                                                    context.getString(
-                                                        R.string.two_part_label,
-                                                        context.getString(R.string.favorites),
-                                                        appLabel,
-                                                    ),
-                                                    Toast.LENGTH_SHORT,
-                                                ).show()
-                                            }
-                                            FavoriteConversationShortcutStarResult.Failed -> Toast.makeText(
-                                                context,
-                                                R.string.could_not_add_favorite,
-                                                Toast.LENGTH_SHORT,
-                                            ).show()
-                                        }
-                                    }
-                                },
+                                onLinkToFavorite = { onLinkToFavorite(shortcut) },
                             )
                         }
                     }

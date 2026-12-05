@@ -15,33 +15,36 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 
 /** Shared provider presentation for Settings and the one-time Magic Box chooser. */
 @Composable
 internal fun MessagingProviderIcon(
     option: MessagingProviderOption,
+    size: Dp = Dimens.dp46,
 ) {
+    val fallbackIconSize = size * (40f / 46f)
     when {
         option.installedPackageName != null -> AppIcon(
             packageName = option.installedPackageName,
             actions = null,
-            size = Dimens.dp46,
+            size = size,
             contentDescription = option.label,
         )
         option.bundledIconRes != null -> Image(
             painter = painterResource(option.bundledIconRes),
             contentDescription = option.label,
-            modifier = Modifier.size(Dimens.dp46),
+            modifier = Modifier.size(size),
         )
         option.systemDefault -> Icon(
             Icons.Default.Sms,
             contentDescription = option.label,
-            modifier = Modifier.size(Dimens.dp40),
+            modifier = Modifier.size(fallbackIconSize),
         )
         else -> Icon(
             Icons.AutoMirrored.Filled.Send,
             contentDescription = option.label,
-            modifier = Modifier.size(Dimens.dp40),
+            modifier = Modifier.size(fallbackIconSize),
         )
     }
 }

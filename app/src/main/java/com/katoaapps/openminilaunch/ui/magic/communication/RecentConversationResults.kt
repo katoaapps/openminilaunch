@@ -69,13 +69,14 @@ internal data class MagicActiveConversationTarget(
     val conversationId: String,
     val name: String,
     val packageName: String,
+    val userSerial: Long,
     val appName: String,
     val postedAt: Long,
 ) {
-    val selectionKey: String get() = "$conversationId|$packageName"
+    val selectionKey: String get() = "$conversationId|$userSerial|$packageName"
 }
 
-/** Keeps provider identity explicit when Conversations combines one person across several apps. */
+/** Keeps each provider/profile thread explicit when building the Magic Box recents rail. */
 internal fun conversationCenterTargets(
     conversations: List<NotificationConversation>,
     query: String,
@@ -90,18 +91,25 @@ internal fun conversationCenterTargets(
                         notification.appName.lowercase(Locale.ROOT).contains(normalizedQuery)
                     )
             }
-            .groupBy { it.packageName }
-            .map { (packageName, notifications) ->
+            .groupBy { it.packageName to it.userSerial }
+            .map { (providerIdentity, notifications) ->
                 val newest = notifications.maxBy { it.postedAt }
                 MagicActiveConversationTarget(
                     conversationId = conversation.id,
                     name = conversation.name,
-                    packageName = packageName,
+                    packageName = providerIdentity.first,
+                    userSerial = providerIdentity.second,
                     appName = newest.appName,
                     postedAt = newest.postedAt,
                 )
             }
     }.sortedByDescending(MagicActiveConversationTarget::postedAt)
+}
+
+internal fun List<MagicActiveConversationTarget>.filterVisibleProviders(
+    isVisible: (packageName: String, userSerial: Long) -> Boolean,
+): List<MagicActiveConversationTarget> = filter { target ->
+    isVisible(target.packageName, target.userSerial)
 }
 
 @Composable

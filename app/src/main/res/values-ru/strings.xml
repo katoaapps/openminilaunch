@@ -1200,6 +1200,15 @@
     <string name="linked_messaging_clients">Связанные чаты</string>
     <string name="link_messaging_clients">Связать чаты</string>
     <string name="link_clients">Связать чаты</string>
+    <string name="link_to_favorite_contact">Связать с избранным контактом</string>
+    <string name="open_linked_favorite_contact">Открыть связанный избранный контакт</string>
+    <string name="link_chat_to_favorite_description">Выберите избранный контакт, которому принадлежит %1$s.</string>
+    <string name="no_android_favorites_to_link">Добавьте контакт в избранное Android перед связыванием этого чата.</string>
+    <string name="could_not_link_chat">Не удалось связать этот чат с выбранным контактом.</string>
+    <string name="chat_linked_to_contact">Чат связан с %1$s.</string>
+    <string name="replace_linked_chat">Заменить связанный чат?</string>
+    <string name="replace_linked_chat_description">%1$s уже связан с %2$s для этого приложения и профиля. Заменить?</string>
+    <string name="replace_linked_chat_action">Заменить чат</string>
     <string name="choose_number_before_linking_clients">Выберите номер выше, прежде чем связывать чаты.</string>
     <string name="preferred_messenger">Предпочитаемый мессенджер</string>
     <string name="link_messaging_clients_description">Выберите основное приложение для сообщений и чаты для этого контакта.</string>
@@ -1208,6 +1217,5 @@
     <string name="client_of_contact">Чат контакта %1$s</string>
     <string name="choose_messaging_client">Выберите мессенджер</string>
     <string name="choose_messaging_client_description">Выберите один из чатов, связанных с этим контактом. Mink использует умный ввод, когда доступен сохранённый ответ, а иначе сохранит черновик.</string>
-    <string name="open_chats">Открыть чаты</string>
     <string name="open_in_contacts">Открыть в Контактах</string>
 </resources>

@@ -1224,6 +1224,15 @@
     <string name="linked_messaging_clients">Linked chats</string>
     <string name="link_messaging_clients">Link chats</string>
     <string name="link_clients">Link chats</string>
+    <string name="link_to_favorite_contact">Link to favorite contact</string>
+    <string name="open_linked_favorite_contact">Open linked favorite contact</string>
+    <string name="link_chat_to_favorite_description">Choose which favorite contact owns %1$s.</string>
+    <string name="no_android_favorites_to_link">Star a contact in Android Contacts before linking this chat.</string>
+    <string name="could_not_link_chat">This chat couldn’t be linked to that favorite.</string>
+    <string name="chat_linked_to_contact">Chat linked to %1$s.</string>
+    <string name="replace_linked_chat">Replace linked chat?</string>
+    <string name="replace_linked_chat_description">%1$s is already linked to %2$s for this app and profile. Replace it?</string>
+    <string name="replace_linked_chat_action">Replace chat</string>
     <string name="choose_number_before_linking_clients">Choose a preferred number before linking chats.</string>
     <string name="preferred_messenger">Preferred messenger</string>
     <string name="link_messaging_clients_description">Choose a main messenger app and chats for this contact.</string>
@@ -1232,7 +1241,6 @@
     <string name="client_of_contact">Chat of %1$s</string>
     <string name="choose_messaging_client">Choose a messenger</string>
     <string name="choose_messaging_client_description">Choose one of the chats linked to this contact. Mink will use Smart Compose when a saved reply is available and keep your draft if it is not.</string>
-    <string name="open_chats">Open Chats</string>
     <string name="open_in_contacts">Open in Contacts</string>
     <string name="contact_action_apps_description">Choose apps and the software attention-light color for this person.</string>
     <string name="favorite_attention_color">Attention color</string>

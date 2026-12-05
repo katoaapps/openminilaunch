@@ -2,7 +2,6 @@ package com.katoaapps.openminilaunch.ui.conversations
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,11 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,20 +40,15 @@ import com.katoaapps.openminilaunch.features.conversations.shouldShowConversatio
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContact
+import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.PageHeader
 import com.katoaapps.openminilaunch.ui.settings.NotificationAccessDisclosureDialog
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.MinkFeatureColors
-import kotlinx.coroutines.flow.first
 
 private const val CONVERSATION_FEATURE_TOUR_ID = "conversation_feature_tour_v1"
-
-private data class FavoriteShortcutFlight(
-    val shortcut: LauncherShortcutTarget,
-    val start: Offset,
-)
 
 /** Embedded host state; content selection and reply drafts remain owned by Conversation Center. */
 internal data class ConversationCenterUiState(
@@ -92,10 +84,11 @@ internal fun ConversationCenterScreen(
     var selectedMessageId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedSection by rememberSaveable { mutableStateOf(ConversationSection.MESSAGES) }
     var favoriteMutationRevision by remember { mutableIntStateOf(0) }
-    var favoriteTabCenter by remember { mutableStateOf(Offset.Zero) }
-    var favoriteShortcutFlight by remember { mutableStateOf<FavoriteShortcutFlight?>(null) }
-    var favoriteShortcutFlightActive by remember { mutableStateOf(false) }
-    val favoriteShortcutFlightProgress = remember { Animatable(0f) }
+    var shortcutToLink by remember { mutableStateOf<LauncherShortcutTarget?>(null) }
+    var requestedFavoriteContactId by remember {
+        mutableStateOf<FavoriteContactId.Android?>(null)
+    }
+    var requestedFavoriteContactToken by remember { mutableIntStateOf(0) }
     var acknowledgementRevision by remember { mutableIntStateOf(0) }
     var conversationKeyboardVisible by remember { mutableStateOf(false) }
     val messages = ConversationNotificationStore.currentConversations(
@@ -109,27 +102,21 @@ internal fun ConversationCenterScreen(
         refreshKey = shortcutsRevision to favoriteMutationRevision,
         actions = actions,
     )
-    val messageFavorites = rememberMessageFavoriteState(
-        store = store,
-        actions = actions,
+    val messageAssociations = rememberMessageContactAssociationState(
         messages = messages,
         favorites = favoriteContacts,
         refreshKey = favoriteMutationRevision to shortcutsRevision,
-        onFavoritesChanged = { favoriteMutationRevision++ },
-        onShortcutFavorited = { shortcut, sourceCenter ->
-            favoriteShortcutFlight = FavoriteShortcutFlight(shortcut, sourceCenter)
-        },
     )
     val favoriteMatches = remember(
         messages,
         favoriteContacts,
         demoModeEnabled,
-        messageFavorites.favoriteIdByMessageId,
+        messageAssociations.favoriteIdByMessageId,
     ) {
         if (demoModeEnabled) {
             matchDemoFavoriteMessages(messages, favoriteContacts)
         } else {
-            matchFavoriteMessages(messageFavorites.favoriteIdByMessageId, favoriteContacts)
+            matchFavoriteMessages(messageAssociations.favoriteIdByMessageId, favoriteContacts)
         }
     }
     val orderedMessages = remember(messages, favoriteMatches) {
@@ -176,15 +163,12 @@ internal fun ConversationCenterScreen(
     )
     val currentOnUiStateChanged by rememberUpdatedState(onUiStateChanged)
 
-    LaunchedEffect(favoriteShortcutFlight) {
-        val flight = favoriteShortcutFlight ?: return@LaunchedEffect
-        snapshotFlow { favoriteTabCenter }
-            .first { destination -> destination != Offset.Zero && flight.start != Offset.Zero }
-        favoriteShortcutFlightProgress.snapTo(0f)
-        favoriteShortcutFlightActive = true
-        favoriteShortcutFlightProgress.animateTo(1f, favoriteShortcutFlightAnimationSpec())
-        favoriteShortcutFlightActive = false
-        favoriteShortcutFlight = null
+    fun openLinkedFavorite(favoriteId: FavoriteContactId.Android) {
+        selectedMessageId = null
+        conversationKeyboardVisible = false
+        requestedFavoriteContactId = favoriteId
+        requestedFavoriteContactToken++
+        selectedSection = ConversationSection.FAVORITES
     }
 
     LaunchedEffect(uiState) {
@@ -245,11 +229,14 @@ internal fun ConversationCenterScreen(
                         ?: selectedMessage.name,
                     favoriteContact = favoriteContactsByMessage[selectedMessage.id],
                     actions = actions,
-                    favorite = selectedMessage.id in messageFavorites.favoriteMessageIds,
-                    favoritePending = selectedMessage.id in
-                        messageFavorites.pendingMessageIds,
-                    onFavorite = { sourceCenter ->
-                        messageFavorites.star(selectedMessage, sourceCenter)
+                    linkedToFavorite = selectedMessage.id in
+                        messageAssociations.linkedAndroidFavoriteIdByMessageId,
+                    onLinkToFavorite = {
+                        messageAssociations.linkedAndroidFavoriteIdByMessageId[selectedMessage.id]
+                            ?.let(::openLinkedFavorite)
+                            ?: selectedMessage.launcherShortcutTarget(actions)?.let { shortcut ->
+                                shortcutToLink = shortcut
+                            }
                     },
                     goBack = { selectedMessageId = null },
                     embedded = embedded,
@@ -268,9 +255,6 @@ internal fun ConversationCenterScreen(
                     ConversationSectionTabs(
                         selected = selectedSection,
                         onSelected = { selectedSection = it },
-                        onSectionCenterChanged = { section, center ->
-                            if (section == ConversationSection.FAVORITES) favoriteTabCenter = center
-                        },
                     )
                     when (selectedSection) {
                         ConversationSection.FAVORITES -> FavoriteContactsPane(
@@ -278,16 +262,18 @@ internal fun ConversationCenterScreen(
                             actions = actions,
                             onComposeMessage = onComposeMessage,
                             onComposeConversationMessage = onComposeConversationMessage,
+                            requestedAndroidContactId = requestedFavoriteContactId,
+                            requestedContactToken = requestedFavoriteContactToken,
+                            onRequestedContactHandled = {
+                                requestedFavoriteContactId = null
+                            },
                         )
                         ConversationSection.SHORTCUTS -> ConversationShortcutsPane(
                             store = store,
                             actions = actions,
                             favorites = favoriteContacts,
                             shortcutsRevision = shortcutsRevision,
-                            onFavoritesChanged = { favoriteMutationRevision++ },
-                            onShortcutFavorited = { shortcut, start ->
-                                favoriteShortcutFlight = FavoriteShortcutFlight(shortcut, start)
-                            },
+                            onLinkToFavorite = { shortcut -> shortcutToLink = shortcut },
                         )
                         ConversationSection.MESSAGES -> when {
                             !accessGranted && !demoModeEnabled -> {
@@ -298,14 +284,15 @@ internal fun ConversationCenterScreen(
                                 messages = orderedMessages,
                                 favoriteRowStyles = favoriteRowStyles,
                                 favoriteContacts = favoriteContactsByMessage,
-                                linkedAndroidClientMessageIds =
-                                    messageFavorites.linkedAndroidClientMessageIds,
+                                linkedAndroidFavoriteIds =
+                                    messageAssociations.linkedAndroidFavoriteIdByMessageId,
                                 actions = actions,
-                                favoriteMessageIds = messageFavorites.favoriteMessageIds,
-                                pendingFavoriteMessageIds = messageFavorites.pendingMessageIds,
-                                onFavorite = { message, sourceCenter ->
-                                    messageFavorites.star(message, sourceCenter)
+                                onLinkToFavorite = { message ->
+                                    message.launcherShortcutTarget(actions)?.let { shortcut ->
+                                        shortcutToLink = shortcut
+                                    }
                                 },
+                                onOpenLinkedFavorite = ::openLinkedFavorite,
                                 onMessage = { selectedMessageId = it.id },
                             )
                         }
@@ -313,18 +300,20 @@ internal fun ConversationCenterScreen(
                 }
             }
         }
-        favoriteShortcutFlight?.takeIf { favoriteShortcutFlightActive }?.let { flight ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
-                FavoriteShortcutFlightChip(
-                    shortcut = flight.shortcut,
-                    actions = actions,
-                    shortcutsRevision = shortcutsRevision,
-                    progress = favoriteShortcutFlightProgress,
-                    start = flight.start,
-                    destination = favoriteTabCenter,
-                )
-            }
-        }
+    }
+
+    shortcutToLink?.let { shortcut ->
+        ConversationContactLinkSheet(
+            shortcut = shortcut,
+            favorites = favoriteContacts,
+            actions = actions,
+            shortcutsRevision = shortcutsRevision,
+            onLinked = {
+                shortcutToLink = null
+                favoriteMutationRevision++
+            },
+            onDismiss = { shortcutToLink = null },
+        )
     }
 
     if (showAccessDisclosure) {

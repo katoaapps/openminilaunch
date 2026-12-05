@@ -57,6 +57,7 @@ import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversat
 import com.katoaapps.openminilaunch.ui.magic.communication.handleRecentConversationTap
 import com.katoaapps.openminilaunch.ui.magic.communication.MagicActiveConversationTarget
 import com.katoaapps.openminilaunch.ui.magic.communication.conversationCenterTargets
+import com.katoaapps.openminilaunch.ui.magic.communication.filterVisibleProviders
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicCallFlow
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMagicSmsFlow
 import com.katoaapps.openminilaunch.ui.magic.communication.rememberMessagingShortcutResults
@@ -510,7 +511,14 @@ internal fun MagicBoxContent(
                 demoSessionStartedAt = store.demoSessionStartedAt,
             ),
             query = searchTerm,
-        ).filterNot { conversation ->
+        )
+            .filterVisibleProviders { packageName, userSerial ->
+                store.demoModeEnabled || store.isConversationShortcutProviderVisible(
+                    packageName = packageName,
+                    userSerial = userSerial,
+                )
+            }
+            .filterNot { conversation ->
                 effectiveAppAccessState.isResolved &&
                     effectiveAppAccessState.isPaused(conversation.packageName)
             }
@@ -1369,6 +1377,7 @@ internal fun MagicBoxContent(
             conversationId = conversation.conversationId,
             label = conversation.name,
             providerPackage = conversation.packageName,
+            userSerial = conversation.userSerial,
         )
         text = TextFieldValue()
         refocus()
@@ -1588,7 +1597,9 @@ internal fun MagicBoxContent(
                         ?.notifications
                         ?.filter { notification ->
                             notification.canReply &&
-                                notification.packageName == recipient.providerPackage
+                                notification.packageName == recipient.providerPackage &&
+                                (recipient.userSerial == null ||
+                                    notification.userSerial == recipient.userSerial)
                         }
                         ?.maxByOrNull { it.postedAt }
                     if (target != null && ConversationNotificationStore.sendReply(target, body)) {

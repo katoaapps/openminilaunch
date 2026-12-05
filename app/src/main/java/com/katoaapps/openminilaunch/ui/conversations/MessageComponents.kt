@@ -25,7 +25,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -61,12 +60,10 @@ internal fun MessageCard(
     linkedAndroidClient: Boolean,
     actions: DeviceActions,
     favoriteStyle: MessageFavoriteRowStyle?,
-    favorite: Boolean,
-    favoritePending: Boolean,
-    onFavorite: (Offset) -> Unit,
+    linkedToFavorite: Boolean,
+    onLinkToFavorite: () -> Unit,
     onOpen: () -> Unit,
 ) {
-    val favoriteAvailable = message.shortcutId != null
     val latest = message.latestMessage
     val unreadFavoriteColor = favoriteStyle?.color?.takeIf { favoriteStyle.isUnread }
     val containerColor = unreadFavoriteColor ?: MaterialTheme.colorScheme.surfaceContainerLow
@@ -78,10 +75,12 @@ internal fun MessageCard(
     val clientLabel = message.latestNotification.appName
         .takeIf(String::isNotBlank)
         ?: actions.appLabel(message.packageName)
-    val favoriteDescription = stringResource(
-        R.string.two_part_label,
-        if (favorite) stringResource(R.string.favorites) else stringResource(R.string.add_person),
-        favoriteContact?.displayName ?: message.name,
+    val linkDescription = stringResource(
+        if (linkedToFavorite) {
+            R.string.open_linked_favorite_contact
+        } else {
+            R.string.link_to_favorite_contact
+        },
     )
     Card(
         Modifier.fillMaxWidth().clickable(onClick = onOpen),
@@ -175,14 +174,14 @@ internal fun MessageCard(
                     )
                 }
             }
-            ConversationFavoriteButton(
-                favorite = favorite,
-                pending = favoritePending,
-                available = favoriteAvailable,
-                label = favoriteDescription,
-                onFavorite = onFavorite,
-                modifier = Modifier.size(Dimens.dp32),
-            )
+            if (message.shortcutId != null) {
+                ConversationContactLinkButton(
+                    linked = linkedToFavorite,
+                    label = linkDescription,
+                    onClick = onLinkToFavorite,
+                    modifier = Modifier.size(Dimens.dp32),
+                )
+            }
         }
     }
 }

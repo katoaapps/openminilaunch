@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -71,6 +72,9 @@ internal fun FavoriteContactsPane(
     actions: DeviceActions,
     onComposeMessage: (CommunicationRecipient, ContactAppRoute) -> Unit,
     onComposeConversationMessage: (LauncherShortcutTarget) -> Unit,
+    requestedAndroidContactId: FavoriteContactId.Android? = null,
+    requestedContactToken: Int = 0,
+    onRequestedContactHandled: () -> Unit = {},
 ) {
     if (store.demoModeEnabled) {
         val context = LocalContext.current
@@ -97,6 +101,7 @@ internal fun FavoriteContactsPane(
                 messagingAppClients = emptyList(),
                 messagingShortcutClients = emptyList(),
                 messagingEndpointReady = true,
+                inheritedMessagingAppLabel = actions.defaultMessagingAppLabel(),
                 callingOptions = emptyList(),
                 actions = actions,
                 shortcutsRevision = 0L,
@@ -111,6 +116,7 @@ internal fun FavoriteContactsPane(
                 },
                 onPreferredPhone = {},
                 onMessagingClientMapping = {},
+                onOpenMessagingShortcut = {},
                 onCallRoute = {},
                 onAttentionColor = { color ->
                     store.updateDemoFavoriteAttentionColor(contact.id, color)
@@ -170,6 +176,9 @@ internal fun FavoriteContactsPane(
         onComposeConversationMessage = onComposeConversationMessage,
         contactsPermissionGranted = permissionGranted,
         onRequestContacts = requestContacts,
+        requestedAndroidContactId = requestedAndroidContactId,
+        requestedContactToken = requestedContactToken,
+        onRequestedContactHandled = onRequestedContactHandled,
     )
 }
 
@@ -181,6 +190,9 @@ private fun FavoriteContactsContent(
     onComposeConversationMessage: (LauncherShortcutTarget) -> Unit,
     contactsPermissionGranted: Boolean,
     onRequestContacts: () -> Unit,
+    requestedAndroidContactId: FavoriteContactId.Android?,
+    requestedContactToken: Int,
+    onRequestedContactHandled: () -> Unit,
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
@@ -341,6 +353,12 @@ private fun FavoriteContactsContent(
             }
         }
     }
+    LaunchedEffect(requestedContactToken, requestedAndroidContactId, contacts) {
+        val requestedId = requestedAndroidContactId ?: return@LaunchedEffect
+        val loadedContacts = contacts ?: return@LaunchedEffect
+        selectedContact = loadedContacts.firstOrNull { contact -> contact.id == requestedId }
+        onRequestedContactHandled()
+    }
     val locale = context.resources.configuration.locales[0]
     val favoriteContacts = remember(
         contacts,
@@ -434,8 +452,12 @@ private fun FavoriteContactsContent(
                 val packageName = routes.call.resolvePackage(store.preferredCallingPackage)
                 requestCall(phone.rawNumber, packageName)
             }
-            FavoriteContactAction.OPEN_CONVERSATION -> {
-                val result = actions.openPreferredMessageDraft(
+            FavoriteContactAction.OPEN_PREFERRED_CHAT -> {
+                val preferredShortcut = routes.messagingClients(endpointFingerprint)
+                    .preferredClient as? FavoriteMessagingClient.Shortcut
+                val opened = preferredShortcut?.let { client ->
+                    actions.launchLauncherTarget(client.toLauncherTarget())
+                } ?: (actions.openPreferredMessageDraft(
                     recipient = CommunicationRecipient(
                         address = phone.rawNumber,
                         displayName = contact.displayName,
@@ -447,8 +469,8 @@ private fun FavoriteContactsContent(
                     preferredPackage = messagePreference.resolvePackage(
                         store.preferredMessagingPackage,
                     ),
-                )
-                if (result == PreferredMessageDraftResult.FAILED) {
+                ) != PreferredMessageDraftResult.FAILED)
+                if (!opened) {
                     Toast.makeText(
                         context,
                         context.getString(R.string.no_compatible_messaging_app),
@@ -665,6 +687,17 @@ private fun FavoriteContactsContent(
                 client.key in unavailableShortcutKeys
             }
         }
+        val inheritedMessagingAppLabel = remember(
+            contactRoutes,
+            endpointFingerprint,
+            store.preferredMessagingPackage,
+            actionAppOptions.messaging,
+        ) {
+            contactRoutes.messagePreference(endpointFingerprint)
+                .resolvePackage(store.preferredMessagingPackage)
+                ?.let(actions::appLabel)
+                ?: actions.defaultMessagingAppLabel()
+        }
         FavoriteAndroidContactActionDialog(
             contact = contact,
             routes = contactRoutes,
@@ -672,6 +705,7 @@ private fun FavoriteContactsContent(
             messagingAppClients = messagingAppClients,
             messagingShortcutClients = availableMessagingShortcutClients,
             messagingEndpointReady = endpointFingerprint != null,
+            inheritedMessagingAppLabel = inheritedMessagingAppLabel,
             callingOptions = actionAppOptions.calling,
             actions = actions,
             shortcutsRevision = shortcutsRevision,
@@ -695,6 +729,16 @@ private fun FavoriteContactsContent(
                     )
                     routeRevision++
                 }
+            },
+            onOpenMessagingShortcut = { client ->
+                if (!actions.launchLauncherTarget(client.toLauncherTarget())) {
+                    showConversationShortcutUnavailable(
+                        context = context,
+                        actions = actions,
+                        providerLabel = actions.appLabel(client.packageName),
+                    )
+                }
+                selectedContact = null
             },
             onCallRoute = { route ->
                 routeStore.updateCall(contact.id, route)

@@ -10,9 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -29,7 +26,6 @@ internal enum class ConversationSection {
 internal fun ConversationSectionTabs(
     selected: ConversationSection,
     onSelected: (ConversationSection) -> Unit,
-    onSectionCenterChanged: (ConversationSection, Offset) -> Unit = { _, _ -> },
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.dp18, vertical = Dimens.dp6),
@@ -41,18 +37,7 @@ internal fun ConversationSectionTabs(
                 val isSelected = section == selected
                 Surface(
                     onClick = { onSelected(section) },
-                    modifier = Modifier
-                        .weight(1f)
-                        .onGloballyPositioned { coordinates ->
-                            val position = coordinates.positionInRoot()
-                            onSectionCenterChanged(
-                                section,
-                                position + Offset(
-                                    coordinates.size.width / 2f,
-                                    coordinates.size.height / 2f,
-                                ),
-                            )
-                        },
+                    modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(Dimens.dp12),
                     color = if (isSelected) {
                         MaterialTheme.colorScheme.primaryContainer

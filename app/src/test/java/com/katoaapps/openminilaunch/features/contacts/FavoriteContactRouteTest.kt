@@ -1,10 +1,13 @@
 package com.katoaapps.openminilaunch.features.contacts
 
 import com.katoaapps.openminilaunch.model.ContactAppRoute
+import com.katoaapps.openminilaunch.model.AndroidContactPhone
+import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
 import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
+import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.model.favoritePhoneFingerprint
 import com.katoaapps.openminilaunch.model.resolvePackage
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
@@ -268,6 +271,95 @@ class FavoriteContactRouteTest {
         assertTrue(store.linkedMessagingShortcutKeys().isEmpty())
     }
 
+    @Test fun reverseShortcutLinkCreatesTheContactsPreferredClient() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val linker = FavoriteConversationShortcutLinker(store)
+        val contact = androidFavorite("contact")
+        val phone = contact.phones.single()
+        val shortcut = launcherShortcut("kelsey")
+
+        assertTrue(
+            linker.link(
+                contact = contact,
+                phone = phone,
+                shortcut = shortcut,
+                exactPreference = shortcutPreference(shortcut),
+                reservedShortcutKeys = emptySet(),
+            ) is FavoriteConversationShortcutLinkResult.Linked,
+        )
+
+        val endpoint = favoritePhoneFingerprint(contact.id, phone.normalizedNumber)
+        val mapping = store.routes(contact.id).messagingClientsByEndpoint.getValue(endpoint)
+        assertEquals(shortcut.selectionKey, mapping.preferredClientKey)
+        assertEquals(setOf(shortcut.selectionKey), mapping.linkedShortcutKeys)
+    }
+
+    @Test fun reverseShortcutLinkRequiresConfirmationBeforeReplacingTheSameAppProfile() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val linker = FavoriteConversationShortcutLinker(store)
+        val contact = androidFavorite("contact")
+        val phone = contact.phones.single()
+        val first = launcherShortcut("first")
+        val replacement = launcherShortcut("replacement")
+        assertTrue(
+            linker.link(
+                contact,
+                phone,
+                first,
+                shortcutPreference(first),
+                emptySet(),
+            ) is FavoriteConversationShortcutLinkResult.Linked,
+        )
+
+        val pending = linker.link(
+            contact,
+            phone,
+            replacement,
+            shortcutPreference(replacement),
+            emptySet(),
+        )
+        assertTrue(pending is FavoriteConversationShortcutLinkResult.NeedsReplacement)
+        assertTrue(
+            linker.link(
+                contact,
+                phone,
+                replacement,
+                shortcutPreference(replacement),
+                emptySet(),
+                replaceExistingAppShortcut = true,
+            ) is FavoriteConversationShortcutLinkResult.Linked,
+        )
+
+        val endpoint = favoritePhoneFingerprint(contact.id, phone.normalizedNumber)
+        val mapping = store.routes(contact.id).messagingClientsByEndpoint.getValue(endpoint)
+        assertEquals(setOf(replacement.selectionKey), mapping.linkedShortcutKeys)
+    }
+
+    @Test fun reverseShortcutLinkPreservesAReservedTopLevelFavorite() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val linker = FavoriteConversationShortcutLinker(store)
+        val contact = androidFavorite("contact")
+        val shortcut = launcherShortcut("existing-favorite")
+
+        assertEquals(
+            FavoriteConversationShortcutLinkResult.Unavailable,
+            linker.link(
+                contact = contact,
+                phone = contact.phones.single(),
+                shortcut = shortcut,
+                exactPreference = shortcutPreference(shortcut),
+                reservedShortcutKeys = setOf(shortcut.selectionKey),
+            ),
+        )
+        assertTrue(store.linkedMessagingShortcutKeys().isEmpty())
+    }
+
     @Test fun clearingOneStoreInstanceIsVisibleToOtherLiveInstances() {
         val storage = MemoryRouteStorage()
         val cipher = testCipher()
@@ -316,6 +408,42 @@ class FavoriteContactRouteTest {
             packageName = "com.example.messages",
             userSerial = 0L,
             providerConversationFingerprint = "conversation-$shortcutId",
+        ),
+    )
+
+    private fun androidFavorite(lookupKey: String) = FavoriteAndroidContact(
+        id = FavoriteContactId.Android(lookupKey),
+        contactUri = "content://contacts/$lookupKey",
+        displayName = "Kelsey",
+        photoUri = null,
+        organization = null,
+        phones = listOf(
+            AndroidContactPhone(
+                rawNumber = "+1 (555) 123-4567",
+                normalizedNumber = "+15551234567",
+                label = "Mobile",
+                isPrimary = true,
+                isSuperPrimary = true,
+            ),
+        ),
+    )
+
+    private fun launcherShortcut(shortcutId: String) = LauncherShortcutTarget(
+        label = shortcutId,
+        packageName = "com.example.messages",
+        shortcutId = shortcutId,
+        userSerial = 0L,
+        isWorkProfile = false,
+    )
+
+    private fun shortcutPreference(
+        shortcut: LauncherShortcutTarget,
+    ) = SmartComposeRoutePreference.Integration(
+        SmartComposeRoutePreferenceTarget(
+            integrationId = "messages",
+            packageName = shortcut.packageName,
+            userSerial = shortcut.userSerial,
+            providerConversationFingerprint = "conversation-${shortcut.shortcutId}",
         ),
     )
 }

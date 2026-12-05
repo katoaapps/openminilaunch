@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">已連結嘅對話</string>
     <string name="link_messaging_clients">連結對話</string>
     <string name="link_clients">連結對話</string>
+    <string name="link_to_favorite_contact">連結至最愛聯絡人</string>
+    <string name="open_linked_favorite_contact">開啟已連結的最愛聯絡人</string>
+    <string name="link_chat_to_favorite_description">選擇 %1$s 所屬的最愛聯絡人。</string>
+    <string name="no_android_favorites_to_link">請先在 Android 聯絡人中將聯絡人設為最愛，再連結此對話。</string>
+    <string name="could_not_link_chat">無法將此對話連結至該最愛聯絡人。</string>
+    <string name="chat_linked_to_contact">對話已連結至 %1$s。</string>
+    <string name="replace_linked_chat">取代已連結的對話？</string>
+    <string name="replace_linked_chat_description">此應用程式和設定檔的 %1$s 已連結至 %2$s。要取代嗎？</string>
+    <string name="replace_linked_chat_action">取代對話</string>
     <string name="choose_number_before_linking_clients">連結對話前，請先喺上面揀一個號碼。</string>
     <string name="preferred_messenger">偏好通訊工具</string>
     <string name="link_messaging_clients_description">揀選用於呢位聯絡人嘅主要通訊應用程式同對話。</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">%1$s 嘅對話</string>
     <string name="choose_messaging_client">揀選通訊工具</string>
     <string name="choose_messaging_client_description">揀選一個已連結到呢位聯絡人嘅對話。有已儲存回覆時，Mink 會使用智能撰寫；否則會保留你嘅草稿。</string>
-    <string name="open_chats">開啟對話</string>
     <string name="open_in_contacts">喺通訊錄開啟</string>
 </resources>

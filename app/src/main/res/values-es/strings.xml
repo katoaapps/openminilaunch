@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">Chats vinculados</string>
     <string name="link_messaging_clients">Vincular chats</string>
     <string name="link_clients">Vincular chats</string>
+    <string name="link_to_favorite_contact">Vincular a contacto favorito</string>
+    <string name="open_linked_favorite_contact">Abrir contacto favorito vinculado</string>
+    <string name="link_chat_to_favorite_description">Elige a qué contacto favorito pertenece %1$s.</string>
+    <string name="no_android_favorites_to_link">Marca un contacto como favorito en Contactos de Android antes de vincular este chat.</string>
+    <string name="could_not_link_chat">No se pudo vincular este chat a ese favorito.</string>
+    <string name="chat_linked_to_contact">Chat vinculado a %1$s.</string>
+    <string name="replace_linked_chat">¿Reemplazar el chat vinculado?</string>
+    <string name="replace_linked_chat_description">%1$s ya está vinculado a %2$s para esta app y perfil. ¿Quieres reemplazarlo?</string>
+    <string name="replace_linked_chat_action">Reemplazar chat</string>
     <string name="choose_number_before_linking_clients">Elige un número arriba antes de vincular chats.</string>
     <string name="preferred_messenger">Mensajero preferido</string>
     <string name="link_messaging_clients_description">Elige una aplicación principal de mensajería y chats para este contacto.</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">Chat de %1$s</string>
     <string name="choose_messaging_client">Elige un mensajero</string>
     <string name="choose_messaging_client_description">Elige uno de los chats vinculados a este contacto. Mink usará Composición inteligente cuando haya una respuesta guardada y conservará tu borrador si no la hay.</string>
-    <string name="open_chats">Abrir chats</string>
     <string name="open_in_contacts">Abrir en Contactos</string>
 </resources>

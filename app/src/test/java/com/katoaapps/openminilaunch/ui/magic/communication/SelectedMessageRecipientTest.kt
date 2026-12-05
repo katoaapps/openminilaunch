@@ -68,9 +68,25 @@ class SelectedMessageRecipientTest {
             conversationId = "contact:opaque-kelsey",
             label = "Kelsey",
             providerPackage = "com.example.messages",
+            userSerial = 12L,
         )
 
         assertEquals(selected, recipientFromSnapshot(selected.snapshot()))
+    }
+
+    @Test fun legacyActiveConversationSnapshotKeepsAnUnscopedProfile() {
+        val restored = recipientFromSnapshot(
+            """
+            {
+              "type": "active_conversation",
+              "conversationId": "kelsey",
+              "label": "Kelsey",
+              "package": "com.example.messages"
+            }
+            """.trimIndent(),
+        ) as SelectedMessageRecipient.ActiveConversationRecipient
+
+        assertEquals(null, restored.userSerial)
     }
 
     @Test fun invalidSnapshotDoesNotRestoreAChip() {

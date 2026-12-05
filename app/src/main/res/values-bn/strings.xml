@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">লিঙ্ক করা চ্যাট</string>
     <string name="link_messaging_clients">চ্যাট লিঙ্ক করুন</string>
     <string name="link_clients">চ্যাট লিঙ্ক করুন</string>
+    <string name="link_to_favorite_contact">প্রিয় পরিচিতির সাথে লিঙ্ক করুন</string>
+    <string name="open_linked_favorite_contact">লিঙ্ক করা প্রিয় পরিচিতি খুলুন</string>
+    <string name="link_chat_to_favorite_description">%1$s কোন প্রিয় পরিচিতির তা বেছে নিন।</string>
+    <string name="no_android_favorites_to_link">এই চ্যাট লিঙ্ক করার আগে Android পরিচিতিতে কাউকে প্রিয় করুন।</string>
+    <string name="could_not_link_chat">এই চ্যাটটি ওই প্রিয় পরিচিতির সাথে লিঙ্ক করা যায়নি।</string>
+    <string name="chat_linked_to_contact">চ্যাট %1$s-এর সাথে লিঙ্ক হয়েছে।</string>
+    <string name="replace_linked_chat">লিঙ্ক করা চ্যাট প্রতিস্থাপন করবেন?</string>
+    <string name="replace_linked_chat_description">এই অ্যাপ ও প্রোফাইলে %1$s ইতিমধ্যে %2$s-এর সাথে লিঙ্ক করা আছে। এটি প্রতিস্থাপন করবেন?</string>
+    <string name="replace_linked_chat_action">চ্যাট প্রতিস্থাপন করুন</string>
     <string name="choose_number_before_linking_clients">চ্যাট লিঙ্ক করার আগে উপরে একটি নম্বর বেছে নিন।</string>
     <string name="preferred_messenger">পছন্দের মেসেঞ্জার</string>
     <string name="link_messaging_clients_description">এই পরিচিতির জন্য প্রধান মেসেজিং অ্যাপ এবং চ্যাট বেছে নিন।</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">%1$s-এর চ্যাট</string>
     <string name="choose_messaging_client">একটি মেসেঞ্জার বেছে নিন</string>
     <string name="choose_messaging_client_description">এই পরিচিতির সঙ্গে লিঙ্ক করা চ্যাটগুলোর একটি বেছে নিন। সংরক্ষিত উত্তর থাকলে Mink স্মার্ট কম্পোজ ব্যবহার করবে, না থাকলে আপনার খসড়া রেখে দেবে।</string>
-    <string name="open_chats">চ্যাট খুলুন</string>
     <string name="open_in_contacts">পরিচিতিতে খুলুন</string>
 </resources>

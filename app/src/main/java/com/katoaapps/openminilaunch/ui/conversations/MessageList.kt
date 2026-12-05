@@ -18,13 +18,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.model.FavoriteContact
+import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.Muted
@@ -37,11 +37,10 @@ internal fun MessageList(
     messages: List<NotificationConversation>,
     favoriteRowStyles: Map<String, MessageFavoriteRowStyle>,
     favoriteContacts: Map<String, FavoriteContact>,
-    linkedAndroidClientMessageIds: Set<String>,
+    linkedAndroidFavoriteIds: Map<String, FavoriteContactId.Android>,
     actions: DeviceActions,
-    favoriteMessageIds: Set<String>,
-    pendingFavoriteMessageIds: Set<String>,
-    onFavorite: (NotificationConversation, Offset) -> Unit,
+    onLinkToFavorite: (NotificationConversation) -> Unit,
+    onOpenLinkedFavorite: (FavoriteContactId.Android) -> Unit,
     onMessage: (NotificationConversation) -> Unit,
 ) {
     LazyColumn(
@@ -61,12 +60,14 @@ internal fun MessageList(
             MessageCard(
                 message = message,
                 favoriteContact = favoriteContacts[message.id],
-                linkedAndroidClient = message.id in linkedAndroidClientMessageIds,
+                linkedAndroidClient = message.id in linkedAndroidFavoriteIds,
                 actions = actions,
                 favoriteStyle = favoriteRowStyles[message.id],
-                favorite = message.id in favoriteMessageIds,
-                favoritePending = message.id in pendingFavoriteMessageIds,
-                onFavorite = { sourceCenter -> onFavorite(message, sourceCenter) },
+                linkedToFavorite = message.id in linkedAndroidFavoriteIds,
+                onLinkToFavorite = {
+                    linkedAndroidFavoriteIds[message.id]?.let(onOpenLinkedFavorite)
+                        ?: onLinkToFavorite(message)
+                },
                 onOpen = { onMessage(message) },
             )
         }

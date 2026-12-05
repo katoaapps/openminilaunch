@@ -1,25 +1,15 @@
 package com.katoaapps.openminilaunch.ui.conversations
 
 import android.provider.Telephony
-import android.widget.Toast
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
-import com.katoaapps.openminilaunch.R
-import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
-import com.katoaapps.openminilaunch.features.contacts.FavoriteConversationShortcutStarResult
 import com.katoaapps.openminilaunch.features.contacts.findExactConversationShortcutFavoriteId
 import com.katoaapps.openminilaunch.features.contacts.findLinkedConversationShortcutAndroidFavoriteId
-import com.katoaapps.openminilaunch.features.contacts.starFavoriteConversationShortcut
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.features.conversations.matchingProviderScopedAndroidFavoriteId
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
@@ -29,17 +19,12 @@ import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class MessageFavoriteState(
+internal data class MessageContactAssociationState(
     val favoriteIdByMessageId: Map<String, FavoriteContactId>,
-    val linkedAndroidClientMessageIds: Set<String>,
-    val pendingMessageIds: Set<String>,
-    val star: (NotificationConversation, Offset) -> Unit,
-) {
-    val favoriteMessageIds: Set<String> get() = favoriteIdByMessageId.keys
-}
+    val linkedAndroidFavoriteIdByMessageId: Map<String, FavoriteContactId.Android>,
+)
 
 private data class PersistedMessageFavoriteResolution(
     val favoriteId: FavoriteContactId,
@@ -120,113 +105,32 @@ private fun rememberMessageFavoriteResolutions(
     return matches
 }
 
-/**
- * Stars one exact provider/profile/message thread. The Messages tab never joins routes by contact,
- * number, or display name; cross-provider selection belongs exclusively to Smart Compose.
- */
+/** Messages keep exact provider rows while exposing explicit Android-favorite chat ownership. */
 @Composable
-internal fun rememberMessageFavoriteState(
-    store: LauncherStore,
-    actions: DeviceActions,
+internal fun rememberMessageContactAssociationState(
     messages: List<NotificationConversation>,
     favorites: List<FavoriteContact>,
     refreshKey: Any?,
-    onFavoritesChanged: () -> Unit,
-    onShortcutFavorited: (LauncherShortcutTarget, Offset) -> Unit,
-): MessageFavoriteState {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
-    val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
-    var pendingMessageIds by remember { mutableStateOf(emptySet<String>()) }
-    var locallyStarredFavoriteIds by remember {
-        mutableStateOf(emptyMap<String, FavoriteContactId>())
-    }
-    val persistedFavoriteResolutions = rememberMessageFavoriteResolutions(
+): MessageContactAssociationState {
+    val resolutions = rememberMessageFavoriteResolutions(
         messages = messages,
         favorites = favorites,
         refreshKey = refreshKey,
     )
-    val persistedFavoriteIds = remember(persistedFavoriteResolutions) {
-        persistedFavoriteResolutions.mapValues { (_, resolution) -> resolution.favoriteId }
+    val favoriteIds = remember(resolutions) {
+        resolutions.mapValues { (_, resolution) -> resolution.favoriteId }
     }
-    val linkedAndroidClientMessageIds = remember(persistedFavoriteResolutions) {
-        persistedFavoriteResolutions.asSequence()
+    val linkedAndroidFavoriteIds = remember(resolutions) {
+        resolutions.asSequence()
             .filter { (_, resolution) -> resolution.linkedAndroidClient }
-            .mapTo(mutableSetOf()) { (messageId, _) -> messageId }
-    }
-
-    LaunchedEffect(messages, persistedFavoriteIds) {
-        val activeMessageIds = messages.mapTo(mutableSetOf(), NotificationConversation::id)
-        locallyStarredFavoriteIds = locallyStarredFavoriteIds.filterKeys { messageId ->
-            messageId in activeMessageIds && messageId !in persistedFavoriteIds
-        }
-    }
-
-    fun starMessage(message: NotificationConversation, sourceCenter: Offset) {
-        if (message.id in pendingMessageIds) return
-        val shortcut = message.launcherShortcutTarget(actions)
-        if (shortcut == null) {
-            Toast.makeText(context, R.string.could_not_add_favorite, Toast.LENGTH_SHORT).show()
-            return
-        }
-        pendingMessageIds += message.id
-        scope.launch {
-            val result = withContext(Dispatchers.IO) {
-                val exactPreference = routeRuntime.preferenceForConversation(shortcut)
-                    as? SmartComposeRoutePreference.Integration
-                    ?: return@withContext FavoriteConversationShortcutStarResult.Failed
-                val exactFavoriteId = findExactConversationShortcutFavoriteId(
-                    shortcut = shortcut,
-                    exactPreference = exactPreference,
-                    favorites = favorites,
-                    preferenceForFavorite = { favoriteId ->
-                        favoriteRoutes.routes(favoriteId).message
-                    },
-                )
-                starFavoriteConversationShortcut(
-                    integratedContacts = store.favoriteIntegratedContactStore,
-                    preferences = favoriteRoutes,
-                    shortcut = shortcut,
-                    exactPreference = exactPreference,
-                    exactFavoriteId = exactFavoriteId,
-                    group = message.isGroupConversation,
-                )
+            .mapNotNull { (messageId, resolution) ->
+                (resolution.favoriteId as? FavoriteContactId.Android)?.let { messageId to it }
             }
-            pendingMessageIds -= message.id
-            val favoriteId = when (result) {
-                is FavoriteConversationShortcutStarResult.Starred -> result.favoriteId
-                is FavoriteConversationShortcutStarResult.AlreadyStarred -> result.favoriteId
-                FavoriteConversationShortcutStarResult.Failed -> null
-            }
-            if (favoriteId == null) {
-                Toast.makeText(
-                    context,
-                    R.string.could_not_add_favorite,
-                    Toast.LENGTH_SHORT,
-                ).show()
-            } else {
-                locallyStarredFavoriteIds += message.id to favoriteId
-                onFavoritesChanged()
-                onShortcutFavorited(shortcut, sourceCenter)
-                Toast.makeText(
-                    context,
-                    context.getString(
-                        R.string.two_part_label,
-                        context.getString(R.string.favorites),
-                        actions.appLabel(shortcut.packageName),
-                    ),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-        }
+            .toMap()
     }
-
-    return MessageFavoriteState(
-        favoriteIdByMessageId = persistedFavoriteIds + locallyStarredFavoriteIds,
-        linkedAndroidClientMessageIds = linkedAndroidClientMessageIds,
-        pendingMessageIds = pendingMessageIds,
-        star = ::starMessage,
+    return MessageContactAssociationState(
+        favoriteIdByMessageId = favoriteIds,
+        linkedAndroidFavoriteIdByMessageId = linkedAndroidFavoriteIds,
     )
 }
 

@@ -9,24 +9,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -45,16 +37,17 @@ internal fun ConversationShortcutTile(
     shortcut: LauncherShortcutTarget,
     actions: DeviceActions,
     shortcutsRevision: Long,
-    favorite: Boolean,
-    pending: Boolean,
+    linkedToFavorite: Boolean,
     onOpen: () -> Unit,
-    onFavorite: (Offset) -> Unit,
+    onLinkToFavorite: () -> Unit,
 ) {
     val primaryDescription = launcherDiscoveryLabel(shortcut, actions::appLabel)
-    val favoriteDescription = stringResource(
-        R.string.two_part_label,
-        if (favorite) stringResource(R.string.favorites) else stringResource(R.string.add_person),
-        shortcut.label,
+    val linkDescription = stringResource(
+        if (linkedToFavorite) {
+            R.string.open_linked_favorite_contact
+        } else {
+            R.string.link_to_favorite_contact
+        },
     )
     Column(
         modifier = Modifier.width(Dimens.dp88).padding(vertical = Dimens.dp6),
@@ -82,11 +75,10 @@ internal fun ConversationShortcutTile(
                     modifier = Modifier.scale(1.28f),
                 )
             }
-            ConversationFavoriteButton(
-                favorite = favorite,
-                pending = pending,
-                label = favoriteDescription,
-                onFavorite = onFavorite,
+            ConversationContactLinkButton(
+                linked = linkedToFavorite,
+                label = linkDescription,
+                onClick = onLinkToFavorite,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(Dimens.dp32),
@@ -101,36 +93,25 @@ internal fun ConversationShortcutTile(
         )
     }
 }
-/** Shared star treatment for shortcut tiles, active conversation rows, and conversation windows. */
+/** Shared contact-link treatment for shortcut tiles, Messages rows, and Message windows. */
 @Composable
-internal fun ConversationFavoriteButton(
-    favorite: Boolean,
-    pending: Boolean,
+internal fun ConversationContactLinkButton(
+    linked: Boolean,
     label: String,
-    onFavorite: (Offset) -> Unit,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    available: Boolean = true,
 ) {
-    var center by remember { mutableStateOf(Offset.Zero) }
     Surface(
-        onClick = { onFavorite(center) },
-        enabled = available && !favorite && !pending,
+        onClick = onClick,
         modifier = modifier
-            .onGloballyPositioned { coordinates ->
-                val position = coordinates.positionInRoot()
-                center = position + Offset(
-                    coordinates.size.width / 2f,
-                    coordinates.size.height / 2f,
-                )
-            }
             .semantics { contentDescription = label },
         shape = CircleShape,
-        color = if (favorite) {
+        color = if (linked) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest
         },
-        contentColor = if (favorite) {
+        contentColor = if (linked) {
             MaterialTheme.colorScheme.onPrimaryContainer
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
@@ -138,7 +119,7 @@ internal fun ConversationFavoriteButton(
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = if (favorite) Icons.Filled.Star else Icons.Outlined.Star,
+                imageVector = Icons.Default.Link,
                 contentDescription = null,
                 modifier = Modifier.size(Dimens.dp19),
             )

@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">リンク済みチャット</string>
     <string name="link_messaging_clients">チャットをリンク</string>
     <string name="link_clients">チャットをリンク</string>
+    <string name="link_to_favorite_contact">お気に入りの連絡先にリンク</string>
+    <string name="open_linked_favorite_contact">リンクしたお気に入りの連絡先を開く</string>
+    <string name="link_chat_to_favorite_description">%1$s を所有するお気に入りの連絡先を選択してください。</string>
+    <string name="no_android_favorites_to_link">このチャットをリンクする前に、Android の連絡先で相手をお気に入りに登録してください。</string>
+    <string name="could_not_link_chat">このチャットをそのお気に入りにリンクできませんでした。</string>
+    <string name="chat_linked_to_contact">チャットを %1$s にリンクしました。</string>
+    <string name="replace_linked_chat">リンク済みのチャットを置き換えますか？</string>
+    <string name="replace_linked_chat_description">このアプリとプロフィールでは、%1$s はすでに %2$s にリンクされています。置き換えますか？</string>
+    <string name="replace_linked_chat_action">チャットを置き換える</string>
     <string name="choose_number_before_linking_clients">チャットをリンクする前に、上の番号を選択してください。</string>
     <string name="preferred_messenger">優先メッセンジャー</string>
     <string name="link_messaging_clients_description">この連絡先で使用するメインのメッセージアプリとチャットを選択します。</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">%1$s のチャット</string>
     <string name="choose_messaging_client">メッセンジャーを選択</string>
     <string name="choose_messaging_client_description">この連絡先にリンクされているチャットを選択します。保存済みの返信がある場合はMinkがスマート作成を使用し、ない場合は下書きを保持します。</string>
-    <string name="open_chats">チャットを開く</string>
     <string name="open_in_contacts">連絡先で開く</string>
 </resources>

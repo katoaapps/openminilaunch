@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">연결된 채팅</string>
     <string name="link_messaging_clients">채팅 연결</string>
     <string name="link_clients">채팅 연결</string>
+    <string name="link_to_favorite_contact">즐겨찾는 연락처에 연결</string>
+    <string name="open_linked_favorite_contact">연결된 즐겨찾는 연락처 열기</string>
+    <string name="link_chat_to_favorite_description">%1$s의 즐겨찾는 연락처를 선택하세요.</string>
+    <string name="no_android_favorites_to_link">이 채팅을 연결하기 전에 Android 연락처에서 연락처를 즐겨찾기에 추가하세요.</string>
+    <string name="could_not_link_chat">이 채팅을 해당 즐겨찾기에 연결할 수 없습니다.</string>
+    <string name="chat_linked_to_contact">채팅이 %1$s에 연결되었습니다.</string>
+    <string name="replace_linked_chat">연결된 채팅을 바꾸시겠습니까?</string>
+    <string name="replace_linked_chat_description">이 앱과 프로필에서 %1$s이(가) 이미 %2$s에 연결되어 있습니다. 바꾸시겠습니까?</string>
+    <string name="replace_linked_chat_action">채팅 바꾸기</string>
     <string name="choose_number_before_linking_clients">채팅을 연결하기 전에 위에서 번호를 선택하세요.</string>
     <string name="preferred_messenger">기본 메신저</string>
     <string name="link_messaging_clients_description">이 연락처에 사용할 기본 메시지 앱과 채팅을 선택하세요.</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">%1$s의 채팅</string>
     <string name="choose_messaging_client">메신저 선택</string>
     <string name="choose_messaging_client_description">이 연락처에 연결된 채팅 중 하나를 선택하세요. 저장된 답장이 있으면 Mink가 스마트 작성을 사용하고, 없으면 초안을 유지합니다.</string>
-    <string name="open_chats">채팅 열기</string>
     <string name="open_in_contacts">연락처에서 열기</string>
 </resources>

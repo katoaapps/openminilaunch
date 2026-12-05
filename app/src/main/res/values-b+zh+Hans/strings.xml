@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">已关联的聊天</string>
     <string name="link_messaging_clients">关联聊天</string>
     <string name="link_clients">关联聊天</string>
+    <string name="link_to_favorite_contact">关联到收藏联系人</string>
+    <string name="open_linked_favorite_contact">打开已关联的收藏联系人</string>
+    <string name="link_chat_to_favorite_description">选择 %1$s 所属的收藏联系人。</string>
+    <string name="no_android_favorites_to_link">请先在 Android 通讯录中收藏联系人，再关联此聊天。</string>
+    <string name="could_not_link_chat">无法将此聊天关联到该收藏联系人。</string>
+    <string name="chat_linked_to_contact">聊天已关联到 %1$s。</string>
+    <string name="replace_linked_chat">替换已关联的聊天？</string>
+    <string name="replace_linked_chat_description">此应用和配置文件中的 %1$s 已关联到 %2$s。要替换吗？</string>
+    <string name="replace_linked_chat_action">替换聊天</string>
     <string name="choose_number_before_linking_clients">请先在上方选择号码，再关联聊天。</string>
     <string name="preferred_messenger">首选消息客户端</string>
     <string name="link_messaging_clients_description">选择用于此联系人的主要消息应用和聊天。</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">%1$s 的聊天</string>
     <string name="choose_messaging_client">选择消息客户端</string>
     <string name="choose_messaging_client_description">选择与此联系人关联的聊天。当有已保存的回复时，Mink 会使用智能撰写；否则会保留你的草稿。</string>
-    <string name="open_chats">打开聊天</string>
     <string name="open_in_contacts">在通讯录中打开</string>
 </resources>

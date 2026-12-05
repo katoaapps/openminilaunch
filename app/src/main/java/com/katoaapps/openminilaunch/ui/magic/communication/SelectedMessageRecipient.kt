@@ -34,6 +34,7 @@ internal sealed interface SelectedMessageRecipient {
         val conversationId: String,
         override val label: String,
         override val providerPackage: String,
+        val userSerial: Long? = null,
     ) : SelectedMessageRecipient {
         override val recipient: CommunicationRecipient? = null
         override val conversationShortcut: LauncherShortcutTarget? = null
@@ -78,6 +79,7 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
             put("conversationId", conversationId)
             put("label", label)
             put("package", providerPackage)
+            userSerial?.let { put("serial", it) }
         }
     }
 }.toString()
@@ -128,6 +130,7 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
             conversationId = json.getString("conversationId"),
             label = json.getString("label"),
             providerPackage = json.getString("package"),
+            userSerial = if (json.has("serial")) json.getLong("serial") else null,
         )
         else -> null
     }

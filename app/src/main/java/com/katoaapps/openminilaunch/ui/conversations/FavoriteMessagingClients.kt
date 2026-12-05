@@ -71,6 +71,7 @@ internal fun FavoriteMessagingClientsSection(
     actions: DeviceActions,
     shortcutsRevision: Long,
     onMappingChange: (FavoriteMessagingClientMapping) -> Unit,
+    onOpenShortcut: (FavoriteMessagingClient.Shortcut) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showLinker by remember { mutableStateOf(false) }
@@ -100,11 +101,7 @@ internal fun FavoriteMessagingClientsSection(
                     selected = client.key == mapping.preferredClientKey,
                     actions = actions,
                     shortcutsRevision = shortcutsRevision,
-                    onClick = {
-                        if (mapping.linkedClients.size > 1) {
-                            onMappingChange(mapping.prefer(client.key))
-                        }
-                    },
+                    onClick = { onOpenShortcut(client) },
                 )
             }
         }
@@ -116,11 +113,6 @@ internal fun FavoriteMessagingClientsSection(
                 fontSize = Dimens.sp11,
             )
         }
-        PreferredMessagingClientPicker(
-            mapping = mapping,
-            onPreferred = { client -> onMappingChange(mapping.prefer(client.key)) },
-            modifier = Modifier.padding(top = Dimens.dp10),
-        )
     }
 
     if (showLinker) {
@@ -172,7 +164,7 @@ private fun LinkMessagingClientsTile(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PreferredMessagingClientPicker(
+internal fun PreferredMessagingClientPicker(
     mapping: FavoriteMessagingClientMapping,
     onPreferred: (FavoriteMessagingClient) -> Unit,
     modifier: Modifier = Modifier,
@@ -324,13 +316,16 @@ private fun ClientLinkerRail(
     shortcutsRevision: Long,
     onToggle: (FavoriteMessagingClient) -> Unit,
 ) {
+    val selectedKeys = mapping.linkedClients.mapTo(mutableSetOf(), FavoriteMessagingClient::key)
+    val orderedClients = clients.partition { client -> client.key in selectedKeys }
+        .let { (selected, available) -> selected + available }
     Column {
         Text(title, fontWeight = FontWeight.Black, fontSize = Dimens.sp13)
         LazyRow(
             modifier = Modifier.fillMaxWidth().padding(top = Dimens.dp6),
             horizontalArrangement = Arrangement.spacedBy(Dimens.dp8),
         ) {
-            items(clients, key = FavoriteMessagingClient::key) { client ->
+            items(orderedClients, key = FavoriteMessagingClient::key) { client ->
                 FavoriteMessagingClientTile(
                     client = client,
                     selected = mapping.linkedClients.any { it.key == client.key },

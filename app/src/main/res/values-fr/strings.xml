@@ -1182,6 +1182,15 @@
     <string name="linked_messaging_clients">Discussions associées</string>
     <string name="link_messaging_clients">Associer des discussions</string>
     <string name="link_clients">Associer des discussions</string>
+    <string name="link_to_favorite_contact">Associer à un contact favori</string>
+    <string name="open_linked_favorite_contact">Ouvrir le contact favori associé</string>
+    <string name="link_chat_to_favorite_description">Choisissez le contact favori auquel appartient %1$s.</string>
+    <string name="no_android_favorites_to_link">Ajoutez un contact aux favoris dans Contacts Android avant d’associer cette discussion.</string>
+    <string name="could_not_link_chat">Cette discussion n’a pas pu être associée à ce favori.</string>
+    <string name="chat_linked_to_contact">Discussion associée à %1$s.</string>
+    <string name="replace_linked_chat">Remplacer la discussion associée ?</string>
+    <string name="replace_linked_chat_description">%1$s est déjà associé à %2$s pour cette application et ce profil. Le remplacer ?</string>
+    <string name="replace_linked_chat_action">Remplacer la discussion</string>
     <string name="choose_number_before_linking_clients">Choisissez un numéro ci-dessus avant d’associer des discussions.</string>
     <string name="preferred_messenger">Messagerie préférée</string>
     <string name="link_messaging_clients_description">Choisissez une application de messagerie principale et des discussions pour ce contact.</string>
@@ -1190,6 +1199,5 @@
     <string name="client_of_contact">Discussion de %1$s</string>
     <string name="choose_messaging_client">Choisir une messagerie</string>
     <string name="choose_messaging_client_description">Choisissez l’une des discussions associées à ce contact. Mink utilisera la composition intelligente lorsqu’une réponse enregistrée est disponible et conservera votre brouillon dans le cas contraire.</string>
-    <string name="open_chats">Ouvrir les discussions</string>
     <string name="open_in_contacts">Ouvrir dans Contacts</string>
 </resources>

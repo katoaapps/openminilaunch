@@ -1218,6 +1218,15 @@
     <string name="linked_messaging_clients">المحادثات المرتبطة</string>
     <string name="link_messaging_clients">ربط المحادثات</string>
     <string name="link_clients">ربط المحادثات</string>
+    <string name="link_to_favorite_contact">ربط بجهة اتصال مفضلة</string>
+    <string name="open_linked_favorite_contact">فتح جهة الاتصال المفضلة المرتبطة</string>
+    <string name="link_chat_to_favorite_description">اختر جهة الاتصال المفضلة التي تنتمي إليها %1$s.</string>
+    <string name="no_android_favorites_to_link">ضع نجمة على جهة اتصال في جهات اتصال Android قبل ربط هذه المحادثة.</string>
+    <string name="could_not_link_chat">تعذر ربط هذه المحادثة بجهة الاتصال المفضلة.</string>
+    <string name="chat_linked_to_contact">تم ربط المحادثة بـ %1$s.</string>
+    <string name="replace_linked_chat">استبدال المحادثة المرتبطة؟</string>
+    <string name="replace_linked_chat_description">%1$s مرتبطة بالفعل بـ %2$s لهذا التطبيق والملف الشخصي. هل تريد استبدالها؟</string>
+    <string name="replace_linked_chat_action">استبدال المحادثة</string>
     <string name="choose_number_before_linking_clients">اختر رقمًا أعلاه قبل ربط المحادثات.</string>
     <string name="preferred_messenger">تطبيق المراسلة المفضل</string>
     <string name="link_messaging_clients_description">اختر تطبيق المراسلة الرئيسي والمحادثات لجهة الاتصال هذه.</string>
@@ -1226,6 +1235,5 @@
     <string name="client_of_contact">محادثة %1$s</string>
     <string name="choose_messaging_client">اختر تطبيق مراسلة</string>
     <string name="choose_messaging_client_description">اختر إحدى المحادثات المرتبطة بجهة الاتصال هذه. سيستخدم Mink الإنشاء الذكي عند توفر رد محفوظ وسيحتفظ بمسودتك عند عدم توفره.</string>
-    <string name="open_chats">فتح المحادثات</string>
     <string name="open_in_contacts">فتح في جهات الاتصال</string>
 </resources>
