@@ -13,6 +13,7 @@ import com.katoaapps.openminilaunch.features.conversations.conversationActivityA
 import com.katoaapps.openminilaunch.features.conversations.isConversationNotification
 import com.katoaapps.openminilaunch.features.conversations.isDismissibleNotification
 import com.katoaapps.openminilaunch.features.conversations.latestConversationActivityAt
+import com.katoaapps.openminilaunch.features.conversations.messageThreadId
 import com.katoaapps.openminilaunch.features.conversations.resolvesConversationNotification
 import com.katoaapps.openminilaunch.features.conversations.shouldShowConversationAttention
 import com.katoaapps.openminilaunch.features.conversations.shouldExposeConversationAction
@@ -247,6 +248,140 @@ class ConversationNotificationStoreTest {
         assertFalse(resolvesConversationNotification(Notification.Action.SEMANTIC_ACTION_REPLY))
     }
 
+    @Test
+    fun samePersonInDifferentMessagingAppsRemainsSeparateMessages() {
+        val messagesConversationId = messageThreadId(
+            packageName = "com.google.android.apps.messaging",
+            userSerial = 0L,
+            isGroup = false,
+            providerIdentity = "kelsey",
+        )
+        val whatsappConversationId = messageThreadId(
+            packageName = "com.whatsapp",
+            userSerial = 0L,
+            isGroup = false,
+            providerIdentity = "kelsey",
+        )
+        val messages = notification(
+            key = "messages-key",
+            conversationId = messagesConversationId,
+            packageName = "com.google.android.apps.messaging",
+            shortcutId = "kelsey-messages",
+            postedAt = 200L,
+            messages = listOf(
+                message(
+                    id = "messages-text",
+                    timestamp = 200L,
+                    conversationId = messagesConversationId,
+                    notificationKey = "messages-key",
+                    packageName = "com.google.android.apps.messaging",
+                ),
+            ),
+            isDemo = true,
+        )
+        val whatsapp = notification(
+            key = "whatsapp-key",
+            conversationId = whatsappConversationId,
+            packageName = "com.whatsapp",
+            shortcutId = "kelsey-whatsapp",
+            postedAt = 300L,
+            messages = listOf(
+                message(
+                    id = "whatsapp-text",
+                    timestamp = 300L,
+                    conversationId = whatsappConversationId,
+                    notificationKey = "whatsapp-key",
+                    packageName = "com.whatsapp",
+                ),
+            ),
+            isDemo = true,
+        )
+
+        val conversations = ConversationNotificationStore.groupConversations(
+            sourceNotifications = listOf(messages, whatsapp),
+            replies = emptyList(),
+        )
+
+        assertEquals(
+            setOf(messagesConversationId, whatsappConversationId),
+            conversations.map(NotificationConversation::id).toSet(),
+        )
+        assertEquals(2, conversations.size)
+        assertTrue(conversations.all { it.replyTarget != null })
+    }
+
+    @Test
+    fun sameProviderShortcutStaysSeparateAcrossAndroidProfiles() {
+        val personal = notification(
+            key = "personal-key",
+            conversationId = messageThreadId("chat.app", 0L, false, "shared-shortcut"),
+            packageName = "chat.app",
+            userSerial = 0L,
+            shortcutId = "shared-shortcut",
+            postedAt = 200L,
+            messages = listOf(
+                message(
+                    "personal",
+                    200L,
+                    conversationId = messageThreadId("chat.app", 0L, false, "shared-shortcut"),
+                    notificationKey = "personal-key",
+                ),
+            ),
+        )
+        val work = notification(
+            key = "work-key",
+            conversationId = messageThreadId("chat.app", 10L, false, "shared-shortcut"),
+            packageName = "chat.app",
+            userSerial = 10L,
+            isWorkProfile = true,
+            shortcutId = "shared-shortcut",
+            postedAt = 300L,
+            messages = listOf(
+                message(
+                    "work",
+                    300L,
+                    conversationId = messageThreadId("chat.app", 10L, false, "shared-shortcut"),
+                    notificationKey = "work-key",
+                ),
+            ),
+        )
+
+        val conversations = ConversationNotificationStore.groupConversations(
+            sourceNotifications = listOf(personal, work),
+            replies = emptyList(),
+        )
+
+        assertEquals(setOf(0L, 10L), conversations.map { it.userSerial }.toSet())
+        assertTrue(conversations.single { it.userSerial == 10L }.isWorkProfile)
+    }
+
+    @Test
+    fun messageRetainsGroupIdentityForFavoriteSafety() {
+        val group = notification(
+            key = "group-key",
+            conversationId = messageThreadId("chat.app", 0L, true, "team-room"),
+            packageName = "chat.app",
+            shortcutId = "team-room",
+            postedAt = 200L,
+            messages = listOf(
+                message(
+                    "group",
+                    200L,
+                    conversationId = messageThreadId("chat.app", 0L, true, "team-room"),
+                    notificationKey = "group-key",
+                ),
+            ),
+            isGroupConversation = true,
+        )
+
+        val message = ConversationNotificationStore.groupConversations(
+            sourceNotifications = listOf(group),
+            replies = emptyList(),
+        ).single()
+
+        assertTrue(message.isGroupConversation)
+    }
+
     private fun conversation(notification: ConversationNotification) = NotificationConversation(
         id = notification.conversationId,
         name = notification.conversationName,
@@ -255,30 +390,46 @@ class ConversationNotificationStoreTest {
     )
 
     private fun notification(
+        key: String = "notification-key",
+        conversationId: String = "conversation-id",
+        packageName: String = "message.app",
+        userSerial: Long = 0L,
+        isWorkProfile: Boolean = false,
+        shortcutId: String? = null,
         postedAt: Long,
         messages: List<ConversationMessage>,
+        isGroupConversation: Boolean = false,
+        isDemo: Boolean = false,
     ) = ConversationNotification(
-        key = "notification-key",
-        conversationId = "conversation-id",
+        key = key,
+        conversationId = conversationId,
         conversationName = "Conversation",
-        packageName = "message.app",
+        packageName = packageName,
         appName = "Messages",
         postedAt = postedAt,
         isDismissible = true,
         messages = messages,
         contentIntent = null,
         replyAction = null,
+        userSerial = userSerial,
+        isWorkProfile = isWorkProfile,
+        shortcutId = shortcutId,
+        isGroupConversation = isGroupConversation,
+        isDemo = isDemo,
     )
 
     private fun message(
         id: String,
         timestamp: Long,
         isOutgoing: Boolean = false,
+        conversationId: String = "conversation-id",
+        notificationKey: String = "notification-key",
+        packageName: String = "message.app",
     ) = ConversationMessage(
         id = id,
-        conversationId = "conversation-id",
-        notificationKey = "notification-key",
-        packageName = "message.app",
+        conversationId = conversationId,
+        notificationKey = notificationKey,
+        packageName = packageName,
         appName = "Messages",
         text = id,
         timestamp = timestamp,

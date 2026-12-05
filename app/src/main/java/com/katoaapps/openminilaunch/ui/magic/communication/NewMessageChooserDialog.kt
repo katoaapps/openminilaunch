@@ -4,6 +4,7 @@ import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.messaging.MessageDraft
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteCandidate
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
 import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
 import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.theme.Dimens
@@ -56,6 +57,8 @@ internal fun NewMessageChooserDialog(
     options: List<MessagingProviderOption>,
     loading: Boolean,
     initialProviderId: String?,
+    linkedClients: List<FavoriteMessagingClient>,
+    preferredClientKey: String?,
     smartComposeCandidates: List<SmartComposeRouteCandidate>,
     preferredSmartComposeRouteId: String?,
     smartComposeRoutesLoading: Boolean,
@@ -66,6 +69,7 @@ internal fun NewMessageChooserDialog(
     smartComposeIsWorkProfile: (SmartComposeRouteCandidate) -> Boolean,
     onMessageChange: (MessageDraft) -> Unit,
     onProvider: (MessageDraft, MessagingProviderOption) -> Unit,
+    onLinkedClient: (MessageDraft, FavoriteMessagingClient) -> Unit,
     onSmartComposeRoute: (MessageDraft, SmartComposeRouteCandidate) -> Unit,
     onInstall: (MessagingProviderOption) -> Unit,
     onSeeAllApps: (MessageDraft) -> Unit,
@@ -80,6 +84,12 @@ internal fun NewMessageChooserDialog(
     val selectedProvider = options.firstOrNull { option ->
         option.id == selectedProviderId && option.installed
     }
+    var selectedClientKey by rememberSaveable(draft.recipient.address) {
+        mutableStateOf(preferredClientKey)
+    }
+    val selectedClient = linkedClients.firstOrNull { client ->
+        client.key == selectedClientKey
+    }
     var selectedSmartComposeRouteId by rememberSaveable(draft.recipient.address) {
         mutableStateOf<String?>(null)
     }
@@ -90,8 +100,8 @@ internal fun NewMessageChooserDialog(
         it.routeId.value == selectedSmartComposeRouteId
     }
 
-    LaunchedEffect(loading, options, initialProviderId) {
-        if (!loading && selectedProvider == null) {
+    LaunchedEffect(loading, options, initialProviderId, linkedClients) {
+        if (!loading && selectedProvider == null && linkedClients.isEmpty()) {
             selectedProviderId = availableMessageChooserProviderId(
                 options = options,
                 requestedProviderId = initialProviderId,
@@ -99,14 +109,31 @@ internal fun NewMessageChooserDialog(
         }
     }
 
+    LaunchedEffect(linkedClients, preferredClientKey) {
+        if (!userSelectedDestination) {
+            selectedClientKey = preferredClientKey?.takeIf { key ->
+                linkedClients.any { client -> client.key == key }
+            }
+            if (linkedClients.isNotEmpty()) {
+                selectedProviderId = null
+                selectedSmartComposeRouteId = null
+            }
+        }
+        if (selectedClientKey != null && linkedClients.none { it.key == selectedClientKey }) {
+            selectedClientKey = null
+        }
+    }
+
     LaunchedEffect(
         smartComposeRoutesLoading,
         preferredSmartComposeRouteId,
         smartComposeCandidates,
+        linkedClients,
     ) {
         if (
             !smartComposeRoutesLoading &&
             !userSelectedDestination &&
+            linkedClients.isEmpty() &&
             preferredSmartComposeRouteId != null &&
             smartComposeCandidates.any { it.routeId.value == preferredSmartComposeRouteId }
         ) {
@@ -167,6 +194,24 @@ internal fun NewMessageChooserDialog(
                         minLines = 3,
                         maxLines = 5,
                     )
+                    if (linkedClients.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.linked_messaging_clients),
+                            fontWeight = FontWeight.Black,
+                            fontSize = Dimens.sp17,
+                        )
+                        ManualLinkedClientRail(
+                            clients = linkedClients,
+                            selectedClientKey = selectedClientKey,
+                            enabled = !submitting,
+                            appIcon = smartComposeAppIcon,
+                            onSelect = { client ->
+                                userSelectedDestination = true
+                                selectedClientKey = client.key
+                                selectedSmartComposeRouteId = null
+                            },
+                        )
+                    }
                     if (smartComposeRoutesLoading || smartComposeCandidates.isNotEmpty()) {
                         Text(
                             text = stringResource(R.string.smart_compose_send_now),
@@ -194,6 +239,7 @@ internal fun NewMessageChooserDialog(
                                 isWorkProfile = smartComposeIsWorkProfile,
                                 onSelect = { candidate ->
                                     userSelectedDestination = true
+                                    selectedClientKey = null
                                     selectedSmartComposeRouteId = candidate.routeId.value
                                 },
                             )
@@ -213,6 +259,7 @@ internal fun NewMessageChooserDialog(
                         enabled = !submitting,
                         onSelect = {
                             userSelectedDestination = true
+                            selectedClientKey = null
                             selectedSmartComposeRouteId = null
                             selectedProviderId = it.id
                         },
@@ -223,12 +270,14 @@ internal fun NewMessageChooserDialog(
                 MessageChooserActions(
                     draft = draft,
                     selectedProvider = selectedProvider.takeIf {
-                        selectedSmartComposeRouteId == null
+                        selectedSmartComposeRouteId == null && selectedClient == null
                     },
                     selectedSmartComposeRoute = selectedSmartComposeRoute,
+                    selectedClient = selectedClient,
                     submitting = submitting,
                     smartComposeAppLabel = smartComposeAppLabel,
                     onProvider = onProvider,
+                    onLinkedClient = onLinkedClient,
                     onSmartComposeRoute = onSmartComposeRoute,
                     onSeeAllApps = onSeeAllApps,
                 )
@@ -259,22 +308,27 @@ private fun MessageChooserActions(
     draft: MessageDraft,
     selectedProvider: MessagingProviderOption?,
     selectedSmartComposeRoute: SmartComposeRouteCandidate?,
+    selectedClient: FavoriteMessagingClient?,
     submitting: Boolean,
     smartComposeAppLabel: (String) -> String,
     onProvider: (MessageDraft, MessagingProviderOption) -> Unit,
+    onLinkedClient: (MessageDraft, FavoriteMessagingClient) -> Unit,
     onSmartComposeRoute: (MessageDraft, SmartComposeRouteCandidate) -> Unit,
     onSeeAllApps: (MessageDraft) -> Unit,
 ) {
     Button(
         onClick = {
-            selectedSmartComposeRoute?.let { route ->
+            selectedClient?.let { client ->
+                onLinkedClient(draft, client)
+            } ?: selectedSmartComposeRoute?.let { route ->
                 onSmartComposeRoute(draft, route)
             } ?: selectedProvider?.let { provider ->
                 onProvider(draft, provider)
             }
         },
         enabled = !submitting &&
-            (selectedSmartComposeRoute != null || selectedProvider != null) &&
+            (selectedClient != null || selectedSmartComposeRoute != null ||
+                selectedProvider != null) &&
             draft.body.isNotBlank(),
         modifier = Modifier.fillMaxWidth().padding(top = Dimens.dp10),
     ) {
@@ -296,6 +350,10 @@ private fun MessageChooserActions(
         Text(
             when {
                 submitting -> stringResource(R.string.smart_compose_sending)
+                selectedClient != null -> stringResource(
+                    R.string.smart_compose_continue_in_provider,
+                    selectedClient.label,
+                )
                 selectedSmartComposeRoute != null -> stringResource(
                     R.string.smart_compose_send_with_provider,
                     smartComposeAppLabel(selectedSmartComposeRoute.key.packageName),

@@ -48,6 +48,7 @@ class LauncherStore private constructor(context: Context) {
     private val messagingPreferences = MessagingPreferenceStore(prefs)
     private val callingPreferences = CallingPreferenceStore(prefs)
     private val conversationAttentionPreferences = ConversationAttentionPreferenceStore(prefs)
+    private val conversationShortcutPreferences = ConversationShortcutPreferenceStore(prefs)
     private val minkDayPreferences = MinkDayPreferenceStore(prefs)
     private val updatePreferences = UpdatePreferenceStore(prefs)
     private val appDiscoveryPreferences = AppDiscoveryPreferenceStore(prefs)
@@ -154,6 +155,10 @@ class LauncherStore private constructor(context: Context) {
     val socialGoalMinutes get() = minkDayPreferences.socialGoalMinutes
     val socialGoalHours get() = minkDayPreferences.socialGoalHours
     val showMinkDayTab get() = minkDayPreferences.showTab
+    internal val visibleConversationShortcutProviderKeys
+        get() = conversationShortcutPreferences.visibleProviderKeys
+    internal val usesAllConversationShortcutProviders
+        get() = conversationShortcutPreferences.usesAllProviders.value
     val minkAppPauseMode get() = minkDayPreferences.pauseMode
     val demoModeEnabled get() = demoModeStore.enabled
     val githubUpdateChecksEnabled get() = updatePreferences.checksEnabled
@@ -806,6 +811,15 @@ class LauncherStore private constructor(context: Context) {
 
     fun clearSocialApps() {
         minkDayPreferences.clearApps()
+    }
+
+    internal fun isConversationShortcutProviderVisible(packageName: String, userSerial: Long): Boolean =
+        conversationShortcutPreferences.isVisible(
+            conversationShortcutProviderKey(packageName, userSerial),
+        )
+
+    internal fun replaceVisibleConversationShortcutProviders(providerKeys: Set<String>) {
+        conversationShortcutPreferences.replaceVisibleProviders(providerKeys)
     }
 
     fun updateSendMessagesAutomatically(enabled: Boolean) {

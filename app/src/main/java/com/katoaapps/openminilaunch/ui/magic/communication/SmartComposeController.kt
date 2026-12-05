@@ -16,6 +16,10 @@ import com.katoaapps.openminilaunch.features.messaging.smartcompose.ResolvedSmar
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.matchesChosenProvider
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.visuallyDistinguishableChoices
 import com.katoaapps.openminilaunch.model.FavoriteContactId
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
+import com.katoaapps.openminilaunch.model.messagingClients
+import com.katoaapps.openminilaunch.model.messagePreference
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
@@ -38,6 +42,57 @@ internal val AutomaticMessageAttempt.recipientLabel: String
         is AutomaticMessageAttempt.Conversation -> draft.shortcut.label
     }
 
+internal fun AutomaticMessageAttempt.Address.forClient(
+    client: FavoriteMessagingClient,
+): AutomaticMessageAttempt = when (client) {
+    is FavoriteMessagingClient.App -> AutomaticMessageAttempt.Address(
+        draft.copy(
+            conversationPackage = client.packageName,
+            providerRouteOverridden = true,
+            conversationUserSerial = client.userSerial,
+        ),
+    )
+    is FavoriteMessagingClient.Shortcut -> AutomaticMessageAttempt.Conversation(
+        ConversationShortcutDraft(
+            shortcut = client.toLauncherTarget(),
+            body = draft.body,
+            fallbackRecipient = draft.recipient,
+        ),
+    )
+}
+
+internal sealed interface FavoriteMessagingAttemptPlan {
+    data object Passthrough : FavoriteMessagingAttemptPlan
+    data class Use(val attempt: AutomaticMessageAttempt) : FavoriteMessagingAttemptPlan
+    data class Choose(val clients: List<FavoriteMessagingClient>) : FavoriteMessagingAttemptPlan
+}
+
+/** Pure routing decision kept separate from Android route discovery for regression coverage. */
+internal fun planFavoriteMessagingAttempt(
+    attempt: AutomaticMessageAttempt.Address,
+    mapping: FavoriteMessagingClientMapping,
+): FavoriteMessagingAttemptPlan {
+    if (mapping.linkedClients.isEmpty()) return FavoriteMessagingAttemptPlan.Passthrough
+
+    val draft = attempt.draft
+    val currentPackage = draft.conversationPackage
+    val currentChoiceIsExplicit = draft.providerRouteOverridden || currentPackage != null
+    if (!currentChoiceIsExplicit && mapping.preferredClient == null) {
+        return FavoriteMessagingAttemptPlan.Choose(mapping.linkedClients)
+    }
+
+    val preferredShortcut = mapping.preferredClient as? FavoriteMessagingClient.Shortcut
+    val useShortcut = preferredShortcut != null &&
+        (!currentChoiceIsExplicit || currentPackage == preferredShortcut.packageName)
+    return FavoriteMessagingAttemptPlan.Use(
+        if (useShortcut) {
+            attempt.forClient(preferredShortcut)
+        } else {
+            attempt
+        },
+    )
+}
+
 internal data class PendingAutomaticMessageRouteChoice(
     val token: SmartComposeDispatchToken,
     val attempt: AutomaticMessageAttempt,
@@ -48,6 +103,8 @@ internal data class PendingAutomaticMessageRouteChoice(
 internal data class ManualMessageRouteChoices(
     val candidates: List<SmartComposeRouteCandidate> = emptyList(),
     val preferredRouteId: SmartComposeRouteId? = null,
+    val linkedClients: List<FavoriteMessagingClient> = emptyList(),
+    val preferredClientKey: String? = null,
 )
 
 internal sealed interface AutomaticMessageRouteStartResult {
@@ -58,6 +115,12 @@ internal sealed interface AutomaticMessageRouteStartResult {
 
     data class NeedsChoice(val pending: PendingAutomaticMessageRouteChoice) :
         AutomaticMessageRouteStartResult
+
+    /** Linked clients are user-owned choices, including clients without a live reply handle. */
+    data class NeedsClientChoice(
+        val attempt: AutomaticMessageAttempt.Address,
+        val clients: List<FavoriteMessagingClient>,
+    ) : AutomaticMessageRouteStartResult
 
     data class UseFallback(
         val attempt: AutomaticMessageAttempt,
@@ -109,6 +172,7 @@ internal class SmartComposeController(
         draft: MessageDraft,
         launcherPreferredPackage: String?,
     ): ManualMessageRouteChoices {
+        val clientMapping = favoriteMessagingClientMapping(draft)
         val resolvedPreference = resolveAddressPreference(draft, launcherPreferredPackage).preference
         val candidates = runtime.discoverAddressRoutes(
             rawAddress = draft.recipient.address,
@@ -116,13 +180,21 @@ internal class SmartComposeController(
         ).mapNotNull { it.executable }
             .distinctBy(SmartComposeRouteCandidate::routeId)
             .visuallyDistinguishableChoices()
-        val preferredRouteId = candidates
-            .filter { resolvedPreference.matchesChosenProvider(it.key) }
-            .singleOrNull()
-            ?.routeId
+        val preferredRouteId = if (
+            clientMapping.linkedClients.isNotEmpty() && clientMapping.preferredClient == null
+        ) {
+            null
+        } else {
+            candidates
+                .filter { resolvedPreference.matchesChosenProvider(it.key) }
+                .singleOrNull()
+                ?.routeId
+        }
         return ManualMessageRouteChoices(
             candidates = candidates,
             preferredRouteId = preferredRouteId,
+            linkedClients = clientMapping.linkedClients,
+            preferredClientKey = clientMapping.preferredClientKey,
         )
     }
 
@@ -151,12 +223,21 @@ internal class SmartComposeController(
         if (!inFlight.compareAndSet(false, true)) {
             return AutomaticMessageRouteStartResult.AlreadyInFlight
         }
+        val mappedAttempt = mappedAttempt(attempt)?.also { mapping ->
+            if (mapping.choiceRequired) {
+                inFlight.set(false)
+                return AutomaticMessageRouteStartResult.NeedsClientChoice(
+                    attempt = checkNotNull(attempt as? AutomaticMessageAttempt.Address),
+                    clients = mapping.clients,
+                )
+            }
+        }?.attempt ?: attempt
         val pending = PendingAutomaticMessageRouteChoice(
             token = token,
-            attempt = attempt,
+            attempt = mappedAttempt,
             candidates = emptyList(),
         )
-        val resolvedAddressPreference = (attempt as? AutomaticMessageAttempt.Address)
+        val resolvedAddressPreference = (mappedAttempt as? AutomaticMessageAttempt.Address)
             ?.let { resolveAddressPreference(it.draft, launcherPreferredPackage) }
         resolvedAddressPreference?.let { resolved ->
             Log.d(
@@ -169,18 +250,18 @@ internal class SmartComposeController(
             if (!runtime.hasNotificationAccess()) {
                 inFlight.set(false)
                 return AutomaticMessageRouteStartResult.UseFallback(
-                    attempt = attempt,
+                    attempt = mappedAttempt,
                     reason = AutomaticMessageRouteFallbackReason.PERMISSION_UNAVAILABLE,
                     resolvedPreference = resolvedAddressPreference?.preference,
                 )
             } else {
-                when (attempt) {
+                when (mappedAttempt) {
                     is AutomaticMessageAttempt.Address -> resolveAddress(
-                        attempt,
+                        mappedAttempt,
                         checkNotNull(resolvedAddressPreference).preference,
                     )
                     is AutomaticMessageAttempt.Conversation ->
-                        runtime.resolveConversation(attempt.draft.shortcut)
+                        runtime.resolveConversation(mappedAttempt.draft.shortcut)
                 }
             }
         } catch (cancelled: CancellationException) {
@@ -188,7 +269,7 @@ internal class SmartComposeController(
             throw cancelled
         } catch (_: Exception) {
             return useFallback(
-                attempt,
+                mappedAttempt,
                 AutomaticMessageRouteFallbackReason.ROUTE_LOOKUP_FAILED,
                 resolvedAddressPreference,
             )
@@ -207,23 +288,23 @@ internal class SmartComposeController(
             SmartComposeRouteResolution.InvalidRecipient -> {
                 inFlight.set(false)
                 AutomaticMessageRouteStartResult.UseFallback(
-                    attempt = attempt,
+                    attempt = mappedAttempt,
                     reason = AutomaticMessageRouteFallbackReason.INVALID_RECIPIENT,
                     resolvedPreference = resolvedAddressPreference?.preference,
                 )
             }
             SmartComposeRouteResolution.NoSavedRoute -> useFallback(
-                attempt,
+                mappedAttempt,
                 AutomaticMessageRouteFallbackReason.NO_SAVED_ROUTE,
                 resolvedAddressPreference,
             )
             is SmartComposeRouteResolution.SavedRouteUnavailable -> useFallback(
-                attempt,
+                mappedAttempt,
                 AutomaticMessageRouteFallbackReason.SAVED_ROUTE_UNAVAILABLE,
                 resolvedAddressPreference,
             )
             is SmartComposeRouteResolution.IndistinguishableRoutes -> useFallback(
-                attempt,
+                mappedAttempt,
                 AutomaticMessageRouteFallbackReason.INDISTINGUISHABLE_ROUTES,
                 resolvedAddressPreference,
             )
@@ -271,14 +352,29 @@ internal class SmartComposeController(
         val currentComposeChoice = when {
             draft.providerRouteOverridden && draft.conversationPackage == null ->
                 SmartComposeRoutePreference.SystemMessages
-            draft.conversationPackage != null ->
-                runtime.preferenceForPackage(checkNotNull(draft.conversationPackage))
+            draft.conversationPackage != null -> {
+                val packagePreference = runtime.preferenceForPackage(
+                    checkNotNull(draft.conversationPackage),
+                )
+                if (
+                    packagePreference is SmartComposeRoutePreference.Integration &&
+                    draft.conversationUserSerial != null
+                ) {
+                    packagePreference.copy(
+                        target = packagePreference.target.copy(
+                            userSerial = draft.conversationUserSerial,
+                        ),
+                    )
+                } else {
+                    packagePreference
+                }
+            }
             else -> null
         }
         val favoritePreference = draft.recipient.contactLookupKey
             ?.let { FavoriteContactId.Android(it) }
             ?.let(favoriteRoutes::routes)
-            ?.message
+            ?.messagePreference(draft.recipient.favoriteEndpointFingerprint)
             ?: SmartComposeRoutePreference.Inherit
         return SmartComposeRoutePreferenceResolver.resolve(
             currentComposeChoice = currentComposeChoice,
@@ -286,6 +382,39 @@ internal class SmartComposeController(
             launcherPreferredPackage = launcherPreferredPackage,
         )
     }
+
+    private fun mappedAttempt(attempt: AutomaticMessageAttempt): MappedAttempt? {
+        val addressAttempt = attempt as? AutomaticMessageAttempt.Address ?: return null
+        val draft = addressAttempt.draft
+        val mapping = favoriteMessagingClientMapping(draft)
+        return when (val plan = planFavoriteMessagingAttempt(addressAttempt, mapping)) {
+            FavoriteMessagingAttemptPlan.Passthrough -> null
+            is FavoriteMessagingAttemptPlan.Use -> MappedAttempt(plan.attempt)
+            is FavoriteMessagingAttemptPlan.Choose -> MappedAttempt(
+                attempt = addressAttempt,
+                choiceRequired = true,
+                clients = plan.clients,
+            )
+        }
+    }
+
+    private fun favoriteMessagingClientMapping(
+        draft: MessageDraft,
+    ): FavoriteMessagingClientMapping {
+        val fingerprint = draft.recipient.favoriteEndpointFingerprint
+            ?: return FavoriteMessagingClientMapping()
+        val routes = draft.recipient.contactLookupKey
+            ?.let { FavoriteContactId.Android(it) }
+            ?.let(favoriteRoutes::routes)
+            ?: return FavoriteMessagingClientMapping()
+        return routes.messagingClients(fingerprint)
+    }
+
+    private data class MappedAttempt(
+        val attempt: AutomaticMessageAttempt,
+        val choiceRequired: Boolean = false,
+        val clients: List<FavoriteMessagingClient> = emptyList(),
+    )
 
     private fun useFallback(
         attempt: AutomaticMessageAttempt,

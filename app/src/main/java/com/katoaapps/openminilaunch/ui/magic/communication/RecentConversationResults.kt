@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
@@ -69,13 +70,14 @@ internal data class MagicActiveConversationTarget(
     val conversationId: String,
     val name: String,
     val packageName: String,
+    val userSerial: Long,
     val appName: String,
     val postedAt: Long,
 ) {
-    val selectionKey: String get() = "$conversationId|$packageName"
+    val selectionKey: String get() = "$conversationId|$userSerial|$packageName"
 }
 
-/** Keeps provider identity explicit when Conversations combines one person across several apps. */
+/** Keeps each provider/profile thread explicit when building the Magic Box recents rail. */
 internal fun conversationCenterTargets(
     conversations: List<NotificationConversation>,
     query: String,
@@ -90,18 +92,25 @@ internal fun conversationCenterTargets(
                         notification.appName.lowercase(Locale.ROOT).contains(normalizedQuery)
                     )
             }
-            .groupBy { it.packageName }
-            .map { (packageName, notifications) ->
+            .groupBy { it.packageName to it.userSerial }
+            .map { (providerIdentity, notifications) ->
                 val newest = notifications.maxBy { it.postedAt }
                 MagicActiveConversationTarget(
                     conversationId = conversation.id,
                     name = conversation.name,
-                    packageName = packageName,
+                    packageName = providerIdentity.first,
+                    userSerial = providerIdentity.second,
                     appName = newest.appName,
                     postedAt = newest.postedAt,
                 )
             }
     }.sortedByDescending(MagicActiveConversationTarget::postedAt)
+}
+
+internal fun List<MagicActiveConversationTarget>.filterVisibleProviders(
+    isVisible: (packageName: String, userSerial: Long) -> Boolean,
+): List<MagicActiveConversationTarget> = filter { target ->
+    isVisible(target.packageName, target.userSerial)
 }
 
 @Composable
@@ -211,6 +220,10 @@ private fun MessagingShortcutTile(
         accessibilityLabel = launcherDiscoveryLabel(shortcut, actions::appLabel),
         contentColor = contentColor,
         onClick = { onOpen(shortcut) },
+        supportingText = stringResource(
+            R.string.app_name_shortcut,
+            actions.appLabel(shortcut.packageName),
+        ),
         artwork = {
             MessagingShortcutIcon(
                 conversation = shortcut,
@@ -223,21 +236,23 @@ private fun MessagingShortcutTile(
 }
 
 @Composable
-private fun MessagingShortcutIcon(
+internal fun MessagingShortcutIcon(
     conversation: LauncherShortcutTarget,
     actions: DeviceActions,
     shortcutsRevision: Long,
     appsRevision: Long,
+    modifier: Modifier = Modifier,
+    size: Dp = Dimens.dp42,
 ) {
-    Box(Modifier.size(Dimens.dp42)) {
+    Box(modifier.size(size)) {
         DrawableIcon(
             drawable = actions.launcherTargetIcon(conversation)
                 ?: actions.appIcon(conversation.packageName),
             iconKey = "conversation:${conversation.selectionKey}:$shortcutsRevision",
-            size = Dimens.dp38,
+            size = size * .9f,
         )
         Surface(
-            modifier = Modifier.align(Alignment.BottomEnd).size(Dimens.dp17),
+            modifier = Modifier.align(Alignment.BottomEnd).size(size * .4f),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
@@ -245,7 +260,7 @@ private fun MessagingShortcutIcon(
                 DrawableIcon(
                     drawable = actions.appIcon(conversation.packageName),
                     iconKey = "conversation-app:${conversation.packageName}:$appsRevision",
-                    size = Dimens.dp12,
+                    size = size * .28f,
                 )
             }
         }

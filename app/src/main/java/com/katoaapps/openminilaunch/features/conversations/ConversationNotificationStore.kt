@@ -48,6 +48,10 @@ data class ConversationNotification(
     internal val replyAction: Notification.Action?,
     val actions: List<ConversationNotificationAction> = emptyList(),
     val identityHints: Set<String> = emptySet(),
+    val userSerial: Long = 0L,
+    val isWorkProfile: Boolean = false,
+    val shortcutId: String? = null,
+    val isGroupConversation: Boolean = false,
     val isDemo: Boolean = false,
 ) {
     val canReply: Boolean get() = isDemo || replyAction != null
@@ -80,6 +84,11 @@ data class NotificationConversation(
             action.packageName to action.title.lowercase(Locale.ROOT)
         }
     val canDismiss: Boolean get() = notifications.any(ConversationNotification::isDismissible)
+    val packageName: String get() = latestNotification.packageName
+    val userSerial: Long get() = latestNotification.userSerial
+    val isWorkProfile: Boolean get() = latestNotification.isWorkProfile
+    val shortcutId: String? get() = latestNotification.shortcutId
+    val isGroupConversation: Boolean get() = latestNotification.isGroupConversation
 }
 
 internal fun latestConversationActivityAt(

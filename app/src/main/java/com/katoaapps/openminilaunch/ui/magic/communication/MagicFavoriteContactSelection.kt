@@ -13,6 +13,8 @@ import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.model.phoneSelection
 import com.katoaapps.openminilaunch.model.preferredPhone
+import com.katoaapps.openminilaunch.model.favoritePhoneFingerprint
+import com.katoaapps.openminilaunch.model.messagePreference
 
 /** Safe recipient result produced when a user taps the Magic Box Favorites strip. */
 internal sealed interface MagicFavoriteContactSelection {
@@ -45,8 +47,21 @@ internal fun FavoriteContact.magicMessageAppPackage(
     inheritedPackage: String?,
     systemMessagingPackage: String?,
 ): String? = when (this) {
-    is FavoriteAndroidContact ->
-        routes.message.resolvePackage(inheritedPackage) ?: systemMessagingPackage
+    is FavoriteAndroidContact -> {
+        val endpointFingerprint = when (
+            val selection = phoneSelection(preferredPhone(id, routes.preferredPhoneFingerprint))
+        ) {
+            is AndroidPhoneSelection.Resolved -> favoritePhoneFingerprint(
+                id,
+                selection.phone.normalizedNumber,
+            )
+            AndroidPhoneSelection.None,
+            is AndroidPhoneSelection.Choose,
+            -> null
+        }
+        routes.messagePreference(endpointFingerprint).resolvePackage(inheritedPackage)
+            ?: systemMessagingPackage
+    }
     is FavoriteIntegratedContact -> preferredMessageEndpoint(routes.message)?.packageName
 }
 
@@ -101,5 +116,9 @@ internal fun AndroidContactPhone.toMagicSelection(
         displayName = contact.displayName,
         detail = label,
         contactLookupKey = contact.id.lookupKey,
+        favoriteEndpointFingerprint = favoritePhoneFingerprint(
+            contactId = contact.id,
+            normalizedNumber = normalizedNumber,
+        ),
     ),
 )

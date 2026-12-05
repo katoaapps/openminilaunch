@@ -8,6 +8,7 @@ import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.model.ProviderAddressType
+import com.katoaapps.openminilaunch.model.launcherShortcutSelectionKey
 import com.katoaapps.openminilaunch.model.looksLikePhoneRecipient
 import java.util.Locale
 
@@ -114,3 +115,15 @@ internal fun LauncherShortcutTarget.toIntegratedEndpoint(): IntegratedContactEnd
         userSerial = userSerial,
         label = label.takeIf(String::isNotBlank),
     )
+
+/** Exact app/profile shortcuts already owned by top-level Mink favorites. */
+internal fun Iterable<FavoriteIntegratedContact>.conversationShortcutSelectionKeys(): Set<String> =
+    flatMap(FavoriteIntegratedContact::endpoints)
+        .filterIsInstance<IntegratedContactEndpoint.ConversationShortcut>()
+        .mapTo(mutableSetOf()) { endpoint ->
+            launcherShortcutSelectionKey(
+                userSerial = endpoint.userSerial,
+                packageName = endpoint.packageName,
+                shortcutId = endpoint.shortcutId,
+            )
+        }

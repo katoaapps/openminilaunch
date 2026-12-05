@@ -12,7 +12,7 @@ import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
 
-/** Encrypted, device-local colors used by the Conversations software attention light. */
+/** Encrypted, device-local colors used by Conversation Center's software attention light. */
 internal class FavoriteAttentionColorStore(
     private val persistence: EncryptedFavoriteAttentionColorPersistence,
 ) {

@@ -33,6 +33,7 @@ internal fun HomeMagicBox(
     keyboardDismissRequestToken: Int = 0,
     onTodoAdded: (String) -> Unit,
     onOpenTodos: () -> Unit,
+    onOpenMagicBoxSettings: () -> Unit,
     onOpenKeyboardSettings: () -> Unit,
     onOpenTotalScreen: (() -> Unit)?,
     appAccessState: MinkAppAccessState,
@@ -60,6 +61,7 @@ internal fun HomeMagicBox(
             animationFinished()
         },
         onOpenTodos = onOpenTodos,
+        onOpenMagicBoxSettings = onOpenMagicBoxSettings,
         onOpenKeyboardSettings = onOpenKeyboardSettings,
         onOpenTotalScreen = onOpenTotalScreen,
         appAccessState = appAccessState,
@@ -76,6 +78,7 @@ internal fun AssistantMagicBox(
     actions: DeviceActions,
     onSessionComplete: () -> Unit,
     onBubblePublished: () -> Unit,
+    onOpenMagicBoxSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var todoFeedback by remember { mutableStateOf<AssistantTodoFeedback?>(null) }
@@ -106,6 +109,7 @@ internal fun AssistantMagicBox(
             },
             onSessionComplete = onSessionComplete,
             onBubblePublished = onBubblePublished,
+            onOpenMagicBoxSettings = onOpenMagicBoxSettings,
             appBubbleHost = MagicAppBubbleHost.ASSISTANT,
         )
         todoFeedback?.let { feedback ->

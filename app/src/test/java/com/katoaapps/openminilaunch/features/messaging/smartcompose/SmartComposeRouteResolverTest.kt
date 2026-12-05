@@ -46,6 +46,34 @@ class SmartComposeRouteResolverTest {
         assertEquals(route.routeId, (result as SmartComposeRouteResolution.Ready).candidate.routeId)
     }
 
+    @Test fun freshAndroidContactResolvesPreviouslyObservedMessagesRouteByPhoneEndpoint() {
+        val messagesRoute = handle(
+            testRouteKey(
+                recipient = "recipient-observed-before-contact-existed",
+                integration = "system_sms",
+                packageName = "com.google.android.apps.messaging",
+                conversation = "messages-shortcut-conversation",
+                endpoint = "normalized-phone-endpoint",
+            ),
+            generation = 1L,
+        )
+
+        val result = SmartComposeRouteResolver.resolve(
+            preference = SmartComposeRoutePreference.SystemMessages,
+            recipient = SmartComposeRouteRecipientSelector(
+                minkRecipientFingerprints = setOf("new-android-contact-lookup"),
+                endpointFingerprint = "normalized-phone-endpoint",
+            ),
+            records = recordsFor(messagesRoute),
+            handles = listOf(messagesRoute),
+        )
+
+        assertEquals(
+            messagesRoute.routeId,
+            (result as SmartComposeRouteResolution.Ready).candidate.routeId,
+        )
+    }
+
     @Test fun providerChoiceNeverFallsAcrossProviders() {
         val whatsapp = handle(testRouteKey(), generation = 1L)
         val messages = handle(

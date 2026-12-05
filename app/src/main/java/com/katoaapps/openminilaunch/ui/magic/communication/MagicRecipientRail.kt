@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ internal fun MagicRecipientRail(
     title: String,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     Column(
@@ -45,6 +48,7 @@ internal fun MagicRecipientRail(
             modifier = Modifier.padding(start = Dimens.dp4),
         )
         LazyRow(
+            state = state,
             horizontalArrangement = Arrangement.spacedBy(Dimens.dp8),
             contentPadding = PaddingValues(horizontal = Dimens.dp4),
             content = content,
@@ -62,10 +66,11 @@ internal fun MagicRecipientTile(
     artwork: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     labelLeadingContent: (@Composable () -> Unit)? = null,
+    supportingText: String? = null,
 ) {
     Column(
         modifier = modifier
-            .width(Dimens.dp64)
+            .width(if (supportingText == null) Dimens.dp64 else Dimens.dp88)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = accessibilityLabel
@@ -89,6 +94,15 @@ internal fun MagicRecipientTile(
                 text = label,
                 color = contentColor,
                 style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        supportingText?.let { detail ->
+            Text(
+                text = detail,
+                color = contentColor.copy(alpha = .68f),
+                fontSize = Dimens.sp11,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

@@ -246,7 +246,7 @@
     <string name="clear_message_draft">Clear message draft</string>
     <string name="discard_message_draft_title">Discard this message draft?</string>
     <string name="discard_message_draft_description">The selected recipient and message will be cleared.</string>
-    <string name="conversation_draft_unavailable_text_kept">Couldn’t prepare this conversation. Your message is still in Magic Box.</string>
+    <string name="conversation_draft_unavailable_text_kept">Couldn’t send this message or open its draft. Your text is still in Magic Box.</string>
     <string name="discard_magic_input_title">Discard what you typed?</string>
     <string name="discard_magic_input_description">Your current Magic Box text will be cleared.</string>
     <string name="discard">Discard</string>
@@ -326,8 +326,8 @@
 
     <!-- Home -->
     <string name="double_tap_lock_requires_android_9">Double-tap lock requires Android 9 or newer</string>
-    <string name="conversations">Conversations</string>
-    <string name="active_conversations">ACTIVE CONVERSATIONS</string>
+    <string name="conversations">Conversation Center</string>
+    <string name="active_conversations">ACTIVE MESSAGES</string>
     <string name="conversation_access_local_description">%1$s uses Android notification access only to show active message and email conversations and send replies through the originating apps. Contents stay on this device and are never sent to Katoa Apps.</string>
     <string name="reply_unavailable">Reply unavailable</string>
     <string name="send_reply">Send reply</string>
@@ -549,6 +549,7 @@
     <string name="messages">Messages</string>
     <string name="recent_conversations">Recent conversations</string>
     <string name="app_name_shortcuts">%1$s Shortcuts</string>
+    <string name="app_name_shortcut">%1$s shortcut</string>
     <string name="mink_shortcuts">Mink Shortcuts</string>
     <string name="mink_favorites">Mink Favorites</string>
     <string name="contacts_onboarding_description">Only read when you search for a person.</string>
@@ -959,8 +960,8 @@
     <!-- Conversations -->
     <string name="conversation_access_off">Conversation access is off</string>
     <string name="open_notification_access">Open notification access</string>
-    <string name="no_active_conversations">No active conversations</string>
-    <string name="no_active_conversations_description">New message and email conversations will appear here.</string>
+    <string name="no_active_conversations">No active messages</string>
+    <string name="no_active_conversations_description">New messages and email threads will appear here.</string>
     <plurals name="message_count">
         <item quantity="one">%1$d message</item>
         <item quantity="other">%1$d messages</item>
@@ -1212,7 +1213,7 @@
     <string name="less_visual_noise_description_v2">One focused home page, seven app slots, a built-in Quick Drawer shortcut, and a focused wheel for every installed app.</string>
     <string name="profile_onboarding_description_v2">Your vCard lives in MinkSpace beside your other mini-apps. Expand it to reveal the QR code, or tap the to-do mini-app to manage tasks.</string>
     <string name="favorites">Favorites</string>
-    <string name="starred_contacts">STARRED CONTACTS</string>
+    <string name="starred_contacts">STARRED CONTACTS AND SHORTCUTS</string>
     <string name="unnamed_contact">Unnamed contact</string>
     <string name="no_phone_numbers">No phone numbers</string>
     <string name="no_phone_numbers_description">Add a phone number in Contacts before calling or messaging this person.</string>
@@ -1221,6 +1222,31 @@
     <string name="open_contact">Open in Contacts</string>
     <string name="change_favorite_in_contacts">Star or unstar this person in Android Contacts. Mink does not keep a separate favorites list.</string>
     <string name="contact_action_apps">Quick Settings</string>
+    <string name="linked_messaging_clients">Linked chats</string>
+    <string name="link_messaging_clients">Link chats</string>
+    <string name="link_clients">Link chats</string>
+    <string name="open_chat">Open chat</string>
+    <string name="chat_actions">Chat actions</string>
+    <string name="add_to_favorites">Add to Favorites</string>
+    <string name="link_to_contact">Link to contact</string>
+    <string name="link_to_favorite_contact">Link to favorite contact</string>
+    <string name="open_linked_favorite_contact">Open linked favorite contact</string>
+    <string name="link_chat_to_favorite_description">Choose which favorite contact owns %1$s.</string>
+    <string name="no_android_favorites_to_link">Star a contact in Android Contacts before linking this chat.</string>
+    <string name="could_not_link_chat">This chat couldn’t be linked to that favorite.</string>
+    <string name="chat_linked_to_contact">Chat linked to %1$s.</string>
+    <string name="replace_linked_chat">Replace linked chat?</string>
+    <string name="replace_linked_chat_description">%1$s is already linked to %2$s for this app and profile. Replace it?</string>
+    <string name="replace_linked_chat_action">Replace chat</string>
+    <string name="choose_number_before_linking_clients">Choose a preferred number before linking chats.</string>
+    <string name="preferred_messenger">Preferred messenger</string>
+    <string name="link_messaging_clients_description">Choose a main messenger app and chats for this contact.</string>
+    <string name="main_messenger_app">Main Messenger App</string>
+    <string name="choose_one_label">%1$s (Choose 1)</string>
+    <string name="client_of_contact">Chat of %1$s</string>
+    <string name="choose_messaging_client">Choose a messenger</string>
+    <string name="choose_messaging_client_description">Choose one of the chats linked to this contact. Mink will use Smart Compose when a saved reply is available and keep your draft if it is not.</string>
+    <string name="open_in_contacts">Open in Contacts</string>
     <string name="contact_action_apps_description">Choose apps and the software attention-light color for this person.</string>
     <string name="favorite_attention_color">Attention color</string>
     <string name="favorite_attention_color_description">Used by the Conversations icon when this favorite has new activity.</string>

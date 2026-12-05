@@ -37,6 +37,40 @@ class ConversationCenterTargetsTest {
         assertEquals(listOf(3L, 2L), targets.map { it.postedAt })
     }
 
+    @Test fun recentConversationVisibilityHonorsEachAppProfile() {
+        val conversation = NotificationConversation(
+            id = "team",
+            name = "Team",
+            notifications = listOf(
+                notification(
+                    "personal",
+                    "team",
+                    "Slack",
+                    "com.slack",
+                    1L,
+                    userSerial = 10L,
+                ),
+                notification(
+                    "work",
+                    "team",
+                    "Slack",
+                    "com.slack",
+                    2L,
+                    userSerial = 20L,
+                ),
+            ),
+            messages = emptyList(),
+        )
+
+        val targets = conversationCenterTargets(listOf(conversation), "")
+        val visibleTargets = targets.filterVisibleProviders { packageName, userSerial ->
+            packageName == "com.slack" && userSerial == 10L
+        }
+
+        assertEquals(listOf(20L, 10L), targets.map { it.userSerial })
+        assertEquals(listOf(10L), visibleTargets.map { it.userSerial })
+    }
+
     private fun conversation(
         id: String,
         name: String,
@@ -63,6 +97,7 @@ class ConversationCenterTargetsTest {
         appName: String,
         packageName: String,
         postedAt: Long,
+        userSerial: Long = 0L,
     ) = ConversationNotification(
         key = key,
         conversationId = conversationId,
@@ -74,6 +109,7 @@ class ConversationCenterTargetsTest {
         messages = emptyList(),
         contentIntent = null,
         replyAction = null,
+        userSerial = userSerial,
         isDemo = true,
     )
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">お気に入り</string>
-    <string name="starred_contacts">お気に入りの連絡先</string>
+    <string name="starred_contacts">お気に入りの連絡先とショートカット</string>
     <string name="unnamed_contact">名前のない連絡先</string>
     <string name="no_phone_numbers">電話番号がありません</string>
     <string name="no_phone_numbers_description">この相手に電話やメッセージを送る前に、連絡先で電話番号を追加してください。</string>

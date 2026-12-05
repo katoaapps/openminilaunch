@@ -6,6 +6,7 @@ import com.katoaapps.openminilaunch.features.messaging.canOpenInstallPage
 import com.katoaapps.openminilaunch.features.messaging.isDraftReady
 import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
 import com.katoaapps.openminilaunch.ui.components.MessagingProviderIcon
+import com.katoaapps.openminilaunch.ui.components.MessagingProviderPickerRow
 import com.katoaapps.openminilaunch.ui.components.messagingProviderSubtitle
 import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.theme.Dimens
@@ -14,18 +15,13 @@ import com.katoaapps.openminilaunch.ui.theme.Muted
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -44,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -184,53 +179,13 @@ private fun MessagingProviderRow(
     onClick: () -> Unit,
 ) {
     val interactive = option.installed || option.canOpenInstallPage
-    Surface(
-        onClick = onClick,
+    MessagingProviderPickerRow(
+        label = option.label,
+        subtitle = messagingProviderSubtitle(option),
+        selected = selected,
         enabled = interactive,
-        modifier = Modifier.fillMaxWidth().alpha(if (interactive) 1f else .42f),
-        shape = RoundedCornerShape(Dimens.dp16),
-        color = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.dp12, vertical = Dimens.dp9),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MessagingProviderIcon(option)
-            Column(Modifier.weight(1f).padding(start = Dimens.dp10)) {
-                Text(
-                    option.label,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    messagingProviderSubtitle(option),
-                    color = Muted,
-                    fontSize = Dimens.sp11,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (selected || option.canOpenInstallPage) {
-                Spacer(Modifier.width(Dimens.dp8))
-                Icon(
-                    imageVector = if (selected) {
-                        Icons.Default.CheckCircle
-                    } else {
-                        Icons.AutoMirrored.Filled.OpenInNew
-                    },
-                    contentDescription = if (selected) {
-                        stringResource(R.string.selected_label)
-                    } else {
-                        stringResource(R.string.messaging_not_installed)
-                    },
-                    tint = if (selected) MaterialTheme.colorScheme.primary else Muted,
-                )
-            }
-        }
-    }
+        showInstallAction = !selected && option.canOpenInstallPage,
+        icon = { MessagingProviderIcon(option) },
+        onClick = onClick,
+    )
 }

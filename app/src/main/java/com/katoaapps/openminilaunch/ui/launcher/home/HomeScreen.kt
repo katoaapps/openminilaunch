@@ -14,6 +14,7 @@ import com.katoaapps.openminilaunch.model.resolveLauncherKeyboardHeightDp
 import com.katoaapps.openminilaunch.features.updates.GitHubReleaseChecker
 import com.katoaapps.openminilaunch.features.updates.isNewerRelease
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.conversations.openConversationCenterOnShiftEnter
 import com.katoaapps.openminilaunch.ui.magic.HomeMagicBox
 import com.katoaapps.openminilaunch.ui.magic.MagicBoxSessionState
 import com.katoaapps.openminilaunch.ui.keyboard.LauncherKeyboardHotkeyBarHeight
@@ -165,7 +166,12 @@ internal fun HomeScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier.fillMaxSize().openConversationCenterOnShiftEnter(
+            enabled = homeKeyboardInputEnabled && !classicUiState.conversationsActive,
+            onOpen = openConversations,
+        ),
+    ) {
         BoxWithConstraints(
             paneModifier
                 .homeTourTarget(HomeTourTarget.GESTURES)
@@ -370,6 +376,7 @@ internal fun HomeScreen(
                         }
                     }
                 },
+                onOpenMagicBoxSettings = { openSettings(SettingsDestination.MAGIC_BOX) },
                 onOpenKeyboardSettings = { openSettings(SettingsDestination.KEYBOARD) },
                 onOpenTotalScreen = store.minkSpaceTotalScreenShortcut
                     ?.takeIf { MinkSpaceMiniAppCatalog.get(it).supportsTotalScreen }

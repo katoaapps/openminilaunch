@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">Favoris</string>
-    <string name="starred_contacts">CONTACTS FAVORIS</string>
+    <string name="starred_contacts">CONTACTS ET RACCOURCIS FAVORIS</string>
     <string name="unnamed_contact">Contact sans nom</string>
     <string name="no_phone_numbers">Aucun numéro de téléphone</string>
     <string name="no_phone_numbers_description">Ajoutez un numéro dans Contacts avant d’appeler cette personne ou de lui envoyer un message.</string>

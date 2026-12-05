@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">收藏</string>
-    <string name="starred_contacts">已加星标的联系人</string>
+    <string name="starred_contacts">已加星标的联系人和快捷方式</string>
     <string name="unnamed_contact">未命名联系人</string>
     <string name="no_phone_numbers">没有电话号码</string>
     <string name="no_phone_numbers_description">请先在“通讯录”中添加电话号码，再给此人打电话或发消息。</string>

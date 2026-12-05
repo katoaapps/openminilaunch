@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -83,6 +84,9 @@ internal fun MagicEditorSurface(
     onHardwareKeyUp: (Int) -> Unit,
     onClearMessage: () -> Unit,
     onDeleteNote: () -> Unit,
+    onOpenSettings: () -> Unit,
+    settingsEnabled: Boolean,
+    settingsVisible: Boolean,
     visible: Boolean,
     modifier: Modifier = Modifier,
 ) {
@@ -169,6 +173,19 @@ internal fun MagicEditorSurface(
                     ) Int.MAX_VALUE else 5,
                 )
                 if (!noteMode) {
+                    if (settingsVisible) {
+                        FilledIconButton(
+                            onClick = onOpenSettings,
+                            enabled = settingsEnabled,
+                            modifier = Modifier.padding(end = Dimens.dp4),
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = editorContentColor.copy(alpha = .14f),
+                                contentColor = editorContentColor,
+                            ),
+                        ) {
+                            Icon(Icons.Default.Settings, stringResource(R.string.open_settings))
+                        }
+                    }
                     FilledIconButton(
                         onClick = onSubmit,
                         enabled = !submissionPending,
@@ -260,6 +277,8 @@ internal fun CollapsedMagicBar(
     onArmedPlaced: () -> Unit,
     onPrintableKeyDown: (String, Int) -> Unit,
     onOpen: () -> Unit,
+    onOpenSettings: () -> Unit,
+    settingsEnabled: Boolean,
     onOpenTotalScreen: (() -> Unit)?,
 ) {
     val hapticFeedback = LocalHapticFeedback.current
@@ -293,6 +312,17 @@ internal fun CollapsedMagicBar(
             color = Muted,
             fontSize = Dimens.sp14,
         )
+        FilledIconButton(
+            onClick = onOpenSettings,
+            enabled = settingsEnabled,
+            modifier = Modifier.padding(end = Dimens.dp4).size(Dimens.dp40),
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ),
+        ) {
+            Icon(Icons.Default.Settings, stringResource(R.string.open_settings))
+        }
         Surface(
             shape = CircleShape,
             color = MaterialTheme.colorScheme.primary,
