@@ -267,7 +267,8 @@ private fun FavoriteIntegratedContactCard(
             providerLabel
         }
     } else when (resolvedAvailability) {
-        is FavoriteIntegratedContactAvailability.Available -> providerLabel
+        is FavoriteIntegratedContactAvailability.Available ->
+            stringResource(R.string.app_name_shortcut, providerLabel)
         is FavoriteIntegratedContactAvailability.AppNotInstalled ->
             stringResource(R.string.provider_not_installed, providerLabel)
         is FavoriteIntegratedContactAvailability.ConversationUnavailable ->

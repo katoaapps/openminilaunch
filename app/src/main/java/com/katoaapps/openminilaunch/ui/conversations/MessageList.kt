@@ -39,8 +39,6 @@ internal fun MessageList(
     favoriteContacts: Map<String, FavoriteContact>,
     linkedAndroidFavoriteIds: Map<String, FavoriteContactId.Android>,
     actions: DeviceActions,
-    onLinkToFavorite: (NotificationConversation) -> Unit,
-    onOpenLinkedFavorite: (FavoriteContactId.Android) -> Unit,
     onMessage: (NotificationConversation) -> Unit,
 ) {
     LazyColumn(
@@ -63,11 +61,6 @@ internal fun MessageList(
                 linkedAndroidClient = message.id in linkedAndroidFavoriteIds,
                 actions = actions,
                 favoriteStyle = favoriteRowStyles[message.id],
-                linkedToFavorite = message.id in linkedAndroidFavoriteIds,
-                onLinkToFavorite = {
-                    linkedAndroidFavoriteIds[message.id]?.let(onOpenLinkedFavorite)
-                        ?: onLinkToFavorite(message)
-                },
                 onOpen = { onMessage(message) },
             )
         }

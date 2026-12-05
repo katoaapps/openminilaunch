@@ -45,6 +45,18 @@ internal fun MagicFavoriteContactsRow(
     ) {
         items(favorites, key = { it.id.storageKey }) { favorite ->
             val messageAppPackage = messageAppPackageFor(favorite)
+            val integratedFavorite = favorite as? FavoriteIntegratedContact
+            val integratedAvailability = integratedFavorite?.let { contact ->
+                remember(contact, launcherAppsRevision, launcherShortcutsRevision) {
+                    actions.integratedContactAvailability(contact)
+                }
+            }
+            val shortcutDetail = integratedAvailability
+                ?.takeIf { integratedFavorite?.endpoints?.isNotEmpty() == true }
+                ?.providerLabel
+                ?.let { providerLabel ->
+                    stringResource(R.string.app_name_shortcut, providerLabel)
+                }
             val accessibilityLabel = messageAppPackage?.let { packageName ->
                 stringResource(
                     R.string.two_part_label,
@@ -77,16 +89,9 @@ internal fun MagicFavoriteContactsRow(
                                 size = Dimens.dp40,
                             )
                             is FavoriteIntegratedContact -> {
-                                val availability = remember(
-                                    favorite,
-                                    launcherAppsRevision,
-                                    launcherShortcutsRevision,
-                                ) {
-                                    actions.integratedContactAvailability(favorite)
-                                }
                                 FavoriteIntegratedContactAvatar(
                                     contact = favorite,
-                                    availability = availability,
+                                    availability = integratedAvailability,
                                     actions = actions,
                                     size = Dimens.dp40,
                                 )
@@ -94,7 +99,9 @@ internal fun MagicFavoriteContactsRow(
                         }
                     }
                 },
-                labelLeadingContent = messageAppPackage?.let { packageName ->
+                labelLeadingContent = messageAppPackage
+                    ?.takeIf { favorite is FavoriteAndroidContact }
+                    ?.let { packageName ->
                     {
                         ConversationSourceIcon(
                             packageName = packageName,
@@ -103,6 +110,7 @@ internal fun MagicFavoriteContactsRow(
                         )
                     }
                 },
+                supportingText = shortcutDetail,
             )
         }
     }

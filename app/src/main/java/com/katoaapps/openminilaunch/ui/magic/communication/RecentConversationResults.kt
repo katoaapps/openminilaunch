@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
@@ -219,6 +220,10 @@ private fun MessagingShortcutTile(
         accessibilityLabel = launcherDiscoveryLabel(shortcut, actions::appLabel),
         contentColor = contentColor,
         onClick = { onOpen(shortcut) },
+        supportingText = stringResource(
+            R.string.app_name_shortcut,
+            actions.appLabel(shortcut.packageName),
+        ),
         artwork = {
             MessagingShortcutIcon(
                 conversation = shortcut,
@@ -237,16 +242,17 @@ internal fun MessagingShortcutIcon(
     shortcutsRevision: Long,
     appsRevision: Long,
     modifier: Modifier = Modifier,
+    size: Dp = Dimens.dp42,
 ) {
-    Box(modifier.size(Dimens.dp42)) {
+    Box(modifier.size(size)) {
         DrawableIcon(
             drawable = actions.launcherTargetIcon(conversation)
                 ?: actions.appIcon(conversation.packageName),
             iconKey = "conversation:${conversation.selectionKey}:$shortcutsRevision",
-            size = Dimens.dp38,
+            size = size * .9f,
         )
         Surface(
-            modifier = Modifier.align(Alignment.BottomEnd).size(Dimens.dp17),
+            modifier = Modifier.align(Alignment.BottomEnd).size(size * .4f),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
@@ -254,7 +260,7 @@ internal fun MessagingShortcutIcon(
                 DrawableIcon(
                     drawable = actions.appIcon(conversation.packageName),
                     iconKey = "conversation-app:${conversation.packageName}:$appsRevision",
-                    size = Dimens.dp12,
+                    size = size * .28f,
                 )
             }
         }

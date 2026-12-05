@@ -5,7 +5,6 @@ package com.katoaapps.openminilaunch.ui.conversations
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,10 +22,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -39,6 +37,9 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -48,6 +49,7 @@ import com.katoaapps.openminilaunch.features.conversations.ConversationNotificat
 import com.katoaapps.openminilaunch.features.conversations.ConversationNotificationStore
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.model.FavoriteContact
+import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.PageHeader
 import com.katoaapps.openminilaunch.ui.theme.Dimens
@@ -62,7 +64,10 @@ internal fun MessageWindow(
     displayName: String,
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
+    shortcutsRevision: Long,
+    pendingFavoriteShortcutKeys: Set<String>,
     linkedToFavorite: Boolean,
+    onAddToFavorites: (LauncherShortcutTarget, Offset) -> Unit,
     onLinkToFavorite: () -> Unit,
     goBack: () -> Unit,
     embedded: Boolean,
@@ -73,8 +78,14 @@ internal fun MessageWindow(
     val activity = context as ComponentActivity
     var replyText by remember(message.id) { mutableStateOf("") }
     var replyStatus by remember(message.id) { mutableStateOf<Int?>(null) }
+    var showActions by remember(message.id) { mutableStateOf(false) }
+    var actionSourceCenter by remember(message.id) { mutableStateOf(Offset.Zero) }
     val replyTarget = message.replyTarget
+    val messageShortcut = remember(message.id, shortcutsRevision) {
+        message.launcherShortcutTarget(actions)
+    }
     val messageListState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val keyboardVisible = WindowInsets.isImeVisible || launcherKeyboardVisible
     val currentOnKeyboardVisibilityChanged by rememberUpdatedState(onKeyboardVisibilityChanged)
 
@@ -92,6 +103,33 @@ internal fun MessageWindow(
             replyStatus = R.string.sent
         } else {
             replyStatus = R.string.reply_unavailable
+        }
+    }
+
+    fun openMessage() {
+        val target = message.openTarget
+        if (!ConversationNotificationStore.openConversation(context, target)) {
+            if (!actions.launchPackage(target.packageName)) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.could_not_open_app, target.appName),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        } else {
+            scope.launch {
+                delay(500)
+                if (
+                    activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                    !actions.launchPackage(target.packageName)
+                ) {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.could_not_open_app, target.appName),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
         }
     }
 
@@ -120,9 +158,10 @@ internal fun MessageWindow(
             message = message,
             favoriteContact = favoriteContact,
             actions = actions,
-            activity = activity,
-            linkedToFavorite = linkedToFavorite,
-            onLinkToFavorite = onLinkToFavorite,
+            onActions = { center ->
+                actionSourceCenter = center
+                showActions = true
+            },
         )
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = Dimens.dp18),
@@ -169,6 +208,33 @@ internal fun MessageWindow(
             onSendReply = ::sendReply,
         )
     }
+
+    if (showActions) {
+        ConversationShortcutActionDialog(
+            title = displayName,
+            shortcut = messageShortcut,
+            actions = actions,
+            shortcutsRevision = shortcutsRevision,
+            addToFavoritesEnabled = messageShortcut != null && favoriteContact == null,
+            addToFavoritesPending =
+                messageShortcut?.selectionKey in pendingFavoriteShortcutKeys,
+            linkToContactEnabled = messageShortcut != null && !linkedToFavorite,
+            onOpenChat = {
+                showActions = false
+                openMessage()
+            },
+            onAddToFavorites = {
+                val shortcut = messageShortcut ?: return@ConversationShortcutActionDialog
+                showActions = false
+                onAddToFavorites(shortcut, actionSourceCenter)
+            },
+            onLinkToContact = {
+                showActions = false
+                onLinkToFavorite()
+            },
+            onDismiss = { showActions = false },
+        )
+    }
 }
 
 @Composable
@@ -176,89 +242,37 @@ private fun MessageWindowHeader(
     message: NotificationConversation,
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
-    activity: ComponentActivity,
-    linkedToFavorite: Boolean,
-    onLinkToFavorite: () -> Unit,
+    onActions: (Offset) -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    fun openMessage() {
-        val target = message.openTarget
-        if (!ConversationNotificationStore.openConversation(context, target)) {
-            if (!actions.launchPackage(target.packageName)) {
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.could_not_open_app, target.appName),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
-        } else {
-            scope.launch {
-                delay(500)
-                if (
-                    activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
-                    !actions.launchPackage(target.packageName)
-                ) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.could_not_open_app, target.appName),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            }
-        }
-    }
-
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compactHeader = maxWidth <= Dimens.dp420
-        val linkDescription = stringResource(
-            if (linkedToFavorite) {
-                R.string.open_linked_favorite_contact
-            } else {
-                R.string.link_to_favorite_contact
-            },
+    var actionCenter by remember { mutableStateOf(Offset.Zero) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Dimens.dp20, vertical = Dimens.dp6),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ConversationParticipantIcon(
+            packages = message.sourcePackages,
+            favoriteContact = favoriteContact,
+            actions = actions,
         )
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Dimens.dp20, vertical = Dimens.dp6),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            ConversationParticipantIcon(
-                packages = message.sourcePackages,
-                favoriteContact = favoriteContact,
-                actions = actions,
-            )
-            Text(
-                message.notifications.map(ConversationNotification::appName).distinct()
-                    .joinToString(stringResource(R.string.middle_dot_separator)),
-                Modifier.weight(1f).padding(horizontal = Dimens.dp10),
-                color = Muted,
-                fontSize = Dimens.sp12,
-                maxLines = 2,
-            )
-            if (message.shortcutId != null) {
-                ConversationContactLinkButton(
-                    linked = linkedToFavorite,
-                    label = linkDescription,
-                    onClick = onLinkToFavorite,
-                    modifier = Modifier.size(Dimens.dp32),
+        Text(
+            message.notifications.map(ConversationNotification::appName).distinct()
+                .joinToString(stringResource(R.string.middle_dot_separator)),
+            Modifier.weight(1f).padding(horizontal = Dimens.dp10),
+            color = Muted,
+            fontSize = Dimens.sp12,
+            maxLines = 2,
+        )
+        IconButton(
+            onClick = { onActions(actionCenter) },
+            modifier = Modifier.onGloballyPositioned { coordinates ->
+                val position = coordinates.positionInRoot()
+                actionCenter = position + Offset(
+                    coordinates.size.width / 2f,
+                    coordinates.size.height / 2f,
                 )
-            }
-            if (compactHeader) {
-                IconButton(onClick = ::openMessage) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.OpenInNew,
-                        stringResource(R.string.view_full_conversation),
-                    )
-                }
-            } else {
-                OutlinedButton(onClick = ::openMessage) {
-                    Icon(Icons.AutoMirrored.Filled.OpenInNew, null, Modifier.size(Dimens.dp17))
-                    Text(
-                        stringResource(R.string.view_full_conversation),
-                        Modifier.padding(start = Dimens.dp6),
-                    )
-                }
-            }
+            },
+        ) {
+            Icon(Icons.Default.MoreVert, stringResource(R.string.chat_actions))
         }
     }
 }

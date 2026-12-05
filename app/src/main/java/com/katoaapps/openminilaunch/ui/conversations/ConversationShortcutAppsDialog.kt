@@ -1,6 +1,5 @@
 package com.katoaapps.openminilaunch.ui.conversations
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,10 +12,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,10 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.Dialog
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
@@ -46,7 +43,9 @@ import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.AppIcon
 import com.katoaapps.openminilaunch.ui.components.LauncherAppIcon
 import com.katoaapps.openminilaunch.ui.components.MessagingProviderIcon
+import com.katoaapps.openminilaunch.ui.components.MessagingProviderPickerRow
 import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
+import com.katoaapps.openminilaunch.ui.components.messagingProviderSubtitle
 import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.Muted
@@ -115,7 +114,7 @@ internal fun ConversationShortcutAppsDialog(
 
     Dialog(onDismissRequest = onDismiss, properties = MinkDialogDefaults.properties) {
         Surface(
-            Modifier.minkDialogWidth().fillMaxHeight(.92f),
+            Modifier.minkDialogWidth().fillMaxHeight(.96f),
             shape = RoundedCornerShape(Dimens.dp24),
             color = MaterialTheme.colorScheme.background,
         ) {
@@ -125,7 +124,7 @@ internal fun ConversationShortcutAppsDialog(
                         Text(
                             stringResource(R.string.choose_apps),
                             fontWeight = FontWeight.Black,
-                            fontSize = Dimens.sp20,
+                            fontSize = Dimens.sp18,
                         )
                         Text(
                             stringResource(R.string.selected_count, selectedKeys.count { key ->
@@ -144,6 +143,16 @@ internal fun ConversationShortcutAppsDialog(
                     value = query,
                     onValueChange = { query = it },
                     placeholder = { Text(stringResource(R.string.find_app)) },
+                    leadingIcon = { Icon(Icons.Default.Search, null) },
+                    trailingIcon = if (query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Default.Close, stringResource(R.string.clear_search))
+                            }
+                        }
+                    } else {
+                        null
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = Dimens.dp8),
                 )
@@ -165,79 +174,56 @@ internal fun ConversationShortcutAppsDialog(
                     ) {
                         Text(stringResource(R.string.no_matching_apps), color = Muted)
                     }
-                    else -> LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(Dimens.dp6),
+                    ) {
                         items(visiblePublishers, key = ConversationShortcutPublisher::providerKey) { publisher ->
                             val label = appLabel(publisher.packageName)
                             val installed = publisher.providerKey in installedProviderKeys
                             val selected = installed && publisher.providerKey in selectedKeys
                             val providerOption = providerOptionsByPackage[publisher.packageName]
                             val canInstall = !installed && providerOption?.canOpenInstallPage == true
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .alpha(if (installed || canInstall) 1f else .42f)
-                                    .clickable(enabled = installed || canInstall) {
-                                        if (installed) {
-                                            store.replaceVisibleConversationShortcutProviders(
-                                                if (selected) {
-                                                    selectedKeys - publisher.providerKey
-                                                } else {
-                                                    selectedKeys + publisher.providerKey
-                                                },
-                                            )
-                                        } else {
-                                            providerOption?.preferencePackageName
-                                                ?.let(actions::openMessagingProviderInstallPage)
-                                        }
-                                    }
-                                    .padding(vertical = Dimens.dp6),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                ConversationShortcutProviderIcon(
-                                    publisher = publisher,
-                                    launcherApps = launcherApps,
-                                    providerOption = providerOption,
-                                    actions = actions,
+                            val subtitle = when {
+                                publisher.workProfile && !installed -> stringResource(
+                                    R.string.two_part_label,
+                                    stringResource(R.string.work_profile),
+                                    stringResource(R.string.messaging_not_installed),
                                 )
-                                Column(Modifier.weight(1f).padding(horizontal = Dimens.dp10)) {
-                                    Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (publisher.workProfile || !installed) {
-                                        Text(
-                                            when {
-                                                publisher.workProfile && !installed -> stringResource(
-                                                    R.string.two_part_label,
-                                                    stringResource(R.string.work_profile),
-                                                    stringResource(R.string.not_installed),
-                                                )
-                                                publisher.workProfile -> stringResource(R.string.work_profile)
-                                                else -> stringResource(R.string.not_installed)
-                                            },
-                                            color = Muted,
-                                            fontSize = Dimens.sp11,
-                                        )
-                                    }
-                                }
-                                if (installed) {
-                                    Checkbox(
-                                        checked = selected,
-                                        onCheckedChange = { checked ->
-                                            store.replaceVisibleConversationShortcutProviders(
-                                                if (checked) {
-                                                    selectedKeys + publisher.providerKey
-                                                } else {
-                                                    selectedKeys - publisher.providerKey
-                                                },
-                                            )
-                                        },
-                                    )
-                                } else if (canInstall) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
-                                        contentDescription = stringResource(R.string.messaging_not_installed),
-                                        tint = Muted,
-                                    )
-                                }
+                                publisher.workProfile -> stringResource(R.string.work_profile)
+                                providerOption != null -> messagingProviderSubtitle(providerOption)
+                                else -> stringResource(R.string.smart_compose_personal_profile)
                             }
+                            MessagingProviderPickerRow(
+                                label = label,
+                                subtitle = subtitle,
+                                selected = selected,
+                                enabled = installed || canInstall,
+                                showInstallAction = canInstall,
+                                icon = {
+                                    ConversationShortcutProviderIcon(
+                                        publisher = publisher,
+                                        launcherApps = launcherApps,
+                                        providerOption = providerOption,
+                                        actions = actions,
+                                        size = Dimens.dp46,
+                                    )
+                                },
+                                onClick = {
+                                    if (installed) {
+                                        store.replaceVisibleConversationShortcutProviders(
+                                            if (selected) {
+                                                selectedKeys - publisher.providerKey
+                                            } else {
+                                                selectedKeys + publisher.providerKey
+                                            },
+                                        )
+                                    } else {
+                                        providerOption?.preferencePackageName
+                                            ?.let(actions::openMessagingProviderInstallPage)
+                                    }
+                                },
+                            )
                         }
                     }
                 }
@@ -290,16 +276,17 @@ private fun ConversationShortcutProviderIcon(
     launcherApps: List<LauncherAppTarget>,
     providerOption: MessagingProviderOption?,
     actions: DeviceActions,
+    size: Dp,
 ) {
     val app = launcherApps.firstOrNull { candidate ->
         candidate.packageName == publisher.packageName &&
             candidate.userSerial == publisher.userSerial
     }
     if (app != null) {
-        LauncherAppIcon(app, actions, Dimens.dp34)
+        LauncherAppIcon(app, actions, size)
     } else if (providerOption != null) {
-        MessagingProviderIcon(providerOption, Dimens.dp34)
+        MessagingProviderIcon(providerOption, size)
     } else {
-        AppIcon(publisher.packageName, actions, Dimens.dp34)
+        AppIcon(publisher.packageName, actions, size)
     }
 }

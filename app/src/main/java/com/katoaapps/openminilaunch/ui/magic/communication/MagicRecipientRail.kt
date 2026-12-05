@@ -62,10 +62,11 @@ internal fun MagicRecipientTile(
     artwork: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     labelLeadingContent: (@Composable () -> Unit)? = null,
+    supportingText: String? = null,
 ) {
     Column(
         modifier = modifier
-            .width(Dimens.dp64)
+            .width(if (supportingText == null) Dimens.dp64 else Dimens.dp88)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = accessibilityLabel
@@ -89,6 +90,15 @@ internal fun MagicRecipientTile(
                 text = label,
                 color = contentColor,
                 style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        supportingText?.let { detail ->
+            Text(
+                text = detail,
+                color = contentColor.copy(alpha = .68f),
+                fontSize = Dimens.sp11,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

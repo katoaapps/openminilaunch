@@ -483,6 +483,7 @@
     <string name="messages">메시지</string>
     <string name="recent_conversations">최근 대화</string>
     <string name="app_name_shortcuts">%1$s 바로가기</string>
+    <string name="app_name_shortcut">%1$s 바로가기</string>
     <string name="mink_shortcuts">Mink 바로가기</string>
     <string name="mink_favorites">Mink 즐겨찾기</string>
     <string name="contacts_onboarding_description">사람을 검색할 때만 읽으세요.</string>
@@ -1182,6 +1183,10 @@
     <string name="linked_messaging_clients">연결된 채팅</string>
     <string name="link_messaging_clients">채팅 연결</string>
     <string name="link_clients">채팅 연결</string>
+    <string name="open_chat">채팅 열기</string>
+    <string name="chat_actions">채팅 작업</string>
+    <string name="add_to_favorites">즐겨찾기에 추가</string>
+    <string name="link_to_contact">연락처에 연결</string>
     <string name="link_to_favorite_contact">즐겨찾는 연락처에 연결</string>
     <string name="open_linked_favorite_contact">연결된 즐겨찾는 연락처 열기</string>
     <string name="link_chat_to_favorite_description">%1$s의 즐겨찾는 연락처를 선택하세요.</string>

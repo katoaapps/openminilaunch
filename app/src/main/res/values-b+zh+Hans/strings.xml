@@ -483,6 +483,7 @@
     <string name="messages">消息</string>
     <string name="recent_conversations">最近的对话</string>
     <string name="app_name_shortcuts">%1$s 快捷方式</string>
+    <string name="app_name_shortcut">%1$s 快捷方式</string>
     <string name="mink_shortcuts">Mink 快捷方式</string>
     <string name="mink_favorites">Mink 收藏</string>
     <string name="contacts_onboarding_description">仅当您搜索某人时才阅读。</string>
@@ -1182,6 +1183,10 @@
     <string name="linked_messaging_clients">已关联的聊天</string>
     <string name="link_messaging_clients">关联聊天</string>
     <string name="link_clients">关联聊天</string>
+    <string name="open_chat">打开聊天</string>
+    <string name="chat_actions">聊天操作</string>
+    <string name="add_to_favorites">添加到收藏</string>
+    <string name="link_to_contact">关联到联系人</string>
     <string name="link_to_favorite_contact">关联到收藏联系人</string>
     <string name="open_linked_favorite_contact">打开已关联的收藏联系人</string>
     <string name="link_chat_to_favorite_description">选择 %1$s 所属的收藏联系人。</string>

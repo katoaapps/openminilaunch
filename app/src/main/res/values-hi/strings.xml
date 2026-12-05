@@ -483,6 +483,7 @@
     <string name="messages">संदेश</string>
     <string name="recent_conversations">हाल की बातचीत</string>
     <string name="app_name_shortcuts">%1$s शॉर्टकट</string>
+    <string name="app_name_shortcut">%1$s शॉर्टकट</string>
     <string name="mink_shortcuts">Mink शॉर्टकट</string>
     <string name="mink_favorites">Mink पसंदीदा</string>
     <string name="contacts_onboarding_description">केवल तभी पढ़ें जब आप किसी व्यक्ति को खोज रहे हों।</string>
@@ -1182,6 +1183,10 @@
     <string name="linked_messaging_clients">लिंक की गई चैट</string>
     <string name="link_messaging_clients">चैट लिंक करें</string>
     <string name="link_clients">चैट लिंक करें</string>
+    <string name="open_chat">चैट खोलें</string>
+    <string name="chat_actions">चैट की कार्रवाइयाँ</string>
+    <string name="add_to_favorites">पसंदीदा में जोड़ें</string>
+    <string name="link_to_contact">संपर्क से लिंक करें</string>
     <string name="link_to_favorite_contact">पसंदीदा संपर्क से लिंक करें</string>
     <string name="open_linked_favorite_contact">लिंक किया पसंदीदा संपर्क खोलें</string>
     <string name="link_chat_to_favorite_description">चुनें कि %1$s किस पसंदीदा संपर्क का है।</string>

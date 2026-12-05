@@ -483,6 +483,7 @@
     <string name="messages">Messages</string>
     <string name="recent_conversations">Conversations récentes</string>
     <string name="app_name_shortcuts">Raccourcis %1$s</string>
+    <string name="app_name_shortcut">Raccourci %1$s</string>
     <string name="mink_shortcuts">Raccourcis Mink</string>
     <string name="mink_favorites">Favoris Mink</string>
     <string name="contacts_onboarding_description">À lire uniquement lorsque vous recherchez une personne.</string>
@@ -1182,6 +1183,10 @@
     <string name="linked_messaging_clients">Discussions associées</string>
     <string name="link_messaging_clients">Associer des discussions</string>
     <string name="link_clients">Associer des discussions</string>
+    <string name="open_chat">Ouvrir la discussion</string>
+    <string name="chat_actions">Actions de la discussion</string>
+    <string name="add_to_favorites">Ajouter aux favoris</string>
+    <string name="link_to_contact">Associer à un contact</string>
     <string name="link_to_favorite_contact">Associer à un contact favori</string>
     <string name="open_linked_favorite_contact">Ouvrir le contact favori associé</string>
     <string name="link_chat_to_favorite_description">Choisissez le contact favori auquel appartient %1$s.</string>

@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +59,12 @@ internal data class ConversationShortcutPublisher(
     val providerKey: String = conversationShortcutProviderKey(packageName, userSerial)
 }
 
+private data class ConversationShortcutActionTarget(
+    val shortcut: LauncherShortcutTarget,
+    val appLabel: String,
+    val sourceCenter: Offset,
+)
+
 internal fun List<ConversationShortcutPublisher>.withoutClaimedShortcuts(
     claimedShortcutKeys: Set<String>,
 ): List<ConversationShortcutPublisher> = mapNotNull { publisher ->
@@ -75,10 +82,13 @@ internal fun ConversationShortcutsPane(
     actions: DeviceActions,
     favorites: List<FavoriteContact>,
     shortcutsRevision: Long,
+    pendingFavoriteShortcutKeys: Set<String>,
+    onAddToFavorites: (LauncherShortcutTarget, Offset) -> Unit,
     onLinkToFavorite: (LauncherShortcutTarget) -> Unit,
 ) {
     val context = LocalContext.current
     var showAppPicker by remember { mutableStateOf(false) }
+    var actionTarget by remember { mutableStateOf<ConversationShortcutActionTarget?>(null) }
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
     val favoriteRouteRevision by favoriteRoutes.revision.collectAsState()
@@ -141,9 +151,10 @@ internal fun ConversationShortcutsPane(
         favoriteShortcutKeys,
         topLevelFavoriteShortcutKeys,
         linkedShortcutKeys,
+        pendingFavoriteShortcutKeys,
     ) {
         favoriteShortcutKeys + topLevelFavoriteShortcutKeys +
-            linkedShortcutKeys.orEmpty()
+            linkedShortcutKeys.orEmpty() + pendingFavoriteShortcutKeys
     }
     val availablePublishers = remember(publishers, claimedShortcutKeys, linkedShortcutKeys) {
         if (linkedShortcutKeys == null) {
@@ -222,17 +233,13 @@ internal fun ConversationShortcutsPane(
                                 shortcut = shortcut,
                                 actions = actions,
                                 shortcutsRevision = shortcutsRevision,
-                                linkedToFavorite = false,
-                                onOpen = {
-                                    if (!actions.launchLauncherTarget(shortcut)) {
-                                        showConversationShortcutUnavailable(
-                                            context = context,
-                                            actions = actions,
-                                            providerLabel = appLabel,
-                                        )
-                                    }
+                                onActions = { sourceCenter ->
+                                    actionTarget = ConversationShortcutActionTarget(
+                                        shortcut = shortcut,
+                                        appLabel = appLabel,
+                                        sourceCenter = sourceCenter,
+                                    )
                                 },
-                                onLinkToFavorite = { onLinkToFavorite(shortcut) },
                             )
                         }
                     }
@@ -248,6 +255,38 @@ internal fun ConversationShortcutsPane(
             actions = actions,
             publishers = publishers,
             onDismiss = { showAppPicker = false },
+        )
+    }
+
+    actionTarget?.let { target ->
+        ConversationShortcutActionDialog(
+            title = target.shortcut.label,
+            shortcut = target.shortcut,
+            actions = actions,
+            shortcutsRevision = shortcutsRevision,
+            addToFavoritesEnabled = true,
+            addToFavoritesPending =
+                target.shortcut.selectionKey in pendingFavoriteShortcutKeys,
+            linkToContactEnabled = true,
+            onOpenChat = {
+                actionTarget = null
+                if (!actions.launchLauncherTarget(target.shortcut)) {
+                    showConversationShortcutUnavailable(
+                        context = context,
+                        actions = actions,
+                        providerLabel = target.appLabel,
+                    )
+                }
+            },
+            onAddToFavorites = {
+                actionTarget = null
+                onAddToFavorites(target.shortcut, target.sourceCenter)
+            },
+            onLinkToContact = {
+                actionTarget = null
+                onLinkToFavorite(target.shortcut)
+            },
+            onDismiss = { actionTarget = null },
         )
     }
 }

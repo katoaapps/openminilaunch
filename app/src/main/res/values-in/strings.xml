@@ -483,6 +483,7 @@
     <string name="messages">Pesan</string>
     <string name="recent_conversations">Percakapan baru-baru ini</string>
     <string name="app_name_shortcuts">Pintasan %1$s</string>
+    <string name="app_name_shortcut">Pintasan %1$s</string>
     <string name="mink_shortcuts">Pintasan Mink</string>
     <string name="mink_favorites">Favorit Mink</string>
     <string name="contacts_onboarding_description">Hanya baca saat Anda mencari seseorang.</string>
@@ -1182,6 +1183,10 @@
     <string name="linked_messaging_clients">Chat tertaut</string>
     <string name="link_messaging_clients">Tautkan chat</string>
     <string name="link_clients">Tautkan chat</string>
+    <string name="open_chat">Buka chat</string>
+    <string name="chat_actions">Tindakan chat</string>
+    <string name="add_to_favorites">Tambahkan ke Favorit</string>
+    <string name="link_to_contact">Tautkan ke kontak</string>
     <string name="link_to_favorite_contact">Tautkan ke kontak favorit</string>
     <string name="open_linked_favorite_contact">Buka kontak favorit tertaut</string>
     <string name="link_chat_to_favorite_description">Pilih kontak favorit yang memiliki %1$s.</string>

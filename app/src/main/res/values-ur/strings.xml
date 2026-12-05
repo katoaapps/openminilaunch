@@ -483,6 +483,7 @@
     <string name="messages">پیغامات</string>
     <string name="recent_conversations">حالیہ گفتگو</string>
     <string name="app_name_shortcuts">%1$s شارٹ کٹس</string>
+    <string name="app_name_shortcut">%1$s شارٹ کٹ</string>
     <string name="mink_shortcuts">Mink شارٹ کٹس</string>
     <string name="mink_favorites">Mink پسندیدہ</string>
     <string name="contacts_onboarding_description">صرف اس وقت پڑھیں جب آپ کسی شخص کو تلاش کریں۔</string>
@@ -1182,6 +1183,10 @@
     <string name="linked_messaging_clients">لنک کردہ چیٹس</string>
     <string name="link_messaging_clients">چیٹس لنک کریں</string>
     <string name="link_clients">چیٹس لنک کریں</string>
+    <string name="open_chat">چیٹ کھولیں</string>
+    <string name="chat_actions">چیٹ کی کارروائیاں</string>
+    <string name="add_to_favorites">پسندیدہ میں شامل کریں</string>
+    <string name="link_to_contact">رابطے سے لنک کریں</string>
     <string name="link_to_favorite_contact">پسندیدہ رابطے سے لنک کریں</string>
     <string name="open_linked_favorite_contact">لنک شدہ پسندیدہ رابطہ کھولیں</string>
     <string name="link_chat_to_favorite_description">منتخب کریں کہ %1$s کس پسندیدہ رابطے کا ہے۔</string>

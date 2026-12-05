@@ -60,8 +60,6 @@ internal fun MessageCard(
     linkedAndroidClient: Boolean,
     actions: DeviceActions,
     favoriteStyle: MessageFavoriteRowStyle?,
-    linkedToFavorite: Boolean,
-    onLinkToFavorite: () -> Unit,
     onOpen: () -> Unit,
 ) {
     val latest = message.latestMessage
@@ -75,13 +73,6 @@ internal fun MessageCard(
     val clientLabel = message.latestNotification.appName
         .takeIf(String::isNotBlank)
         ?: actions.appLabel(message.packageName)
-    val linkDescription = stringResource(
-        if (linkedToFavorite) {
-            R.string.open_linked_favorite_contact
-        } else {
-            R.string.link_to_favorite_contact
-        },
-    )
     Card(
         Modifier.fillMaxWidth().clickable(onClick = onOpen),
         shape = RoundedCornerShape(Dimens.dp18),
@@ -173,14 +164,6 @@ internal fun MessageCard(
                         modifier = Modifier.padding(top = Dimens.dp4),
                     )
                 }
-            }
-            if (message.shortcutId != null) {
-                ConversationContactLinkButton(
-                    linked = linkedToFavorite,
-                    label = linkDescription,
-                    onClick = onLinkToFavorite,
-                    modifier = Modifier.size(Dimens.dp32),
-                )
             }
         }
     }

@@ -483,6 +483,7 @@
     <string name="messages">メッセージ</string>
     <string name="recent_conversations">最近の会話</string>
     <string name="app_name_shortcuts">%1$s のショートカット</string>
+    <string name="app_name_shortcut">%1$s ショートカット</string>
     <string name="mink_shortcuts">Mink のショートカット</string>
     <string name="mink_favorites">Mink のお気に入り</string>
     <string name="contacts_onboarding_description">人物を検索する場合にのみお読みください。</string>
@@ -1182,6 +1183,10 @@
     <string name="linked_messaging_clients">リンク済みチャット</string>
     <string name="link_messaging_clients">チャットをリンク</string>
     <string name="link_clients">チャットをリンク</string>
+    <string name="open_chat">チャットを開く</string>
+    <string name="chat_actions">チャット操作</string>
+    <string name="add_to_favorites">お気に入りに追加</string>
+    <string name="link_to_contact">連絡先にリンク</string>
     <string name="link_to_favorite_contact">お気に入りの連絡先にリンク</string>
     <string name="open_linked_favorite_contact">リンクしたお気に入りの連絡先を開く</string>
     <string name="link_chat_to_favorite_description">%1$s を所有するお気に入りの連絡先を選択してください。</string>
