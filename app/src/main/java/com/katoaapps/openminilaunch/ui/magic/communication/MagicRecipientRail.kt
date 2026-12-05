@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +33,7 @@ internal fun MagicRecipientRail(
     title: String,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    state: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
     Column(
@@ -45,6 +48,7 @@ internal fun MagicRecipientRail(
             modifier = Modifier.padding(start = Dimens.dp4),
         )
         LazyRow(
+            state = state,
             horizontalArrangement = Arrangement.spacedBy(Dimens.dp8),
             contentPadding = PaddingValues(horizontal = Dimens.dp4),
             content = content,

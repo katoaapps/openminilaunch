@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.Button
@@ -20,11 +21,15 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +53,7 @@ import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.ui.magic.communication.MagicRecipientRail
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal data class ConversationShortcutPublisher(
@@ -89,6 +95,10 @@ internal fun ConversationShortcutsPane(
     val context = LocalContext.current
     var showAppPicker by remember { mutableStateOf(false) }
     var actionTarget by remember { mutableStateOf<ConversationShortcutActionTarget?>(null) }
+    val keyboardSelectedShortcutKey = remember { mutableStateOf<String?>(null) }
+    val shortcutCenters = remember { mutableStateMapOf<String, Offset>() }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
     val favoriteRouteRevision by favoriteRoutes.revision.collectAsState()
@@ -169,8 +179,66 @@ internal fun ConversationShortcutsPane(
             userSerial = publisher.userSerial,
         )
     }
+    LaunchedEffect(visiblePublishers) {
+        if (
+            keyboardSelectedShortcutKey.value != null &&
+            visiblePublishers.none { publisher ->
+                publisher.shortcuts.any { shortcut ->
+                    shortcut.selectionKey == keyboardSelectedShortcutKey.value
+                }
+            }
+        ) {
+            keyboardSelectedShortcutKey.value = null
+        }
+    }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier.fillMaxSize().conversationKeyboardNavigation(
+            enabled = !showAppPicker && actionTarget == null,
+            allowedCommands = ConversationKeyboardCommands.grid,
+            onCommand = { command ->
+                val keyboardSelection = visiblePublishers.mapIndexedNotNull { row, publisher ->
+                    val column = publisher.shortcuts.indexOfFirst { shortcut ->
+                        shortcut.selectionKey == keyboardSelectedShortcutKey.value
+                    }
+                    ConversationGridSelection(row, column).takeIf { column >= 0 }
+                }.firstOrNull()
+                when (command) {
+                    ConversationKeyboardCommand.Open -> keyboardSelection?.let { selection ->
+                        val publisher = visiblePublishers[selection.row]
+                        val shortcut = publisher.shortcuts[selection.column]
+                        actionTarget = ConversationShortcutActionTarget(
+                            shortcut = shortcut,
+                            appLabel = actions.appLabel(publisher.packageName),
+                            sourceCenter = shortcutCenters[shortcut.selectionKey] ?: Offset.Zero,
+                        )
+                    }
+                    else -> {
+                        val next = moveConversationGridSelection(
+                            rowSizes = visiblePublishers.map { publisher ->
+                                publisher.shortcuts.size
+                            },
+                            current = keyboardSelection,
+                            command = command,
+                        )
+                        keyboardSelectedShortcutKey.value = next?.let { selection ->
+                            visiblePublishers[selection.row]
+                                .shortcuts[selection.column]
+                                .selectionKey
+                        }
+                        if (
+                            next != null &&
+                            listState.layoutInfo.visibleItemsInfo.none { item ->
+                                item.index == next.row
+                            }
+                        ) {
+                            scope.launch { listState.animateScrollToItem(next.row) }
+                        }
+                    }
+                }
+            },
+        ),
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Dimens.dp18, vertical = Dimens.dp4),
             verticalAlignment = Alignment.CenterVertically,
@@ -204,6 +272,7 @@ internal fun ConversationShortcutsPane(
             )
             else -> LazyColumn(
                 modifier = Modifier.fillMaxSize(),
+                state = listState,
                 verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
             ) {
                 items(
@@ -220,19 +289,47 @@ internal fun ConversationShortcutsPane(
                     } else {
                         appLabel
                     }
+                    val rowState = rememberLazyListState()
+                    val selectedColumn by remember(publisher.shortcuts) {
+                        derivedStateOf {
+                            publisher.shortcuts.indexOfFirst { shortcut ->
+                                shortcut.selectionKey == keyboardSelectedShortcutKey.value
+                            }
+                        }
+                    }
+                    LaunchedEffect(selectedColumn) {
+                        if (
+                            selectedColumn >= 0 &&
+                            rowState.layoutInfo.visibleItemsInfo.none { item ->
+                                item.index == selectedColumn
+                            }
+                        ) {
+                            rowState.animateScrollToItem(selectedColumn)
+                        }
+                    }
                     MagicRecipientRail(
                         title = stringResource(R.string.app_name_shortcuts, publisherLabel),
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(horizontal = Dimens.dp14),
+                        state = rowState,
                     ) {
                         items(
                             items = publisher.shortcuts,
                             key = LauncherShortcutTarget::selectionKey,
                         ) { shortcut ->
+                            val keyboardSelected by remember(shortcut.selectionKey) {
+                                derivedStateOf {
+                                    shortcut.selectionKey == keyboardSelectedShortcutKey.value
+                                }
+                            }
                             ConversationShortcutTile(
                                 shortcut = shortcut,
                                 actions = actions,
                                 shortcutsRevision = shortcutsRevision,
+                                keyboardSelected = keyboardSelected,
+                                onCenterChanged = { center ->
+                                    shortcutCenters[shortcut.selectionKey] = center
+                                },
                                 onActions = { sourceCenter ->
                                     actionTarget = ConversationShortcutActionTarget(
                                         shortcut = shortcut,

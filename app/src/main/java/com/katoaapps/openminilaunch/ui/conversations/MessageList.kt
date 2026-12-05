@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.NotificationsOff
@@ -16,6 +17,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -30,6 +37,7 @@ import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.Muted
 import com.katoaapps.openminilaunch.ui.theme.Rust
 import com.katoaapps.openminilaunch.ui.theme.Sage
+import kotlinx.coroutines.launch
 
 /** Notification-backed entries rendered by the Messages tab. */
 @Composable
@@ -41,8 +49,59 @@ internal fun MessageList(
     actions: DeviceActions,
     onMessage: (NotificationConversation) -> Unit,
 ) {
+    val listState = rememberLazyListState()
+    val selectedMessageId = remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(messages) {
+        if (
+            selectedMessageId.value != null &&
+            messages.none { message -> message.id == selectedMessageId.value }
+        ) {
+            selectedMessageId.value = null
+        }
+    }
+
     LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = Dimens.dp18),
+        Modifier.fillMaxSize()
+            .conversationKeyboardNavigation(
+                enabled = true,
+                allowedCommands = ConversationKeyboardCommands.verticalList,
+                onCommand = { command ->
+                    val selectedIndex = messages.indexOfFirst { message ->
+                        message.id == selectedMessageId.value
+                    }
+                    when (command) {
+                        ConversationKeyboardCommand.MoveUp,
+                        ConversationKeyboardCommand.MoveDown,
+                        -> {
+                            val next = moveConversationGridSelection(
+                                rowSizes = List(messages.size) { 1 },
+                                current = selectedIndex.takeIf { it >= 0 }
+                                    ?.let { ConversationGridSelection(it, 0) },
+                                command = command,
+                            )
+                            val nextIndex = next?.row
+                            selectedMessageId.value = nextIndex?.let { messages[it].id }
+                            val lazyListIndex = nextIndex?.plus(MESSAGE_LIST_HEADER_COUNT)
+                            if (
+                                lazyListIndex != null &&
+                                listState.layoutInfo.visibleItemsInfo.none { item ->
+                                    item.index == lazyListIndex
+                                }
+                            ) {
+                                scope.launch { listState.animateScrollToItem(lazyListIndex) }
+                            }
+                        }
+                        ConversationKeyboardCommand.Open -> messages
+                            .getOrNull(selectedIndex)
+                            ?.let(onMessage)
+                        else -> Unit
+                    }
+                },
+            )
+            .padding(horizontal = Dimens.dp18),
+        state = listState,
         verticalArrangement = Arrangement.spacedBy(Dimens.dp10),
     ) {
         item {
@@ -55,18 +114,24 @@ internal fun MessageList(
             )
         }
         items(messages, key = NotificationConversation::id) { message ->
+            val keyboardSelected by remember(message.id) {
+                derivedStateOf { selectedMessageId.value == message.id }
+            }
             MessageCard(
                 message = message,
                 favoriteContact = favoriteContacts[message.id],
                 linkedAndroidClient = message.id in linkedAndroidFavoriteIds,
                 actions = actions,
                 favoriteStyle = favoriteRowStyles[message.id],
+                keyboardSelected = keyboardSelected,
                 onOpen = { onMessage(message) },
             )
         }
         item { Spacer(Modifier.height(Dimens.dp28)) }
     }
 }
+
+private const val MESSAGE_LIST_HEADER_COUNT = 1
 
 @Composable
 internal fun MessageAccessEmptyState(onEnable: () -> Unit) {

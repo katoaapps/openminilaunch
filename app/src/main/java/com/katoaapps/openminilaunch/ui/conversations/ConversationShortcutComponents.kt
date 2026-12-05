@@ -1,5 +1,6 @@
 package com.katoaapps.openminilaunch.ui.conversations
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -7,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
@@ -39,9 +41,12 @@ internal fun ConversationShortcutTile(
     actions: DeviceActions,
     shortcutsRevision: Long,
     onActions: (Offset) -> Unit,
+    keyboardSelected: Boolean = false,
+    onCenterChanged: (Offset) -> Unit = {},
 ) {
     val primaryDescription = launcherDiscoveryLabel(shortcut, actions::appLabel)
     var center by remember { mutableStateOf(Offset.Zero) }
+    val shape = RoundedCornerShape(Dimens.dp18)
     Column(
         modifier = Modifier
             .width(Dimens.dp88)
@@ -52,12 +57,21 @@ internal fun ConversationShortcutTile(
                     coordinates.size.width / 2f,
                     coordinates.size.height / 2f,
                 )
+                onCenterChanged(center)
             }
-            .clip(CircleShape)
+            .then(
+                if (keyboardSelected) {
+                    Modifier.border(Dimens.dp2, MaterialTheme.colorScheme.primary, shape)
+                } else {
+                    Modifier
+                },
+            )
+            .clip(shape)
             .clickable(role = Role.Button) { onActions(center) }
             .semantics {
                 contentDescription = primaryDescription
                 role = Role.Button
+                selected = keyboardSelected
             },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Dimens.dp6),

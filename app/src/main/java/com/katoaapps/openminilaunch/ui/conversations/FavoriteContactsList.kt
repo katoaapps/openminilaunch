@@ -37,10 +37,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +69,7 @@ import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.MinkFeatureColors
 import com.katoaapps.openminilaunch.ui.theme.Muted
 import com.katoaapps.openminilaunch.ui.theme.Rust
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 
@@ -81,11 +84,14 @@ internal fun FavoriteContactsList(
     onOpen: (FavoriteContact) -> Unit,
     onAddPerson: () -> Unit,
     onReorder: (List<FavoriteContactId>) -> Unit,
+    keyboardNavigationEnabled: Boolean = true,
     editable: Boolean = true,
 ) {
     val visibleContacts = remember { mutableStateListOf<FavoriteContact>() }
     var draggedContact by remember { mutableStateOf<FavoriteContactId?>(null) }
+    val keyboardSelectedId = remember { mutableStateOf<FavoriteContactId?>(null) }
     val gridState = rememberLazyGridState()
+    val scope = rememberCoroutineScope()
     val hapticFeedback = LocalHapticFeedback.current
     val reorderableState = rememberReorderableLazyGridState(gridState) { from, to ->
         if (visibleContacts.moveItem(from.index, to.index)) {
@@ -98,9 +104,59 @@ internal fun FavoriteContactsList(
             visibleContacts.clear()
             visibleContacts.addAll(contacts)
         }
+        if (
+            keyboardSelectedId.value != null &&
+            contacts.none { it.id == keyboardSelectedId.value }
+        ) {
+            keyboardSelectedId.value = null
+        }
     }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(
+        Modifier.fillMaxSize().conversationKeyboardNavigation(
+            enabled = keyboardNavigationEnabled,
+            allowedCommands = ConversationKeyboardCommands.grid,
+            onCommand = { command ->
+                val selectedIndex = visibleContacts.indexOfFirst { contact ->
+                    contact.id == keyboardSelectedId.value
+                }
+                when (command) {
+                    ConversationKeyboardCommand.Open -> visibleContacts
+                        .getOrNull(selectedIndex)
+                        ?.let(onOpen)
+                    else -> {
+                        val next = moveConversationGridSelection(
+                            rowSizes = fixedConversationGridRowSizes(
+                                itemCount = visibleContacts.size,
+                                columns = FAVORITES_GRID_COLUMNS,
+                            ),
+                            current = selectedIndex.takeIf { it >= 0 }?.let { index ->
+                                ConversationGridSelection(
+                                    row = index / FAVORITES_GRID_COLUMNS,
+                                    column = index % FAVORITES_GRID_COLUMNS,
+                                )
+                            },
+                            command = command,
+                        )
+                        val nextIndex = next?.let { selection ->
+                            selection.row * FAVORITES_GRID_COLUMNS + selection.column
+                        }
+                        keyboardSelectedId.value = nextIndex
+                            ?.let(visibleContacts::getOrNull)
+                            ?.id
+                        if (
+                            nextIndex != null &&
+                            gridState.layoutInfo.visibleItemsInfo.none { item ->
+                                item.index == nextIndex
+                            }
+                        ) {
+                            scope.launch { gridState.animateScrollToItem(nextIndex) }
+                        }
+                    }
+                }
+            },
+        ),
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Dimens.dp18, vertical = Dimens.dp4),
             verticalAlignment = Alignment.CenterVertically,
@@ -131,6 +187,9 @@ internal fun FavoriteContactsList(
             verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
         ) {
             items(visibleContacts, key = { it.id.storageKey }) { contact ->
+                val keyboardSelected by remember(contact.id) {
+                    derivedStateOf { keyboardSelectedId.value == contact.id }
+                }
                 ReorderableItem(reorderableState, key = contact.id.storageKey) { isDragging ->
                     val interactionSource = remember { MutableInteractionSource() }
                     val scale by animateFloatAsState(
@@ -183,6 +242,7 @@ internal fun FavoriteContactsList(
                             linkedMessagingClients = linkedMessagingClients[contact.id].orEmpty(),
                             modifier = cardModifier,
                             dragHandle = dragHandle,
+                            keyboardSelected = keyboardSelected,
                             onOpen = onOpen,
                         )
                         is FavoriteIntegratedContact -> FavoriteIntegratedContactCard(
@@ -193,6 +253,7 @@ internal fun FavoriteContactsList(
                             callAvailability = integratedCallAvailability[contact.id],
                             modifier = cardModifier,
                             dragHandle = dragHandle,
+                            keyboardSelected = keyboardSelected,
                             onOpen = onOpen,
                         )
                     }
@@ -210,6 +271,7 @@ private fun FavoriteAndroidContactCard(
     linkedMessagingClients: List<FavoriteMessagingClient>,
     modifier: Modifier,
     dragHandle: @Composable () -> Unit,
+    keyboardSelected: Boolean,
     onOpen: (FavoriteContact) -> Unit,
 ) {
     FavoriteContactGridCard(
@@ -230,6 +292,7 @@ private fun FavoriteAndroidContactCard(
             ?: contact.phones.firstOrNull()?.label
             ?: stringResource(R.string.no_phone_numbers),
         error = false,
+        keyboardSelected = keyboardSelected,
         onOpen = onOpen,
     )
 }
@@ -243,6 +306,7 @@ private fun FavoriteIntegratedContactCard(
     callAvailability: FavoriteIntegratedCallAvailability?,
     modifier: Modifier,
     dragHandle: @Composable () -> Unit,
+    keyboardSelected: Boolean,
     onOpen: (FavoriteContact) -> Unit,
 ) {
     val hasMessage = contact.endpoints.isNotEmpty()
@@ -291,6 +355,7 @@ private fun FavoriteIntegratedContactCard(
         linkedClients = {},
         detail = detail,
         error = unavailable,
+        keyboardSelected = keyboardSelected,
         onOpen = onOpen,
     )
 }
@@ -305,6 +370,7 @@ private fun FavoriteContactGridCard(
     linkedClients: @Composable () -> Unit,
     detail: String,
     error: Boolean,
+    keyboardSelected: Boolean,
     onOpen: (FavoriteContact) -> Unit,
 ) {
     val shape = RoundedCornerShape(Dimens.dp18)
@@ -314,10 +380,15 @@ private fun FavoriteContactGridCard(
     Card(
         modifier = modifier
             .then(
-                if (customAttentionColor == null) {
-                    Modifier
-                } else {
-                    Modifier.border(Dimens.dp2, customAttentionColor, shape)
+                when {
+                    keyboardSelected -> Modifier.border(
+                        Dimens.dp2,
+                        MaterialTheme.colorScheme.primary,
+                        shape,
+                    )
+                    customAttentionColor != null ->
+                        Modifier.border(Dimens.dp2, customAttentionColor, shape)
+                    else -> Modifier
                 },
             )
             .clickable { onOpen(contact) },
@@ -355,6 +426,8 @@ private fun FavoriteContactGridCard(
         }
     }
 }
+
+private const val FAVORITES_GRID_COLUMNS = 3
 
 @Composable
 private fun LinkedMessagingClientIcons(

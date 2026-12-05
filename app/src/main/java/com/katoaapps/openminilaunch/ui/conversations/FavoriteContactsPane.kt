@@ -91,6 +91,7 @@ internal fun FavoriteContactsPane(
             onOpen = { contact -> selectedContact = contact as? FavoriteAndroidContact },
             onAddPerson = {},
             onReorder = {},
+            keyboardNavigationEnabled = selectedContact == null,
             editable = false,
         )
         selectedContact?.let { contact ->
@@ -624,6 +625,11 @@ private fun FavoriteContactsContent(
                     pendingFavoriteOrder = null
                 }
             },
+            keyboardNavigationEnabled = selectedContact == null &&
+                selectedIntegratedContact == null &&
+                reconnectingIntegratedContact == null &&
+                pendingPhoneChoice == null &&
+                !showAddPerson,
         )
     }
 

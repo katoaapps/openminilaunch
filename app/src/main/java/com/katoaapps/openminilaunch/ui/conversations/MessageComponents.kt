@@ -60,6 +60,7 @@ internal fun MessageCard(
     linkedAndroidClient: Boolean,
     actions: DeviceActions,
     favoriteStyle: MessageFavoriteRowStyle?,
+    keyboardSelected: Boolean,
     onOpen: () -> Unit,
 ) {
     val latest = message.latestMessage
@@ -80,9 +81,12 @@ internal fun MessageCard(
             containerColor = containerColor,
             contentColor = contentColor,
         ),
-        border = favoriteStyle
-            ?.takeUnless(MessageFavoriteRowStyle::isUnread)
-            ?.let { BorderStroke(Dimens.dp2, it.color) },
+        border = when {
+            keyboardSelected -> BorderStroke(Dimens.dp2, MaterialTheme.colorScheme.primary)
+            else -> favoriteStyle
+                ?.takeUnless(MessageFavoriteRowStyle::isUnread)
+                ?.let { BorderStroke(Dimens.dp2, it.color) }
+        },
     ) {
         Row(Modifier.fillMaxWidth().padding(Dimens.dp14), verticalAlignment = Alignment.CenterVertically) {
             ConversationParticipantIcon(

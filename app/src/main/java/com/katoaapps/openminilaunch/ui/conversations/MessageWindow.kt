@@ -158,6 +158,7 @@ internal fun MessageWindow(
             message = message,
             favoriteContact = favoriteContact,
             actions = actions,
+            actionsAvailable = messageShortcut != null,
             onActions = { center ->
                 actionSourceCenter = center
                 showActions = true
@@ -209,24 +210,22 @@ internal fun MessageWindow(
         )
     }
 
-    if (showActions) {
+    if (showActions && messageShortcut != null) {
         ConversationShortcutActionDialog(
             title = displayName,
             shortcut = messageShortcut,
             actions = actions,
             shortcutsRevision = shortcutsRevision,
-            addToFavoritesEnabled = messageShortcut != null && favoriteContact == null,
-            addToFavoritesPending =
-                messageShortcut?.selectionKey in pendingFavoriteShortcutKeys,
-            linkToContactEnabled = messageShortcut != null && !linkedToFavorite,
+            addToFavoritesEnabled = favoriteContact == null,
+            addToFavoritesPending = messageShortcut.selectionKey in pendingFavoriteShortcutKeys,
+            linkToContactEnabled = !linkedToFavorite,
             onOpenChat = {
                 showActions = false
                 openMessage()
             },
             onAddToFavorites = {
-                val shortcut = messageShortcut ?: return@ConversationShortcutActionDialog
                 showActions = false
-                onAddToFavorites(shortcut, actionSourceCenter)
+                onAddToFavorites(messageShortcut, actionSourceCenter)
             },
             onLinkToContact = {
                 showActions = false
@@ -242,6 +241,7 @@ private fun MessageWindowHeader(
     message: NotificationConversation,
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
+    actionsAvailable: Boolean,
     onActions: (Offset) -> Unit,
 ) {
     var actionCenter by remember { mutableStateOf(Offset.Zero) }
@@ -262,17 +262,19 @@ private fun MessageWindowHeader(
             fontSize = Dimens.sp12,
             maxLines = 2,
         )
-        IconButton(
-            onClick = { onActions(actionCenter) },
-            modifier = Modifier.onGloballyPositioned { coordinates ->
-                val position = coordinates.positionInRoot()
-                actionCenter = position + Offset(
-                    coordinates.size.width / 2f,
-                    coordinates.size.height / 2f,
-                )
-            },
-        ) {
-            Icon(Icons.Default.MoreVert, stringResource(R.string.chat_actions))
+        if (actionsAvailable) {
+            IconButton(
+                onClick = { onActions(actionCenter) },
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    val position = coordinates.positionInRoot()
+                    actionCenter = position + Offset(
+                        coordinates.size.width / 2f,
+                        coordinates.size.height / 2f,
+                    )
+                },
+            ) {
+                Icon(Icons.Default.MoreVert, stringResource(R.string.chat_actions))
+            }
         }
     }
 }
