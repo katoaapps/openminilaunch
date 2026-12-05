@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">揀選通訊工具</string>
     <string name="choose_messaging_client_description">揀選一個已連結到呢位聯絡人嘅對話。有已儲存回覆時，Mink 會使用智能撰寫；否則會保留你嘅草稿。</string>
     <string name="open_in_contacts">喺通訊錄開啟</string>
+    <string name="favorite_messaging_backup_import_description">只有喺可以配對到相同嘅聯絡人、應用程式、設定檔同對話時，先會還原最愛聯絡人嘅訊息選擇同捷徑顯示設定。呢部裝置現有嘅選擇會保留。已學習嘅 Smart Compose 路線同即時通知回覆唔會還原。</string>
 </resources>

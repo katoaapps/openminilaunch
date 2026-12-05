@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">मैसेंजर चुनें</string>
     <string name="choose_messaging_client_description">इस संपर्क से लिंक की गई चैट में से एक चुनें। सेव किया गया जवाब मिलने पर Mink स्मार्ट कंपोज़ का उपयोग करेगा, नहीं तो आपका ड्राफ़्ट सुरक्षित रखेगा।</string>
     <string name="open_in_contacts">संपर्क में खोलें</string>
+    <string name="favorite_messaging_backup_import_description">पसंदीदा संपर्कों के मैसेजिंग विकल्प और शॉर्टकट की दृश्यता तभी बहाल होगी जब समान संपर्क, ऐप, प्रोफ़ाइल और चैट का मिलान हो सके। इस डिवाइस पर मौजूद विकल्प बने रहेंगे। सीखे गए Smart Compose रूट और लाइव नोटिफ़िकेशन जवाब बहाल नहीं किए जाएंगे।</string>
 </resources>

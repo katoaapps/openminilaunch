@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">Choisir une messagerie</string>
     <string name="choose_messaging_client_description">Choisissez l’une des discussions associées à ce contact. Mink utilisera la composition intelligente lorsqu’une réponse enregistrée est disponible et conservera votre brouillon dans le cas contraire.</string>
     <string name="open_in_contacts">Ouvrir dans Contacts</string>
+    <string name="favorite_messaging_backup_import_description">Les choix de messagerie des favoris et la visibilité des raccourcis ne seront restaurés que si les mêmes contacts, applications, profils et discussions peuvent être associés. Les choix existants sur cet appareil sont conservés. Les routes Smart Compose apprises et les réponses directes aux notifications ne sont pas restaurées.</string>
 </resources>

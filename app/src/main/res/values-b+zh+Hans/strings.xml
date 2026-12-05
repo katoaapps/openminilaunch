@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">选择消息客户端</string>
     <string name="choose_messaging_client_description">选择与此联系人关联的聊天。当有已保存的回复时，Mink 会使用智能撰写；否则会保留你的草稿。</string>
     <string name="open_in_contacts">在通讯录中打开</string>
+    <string name="favorite_messaging_backup_import_description">只有在能够匹配相同的联系人、应用、配置文件和聊天时，才会恢复收藏联系人的消息选项和快捷方式可见性。此设备上的现有选项将保持不变。已学习的 Smart Compose 路由和实时通知回复不会恢复。</string>
 </resources>

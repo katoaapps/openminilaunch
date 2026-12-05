@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">একটি মেসেঞ্জার বেছে নিন</string>
     <string name="choose_messaging_client_description">এই পরিচিতির সঙ্গে লিঙ্ক করা চ্যাটগুলোর একটি বেছে নিন। সংরক্ষিত উত্তর থাকলে Mink স্মার্ট কম্পোজ ব্যবহার করবে, না থাকলে আপনার খসড়া রেখে দেবে।</string>
     <string name="open_in_contacts">পরিচিতিতে খুলুন</string>
+    <string name="favorite_messaging_backup_import_description">একই পরিচিতি, অ্যাপ, প্রোফাইল ও চ্যাট মেলানো গেলেই প্রিয় পরিচিতির মেসেজিং পছন্দ এবং শর্টকাটের দৃশ্যমানতা পুনরুদ্ধার হবে। এই ডিভাইসের বর্তমান পছন্দগুলো অপরিবর্তিত থাকবে। শেখা Smart Compose রুট ও সক্রিয় নোটিফিকেশন উত্তর পুনরুদ্ধার করা হবে না।</string>
 </resources>

@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">메신저 선택</string>
     <string name="choose_messaging_client_description">이 연락처에 연결된 채팅 중 하나를 선택하세요. 저장된 답장이 있으면 Mink가 스마트 작성을 사용하고, 없으면 초안을 유지합니다.</string>
     <string name="open_in_contacts">연락처에서 열기</string>
+    <string name="favorite_messaging_backup_import_description">즐겨찾기의 메시지 선택과 바로가기 표시 설정은 동일한 연락처, 앱, 프로필 및 채팅을 일치시킬 수 있을 때만 복원됩니다. 이 기기의 기존 선택은 유지됩니다. 학습된 Smart Compose 경로와 실시간 알림 답장은 복원되지 않습니다.</string>
 </resources>

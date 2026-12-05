@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">Choose a messenger</string>
     <string name="choose_messaging_client_description">Choose one of the chats linked to this contact. Mink will use Smart Compose when a saved reply is available and keep your draft if it is not.</string>
     <string name="open_in_contacts">Open in Contacts</string>
+    <string name="favorite_messaging_backup_import_description">Favourite messaging choices and Shortcuts visibility will restore only when the same contacts, apps, profiles and chats can be matched. Existing choices on this device stay in place. Learned Smart Compose routes and live notification replies are not restored.</string>
 </resources>

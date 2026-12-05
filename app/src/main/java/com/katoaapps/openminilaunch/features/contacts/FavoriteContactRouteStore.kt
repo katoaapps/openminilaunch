@@ -5,6 +5,7 @@ import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartCompose
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
 import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
@@ -101,6 +102,60 @@ internal class FavoriteContactRouteStore internal constructor(
         .flatMap { mapping -> mapping.linkedShortcutKeys.asSequence() }
         .toSet()
 
+    /** Messaging-only Android Contact state used by the opaque portable transfer boundary. */
+    @Synchronized
+    fun androidMessagingRoutesForBackup(): Map<String, FavoriteContactActionRoutes> =
+        allRoutes().mapNotNull { (storageKey, routes) ->
+            storageKey.removePrefix(ANDROID_CONTACT_PREFIX)
+                .takeIf { storageKey.startsWith(ANDROID_CONTACT_PREFIX) && it.isNotBlank() }
+                ?.let { lookupKey -> lookupKey to routes }
+        }.toMap()
+
+    /**
+     * Additively restores one exact Android Contact match.
+     *
+     * Existing local choices win field-by-field. A newly restored shortcut must still be
+     * unclaimed by another Android Contact or top-level Favorite; otherwise the whole match stays
+     * pending so a later reconciliation can retry without leaving a partial contact mapping.
+     */
+    @Synchronized
+    fun mergeImportedAndroidMessaging(
+        lookupKey: String,
+        imported: FavoriteContactActionRoutes,
+        reservedShortcutKeys: Set<String> = emptySet(),
+    ): Boolean {
+        if (lookupKey.isBlank()) return false
+        val contactId = FavoriteContactId.Android(lookupKey)
+        val current = allRoutes()
+        val existing = current[contactId.storageKey] ?: FavoriteContactActionRoutes()
+        val importedMappings = imported.messagingClientsByEndpoint.filterKeys { endpoint ->
+            endpoint !in existing.messagingClientsByEndpoint
+        }
+        val importedShortcutKeys = importedMappings.values
+            .flatMap(FavoriteMessagingClientMapping::linkedShortcutClients)
+            .map(FavoriteMessagingClient::key)
+        if (importedShortcutKeys.distinct().size != importedShortcutKeys.size) return false
+        val unavailableShortcutKeys = reservedShortcutKeys + linkedMessagingShortcutKeys(
+            excludingContactId = contactId,
+        )
+        if (importedShortcutKeys.any(unavailableShortcutKeys::contains)) return false
+
+        val merged = existing.copy(
+            message = existing.message.takeUnless {
+                it == SmartComposeRoutePreference.Inherit
+            } ?: imported.message,
+            preferredPhoneFingerprint = existing.preferredPhoneFingerprint
+                ?: imported.preferredPhoneFingerprint,
+            messagingClientsByEndpoint = importedMappings + existing.messagingClientsByEndpoint,
+        )
+        if (merged == existing) return true
+        val updated = current.toMutableMap().apply { put(contactId.storageKey, merged) }
+        if (!persistence.save(updated)) return false
+        cachedRoutes = updated
+        cachedRevision = bumpSharedRevision()
+        return true
+    }
+
     private fun update(
         contactId: FavoriteContactId,
         transform: (FavoriteContactActionRoutes) -> FavoriteContactActionRoutes,
@@ -136,6 +191,7 @@ internal class FavoriteContactRouteStore internal constructor(
         const val LEGACY_PREFERENCES_NAME = "favorite_person_action_routes_v1"
         const val ENCRYPTED_FILE_NAME = "favorite_person_action_routes_v1.enc"
         const val KEY_ALIAS = "mink.favorite-person-action-routes.aes-gcm.v1"
+        const val ANDROID_CONTACT_PREFIX = "android-contact:"
         val sharedRevision = AtomicLong(0L)
         val sharedRevisionFlow = MutableStateFlow(0L)
 

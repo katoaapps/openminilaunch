@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">Elige un mensajero</string>
     <string name="choose_messaging_client_description">Elige uno de los chats vinculados a este contacto. Mink usará Composición inteligente cuando haya una respuesta guardada y conservará tu borrador si no la hay.</string>
     <string name="open_in_contacts">Abrir en Contactos</string>
+    <string name="favorite_messaging_backup_import_description">Las opciones de mensajería de favoritos y la visibilidad de los accesos directos solo se restaurarán si se pueden asociar los mismos contactos, aplicaciones, perfiles y chats. Las opciones existentes en este dispositivo se conservarán. Las rutas aprendidas de Smart Compose y las respuestas activas de notificaciones no se restaurarán.</string>
 </resources>

@@ -1223,4 +1223,5 @@
     <string name="choose_messaging_client">Выберите мессенджер</string>
     <string name="choose_messaging_client_description">Выберите один из чатов, связанных с этим контактом. Mink использует умный ввод, когда доступен сохранённый ответ, а иначе сохранит черновик.</string>
     <string name="open_in_contacts">Открыть в Контактах</string>
+    <string name="favorite_messaging_backup_import_description">Настройки сообщений для избранных и видимость ярлыков будут восстановлены только при точном совпадении контактов, приложений, профилей и чатов. Существующие настройки на этом устройстве сохранятся. Изученные маршруты Smart Compose и быстрые ответы из уведомлений не восстанавливаются.</string>
 </resources>

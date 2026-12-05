@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">Pilih pengirim pesan</string>
     <string name="choose_messaging_client_description">Pilih salah satu chat yang tertaut ke kontak ini. Mink akan menggunakan Smart Compose saat balasan tersimpan tersedia dan mempertahankan draf Anda jika tidak tersedia.</string>
     <string name="open_in_contacts">Buka di Kontak</string>
+    <string name="favorite_messaging_backup_import_description">Pilihan pesan favorit dan visibilitas Pintasan hanya akan dipulihkan jika kontak, aplikasi, profil, dan chat yang sama dapat dicocokkan. Pilihan yang sudah ada di perangkat ini tetap dipertahankan. Rute Smart Compose yang dipelajari dan balasan notifikasi langsung tidak dipulihkan.</string>
 </resources>

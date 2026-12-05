@@ -5,6 +5,10 @@ import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionTr
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionTransfers
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteIdentityCandidate
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteIdentityKind
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingTransfer
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingTransferEntry
+import com.katoaapps.openminilaunch.features.contacts.PortableFavoriteEndpointMapping
+import com.katoaapps.openminilaunch.features.contacts.PortableFavoriteMessagingClient
 import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.features.profile.ProfileCard
 import com.katoaapps.openminilaunch.features.profile.ProfileLink
@@ -47,6 +51,37 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LauncherBackupCodecTest {
+    @Test fun conversationShortcutVisibilitySurvivesPortableBackupRoundTrip() {
+        val sample = sampleBackup(twoPanelMode = true)
+        val visibility = ConversationShortcutVisibilityBackup(
+            usesAllProviders = false,
+            providers = listOf(
+                PortableConversationShortcutProvider("com.whatsapp", workProfile = false),
+                PortableConversationShortcutProvider("com.slack", workProfile = true),
+            ),
+        )
+
+        val restored = LauncherBackupCodec.decode(
+            LauncherBackupCodec.encode(
+                sample.copy(settings = sample.settings.copy(
+                    conversationShortcutVisibility = visibility,
+                )),
+            ),
+        )
+
+        assertEquals(visibility, restored.settings.conversationShortcutVisibility)
+    }
+
+    @Test fun oldBackupLeavesConversationShortcutVisibilityUnspecified() {
+        val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
+        json.getJSONObject("settings").getJSONObject("messaging")
+            .remove("shortcutVisibility")
+
+        assertNull(
+            LauncherBackupCodec.decode(json.toString()).settings.conversationShortcutVisibility,
+        )
+    }
+
     @Test fun classicHomeLayoutSurvivesPortableBackupRoundTrip() {
         val sample = sampleBackup(twoPanelMode = true)
         val restored = LauncherBackupCodec.decode(
@@ -224,7 +259,7 @@ class LauncherBackupCodecTest {
         val encoded = LauncherBackupCodec.encode(original)
         val restored = LauncherBackupCodec.decode(encoded)
 
-        assertEquals(5, JSONObject(encoded).getInt("schemaVersion"))
+        assertEquals(6, JSONObject(encoded).getInt("schemaVersion"))
         assertEquals(
             listOf(
                 MinkSpaceMiniApp.MUSIC,
@@ -790,6 +825,57 @@ class LauncherBackupCodecTest {
         )
 
         assertEquals(transfer, restored.androidFavoriteAttention)
+    }
+
+    @Test fun androidFavoriteMessagingChoicesSurvivePortableBackupRoundTrip() {
+        val transfer = AndroidFavoriteMessagingTransfer(
+            scopeKey = "A".repeat(43),
+            entries = listOf(
+                AndroidFavoriteMessagingTransferEntry(
+                    contactTokens = listOf("B".repeat(43)),
+                    preferredPhoneToken = "single",
+                    providerPreference = null,
+                    endpointMappings = listOf(
+                        PortableFavoriteEndpointMapping(
+                            endpointToken = "single",
+                            clients = listOf(
+                                PortableFavoriteMessagingClient.Shortcut(
+                                    integrationId = "whatsapp",
+                                    packageName = "com.whatsapp",
+                                    shortcutId = "sparda",
+                                    workProfile = false,
+                                ),
+                            ),
+                            preferredClientIndex = 0,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+        val encoded = LauncherBackupCodec.encode(
+            sampleBackup(twoPanelMode = true).copy(androidFavoriteMessaging = transfer),
+        )
+        val restored = LauncherBackupCodec.decode(encoded)
+
+        assertEquals(transfer, restored.androidFavoriteMessaging)
+        assertFalse(encoded.contains("Sparda"))
+        assertFalse(encoded.contains("+15551234567"))
+        assertFalse(encoded.contains("\"label\""))
+        assertFalse(encoded.contains("smart_compose_routes_v1.bin"))
+        assertFalse(encoded.contains("PendingIntent"))
+    }
+
+    @Test fun malformedAndroidFavoriteMessagingTransferIsIgnoredAsAWhole() {
+        val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
+        json.put(
+            "androidFavoriteMessaging",
+            JSONObject()
+                .put("scopeKey", "invalid")
+                .put("entries", org.json.JSONArray().put(JSONObject())),
+        )
+
+        assertNull(LauncherBackupCodec.decode(json.toString()).androidFavoriteMessaging)
     }
 
     @Test fun androidFavoriteAttentionBackupDoesNotExposeProviderIdentifiersOrLookupKeys() {

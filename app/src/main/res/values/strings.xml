@@ -607,7 +607,7 @@
     <string name="export_backup_description">Save settings, app choices, layout, and encrypted MinkBoard data</string>
     <string name="import_backup">Import backup</string>
     <string name="import_backup_description">Review and restore a previously exported file</string>
-    <string name="backup_not_included_description">Android permissions, system roles, accessibility and notification access, widget contents and app-specific widget settings, wallpaper image files, document-folder access, and recent query history are not included. Choices for unavailable apps or icon packs may fall back until those apps are installed and selected again.</string>
+    <string name="backup_not_included_description">Android permissions, system roles, accessibility and notification access, widget contents and app-specific widget settings, wallpaper image files, document-folder access, recent query history, learned Smart Compose routes, and live notification reply access are not included. Choices for unavailable apps or icon packs may fall back until those apps are installed and selected again.</string>
     <string name="backup_exported">Backup exported</string>
     <string name="backup_export_failed">Couldn’t export the backup</string>
     <string name="backup_import_failed">That backup is unsupported, damaged, or uses a different passphrase</string>
@@ -1339,6 +1339,7 @@
     <string name="sensitive_backup_export_title">Export readable contact details?</string>
     <string name="favorite_contacts_backup_import_description">Mink-created Favorites in this backup will be added without removing the ones already on this device.</string>
     <string name="favorite_attention_colors_backup_import_description">Favorite attention colors in this backup will be merged without clearing colors already on this device.</string>
+    <string name="favorite_messaging_backup_import_description">Favorite messaging choices and Shortcuts visibility will restore only when the same contacts, apps, profiles, and chats can be matched. Existing choices on this device stay in place. Learned Smart Compose routes and live notification replies are not restored.</string>
     <string name="manage_local_data">Manage local data</string>
     <string name="manage_local_data_summary">Remove selected local data without resetting the launcher.</string>
     <string name="manage_local_data_description">Choose which locally stored feature data Mink should forget. This does not uninstall apps or clear data owned by other apps.</string>

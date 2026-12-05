@@ -1241,4 +1241,5 @@
     <string name="choose_messaging_client">اختر تطبيق مراسلة</string>
     <string name="choose_messaging_client_description">اختر إحدى المحادثات المرتبطة بجهة الاتصال هذه. سيستخدم Mink الإنشاء الذكي عند توفر رد محفوظ وسيحتفظ بمسودتك عند عدم توفره.</string>
     <string name="open_in_contacts">فتح في جهات الاتصال</string>
+    <string name="favorite_messaging_backup_import_description">لن تتم استعادة خيارات مراسلة المفضلة وإعداد ظهور الاختصارات إلا عند مطابقة جهات الاتصال والتطبيقات والملفات الشخصية والمحادثات نفسها. ستظل الخيارات الحالية على هذا الجهاز كما هي. لا تتم استعادة مسارات Smart Compose المكتسبة ولا الردود المباشرة على الإشعارات.</string>
 </resources>

@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">میسنجر منتخب کریں</string>
     <string name="choose_messaging_client_description">اس رابطے سے لنک کردہ چیٹس میں سے ایک منتخب کریں۔ محفوظ جواب دستیاب ہو تو Mink اسمارٹ کمپوز استعمال کرے گا، ورنہ آپ کا مسودہ محفوظ رکھے گا۔</string>
     <string name="open_in_contacts">رابطوں میں کھولیں</string>
+    <string name="favorite_messaging_backup_import_description">پسندیدہ رابطوں کے پیغام رسانی کے انتخاب اور شارٹ کٹس کی مرئیت صرف اسی وقت بحال ہوں گے جب وہی رابطے، ایپس، پروفائلز اور چیٹس مماثل ہوں۔ اس ڈیوائس پر موجود انتخاب برقرار رہیں گے۔ سیکھے گئے Smart Compose روٹس اور لائیو نوٹیفکیشن جوابات بحال نہیں کیے جائیں گے۔</string>
 </resources>

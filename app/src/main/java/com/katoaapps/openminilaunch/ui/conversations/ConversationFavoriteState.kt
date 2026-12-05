@@ -14,6 +14,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsRepository
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingContactSnapshot
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactCatalog
 import com.katoaapps.openminilaunch.features.demo.DemoFavoriteData
 import com.katoaapps.openminilaunch.model.FavoriteContact
@@ -50,11 +51,16 @@ internal fun rememberOrderedConversationFavorites(
     LaunchedEffect(refreshKey, resumeRevision, locale) {
         val loadedFavorites = withContext(Dispatchers.IO) {
             val androidContacts = FavoriteAndroidContactsRepository(context).use { repository ->
-                repository.favorites().also {
-                    store.favoriteAndroidAttentionReconciler.reconcilePending(
-                        repository::portableIdentityCandidates,
-                    )
-                }
+                val favorites = repository.favorites()
+                val candidates = repository.portableIdentityCandidates()
+                store.favoriteAndroidAttentionReconciler.reconcilePending { candidates }
+                store.favoriteAndroidMessagingReconciler.reconcilePending(
+                    AndroidFavoriteMessagingContactSnapshot(
+                        contactsByLookupKey = favorites.associateBy { it.id.lookupKey },
+                        candidatesByLookupKey = candidates,
+                    ),
+                )
+                favorites
             }
             val integratedContacts = store.favoriteIntegratedContactStore.contacts()
             store.favoriteContactOrderStore.applyTo(

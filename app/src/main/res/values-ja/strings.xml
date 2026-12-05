@@ -1205,4 +1205,5 @@
     <string name="choose_messaging_client">メッセンジャーを選択</string>
     <string name="choose_messaging_client_description">この連絡先にリンクされているチャットを選択します。保存済みの返信がある場合はMinkがスマート作成を使用し、ない場合は下書きを保持します。</string>
     <string name="open_in_contacts">連絡先で開く</string>
+    <string name="favorite_messaging_backup_import_description">お気に入りのメッセージ設定とショートカットの表示設定は、同じ連絡先、アプリ、プロファイル、チャットを一致させられる場合にのみ復元されます。この端末の既存の設定は維持されます。学習済みの Smart Compose ルートと通知からの直接返信は復元されません。</string>
 </resources>
