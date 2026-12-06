@@ -4,4 +4,6 @@
     <string name="tutorials_summary">Repeat setup and feature tours</string>
     <string name="replay_magic_box_tour">Replay Magic Box tour</string>
     <string name="replay_magic_box_tour_summary">Review hotkeys, app actions, and search destinations</string>
+    <string name="replay_conversation_center_tour">Replay Conversation Center tour</string>
+    <string name="replay_conversation_center_tour_summary">Review Messages, Favorites, and Shortcuts</string>
 </resources>

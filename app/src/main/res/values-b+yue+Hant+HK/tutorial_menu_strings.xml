@@ -4,4 +4,6 @@
     <string name="tutorials_summary">重複設定同功能導覽</string>
     <string name="replay_magic_box_tour">重播 Magic Box 導覽</string>
     <string name="replay_magic_box_tour_summary">重溫快捷鍵、應用程式操作同搜尋目的地</string>
+    <string name="replay_conversation_center_tour">重播對話中心導覽</string>
+    <string name="replay_conversation_center_tour_summary">重溫訊息、最愛同捷徑</string>
 </resources>

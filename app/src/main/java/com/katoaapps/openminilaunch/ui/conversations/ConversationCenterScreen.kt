@@ -58,8 +58,6 @@ import com.katoaapps.openminilaunch.ui.theme.MinkFeatureColors
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-private const val CONVERSATION_FEATURE_TOUR_ID = "conversation_feature_tour_v1"
-
 private data class FavoriteShortcutFlight(
     val shortcut: LauncherShortcutTarget,
     val start: Offset,
@@ -82,6 +80,8 @@ internal fun ConversationCenterScreen(
     embedded: Boolean = false,
     hostActive: Boolean = true,
     rootRequestToken: Int = 0,
+    featureTourRequestToken: Long = 0L,
+    onFeatureTourRequestHandled: () -> Unit = {},
     launcherKeyboardVisible: Boolean = false,
     onUiStateChanged: (ConversationCenterUiState) -> Unit = {},
 ) {
@@ -99,6 +99,9 @@ internal fun ConversationCenterScreen(
     var showFeatureTour by rememberSaveable(demoModeEnabled) {
         mutableStateOf(!demoModeEnabled && !store.hasSeenUpdate(CONVERSATION_FEATURE_TOUR_ID))
     }
+    val conversationTourRegistry = rememberConversationTourTargetRegistry()
+    var activeTourStepIndex by rememberSaveable { mutableIntStateOf(0) }
+    val activeTourStep = conversationTourSteps[activeTourStepIndex]
     var selectedMessageId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedSection by rememberSaveable { mutableStateOf(ConversationSection.MESSAGES) }
     var favoriteMutationRevision by remember { mutableIntStateOf(0) }
@@ -262,6 +265,17 @@ internal fun ConversationCenterScreen(
         }
     }
 
+    LaunchedEffect(featureTourRequestToken) {
+        if (featureTourRequestToken > 0L) {
+            selectedMessageId = null
+            selectedSection = ConversationSection.MESSAGES
+            conversationKeyboardVisible = false
+            activeTourStepIndex = 0
+            showFeatureTour = true
+            onFeatureTourRequestHandled()
+        }
+    }
+
     LaunchedEffect(context, accessGranted, demoModeEnabled) {
         if (accessGranted && !demoModeEnabled) {
             ConversationNotificationStore.refreshActiveNotifications(context)
@@ -392,6 +406,14 @@ internal fun ConversationCenterScreen(
                 )
             }
         }
+        if (showFeatureTour && hostActive) {
+            ConversationTourPreview(
+                step = activeTourStep,
+                registry = conversationTourRegistry,
+                embedded = embedded,
+                goBack = goBack,
+            )
+        }
     }
 
     shortcutToLink?.let { shortcut ->
@@ -420,8 +442,13 @@ internal fun ConversationCenterScreen(
     }
     if (showFeatureTour && hostActive) {
         ConversationFeatureTour(
-            onDismiss = {
+            registry = conversationTourRegistry,
+            currentIndex = activeTourStepIndex,
+            onCurrentIndexChanged = { activeTourStepIndex = it },
+            onComplete = {
                 store.markUpdateSeen(CONVERSATION_FEATURE_TOUR_ID)
+                activeTourStepIndex = 0
+                selectedSection = ConversationSection.MESSAGES
                 showFeatureTour = false
             },
         )

@@ -21,6 +21,7 @@ internal fun SettingsDestinationContent(
     onReplayHomeTour: () -> Unit,
     onReplayMagicBoxTour: () -> Unit,
     onReplayQuickDrawerTour: () -> Unit,
+    onReplayConversationCenterTour: () -> Unit,
     onNavigate: (SettingsDestination) -> Unit,
     onOverviewNavigate: (SettingsDestination) -> Unit,
     onNavigateBack: () -> Unit,
@@ -188,6 +189,7 @@ internal fun SettingsDestinationContent(
             onReplayHomeTour = onReplayHomeTour,
             onReplayMagicBoxTour = onReplayMagicBoxTour,
             onReplayQuickDrawerTour = onReplayQuickDrawerTour,
+            onReplayConversationCenterTour = onReplayConversationCenterTour,
             goBack = onNavigateBack,
         )
         SettingsDestination.DEMO_STUDIO -> DemoStudioSettingsPage(

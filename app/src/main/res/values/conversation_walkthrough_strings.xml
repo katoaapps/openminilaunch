@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="conversation_walkthrough_message_card">A client chat stays separate in Messages. This one came from Google Messages, and tapping it opens May’s message history.</string>
+    <string name="conversation_walkthrough_message_actions">Inside a message, use Chat actions to open the provider conversation, favorite the chat, or connect it to a phone contact.</string>
+    <string name="conversation_walkthrough_open_conversation">Open the exact conversation in the app that published this chat.</string>
+    <string name="conversation_walkthrough_add_favorite">Keep an app-published chat close by adding it directly to Mink Favorites.</string>
+    <string name="conversation_walkthrough_link_contact">Connect this provider chat to the matching person from your phone contacts.</string>
+    <string name="conversation_walkthrough_contact_list">Choose the phone contact who owns this chat. The walkthrough uses fake contacts and does not change your address book.</string>
+    <string name="conversation_walkthrough_favorite_card">Phone contacts and app-owned favorites live together here. Tap May to manage how Mink reaches her.</string>
+    <string name="conversation_walkthrough_preferred_messenger">Choose the messenger Mink should try first when you message this contact.</string>
+    <string name="conversation_walkthrough_call_with">Choose the calling app Mink should use for this contact.</string>
+    <string name="conversation_walkthrough_attention_color">Pick the color used when this favorite has new activity.</string>
+    <string name="conversation_walkthrough_open_contacts">Open the phone’s Contacts app when you need to edit May’s contact record.</string>
+    <string name="conversation_walkthrough_open_preferred_app">Jump directly to May in her preferred messaging app.</string>
+    <string name="conversation_walkthrough_message_contact">Start a new message using May’s preferred messenger and Smart Compose choices.</string>
+    <string name="conversation_walkthrough_call_contact">Call May using the calling choice in Quick Settings.</string>
+    <string name="conversation_walkthrough_example_client">A linked chat is an exact provider conversation that belongs to this phone contact.</string>
+    <string name="conversation_walkthrough_linked_chats">Open Link chats to connect May’s conversations from other messaging apps.</string>
+    <string name="conversation_walkthrough_main_messenger">Choose one main messenger app for contact-addressed messages.</string>
+    <string name="conversation_walkthrough_app_chats">You can also link one exact chat from each app and Android profile.</string>
+    <string name="conversation_walkthrough_shortcut_card">Shortcuts are exact conversations published by messaging apps on this device.</string>
+    <string name="conversation_walkthrough_shortcut_actions">Open a shortcut, add it as its own favorite, or link it to a phone contact.</string>
+</resources>
