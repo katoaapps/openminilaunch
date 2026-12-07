@@ -8,10 +8,12 @@ import java.io.IOException
 
 internal class UnsupportedSmartComposeRouteSchemaException : IOException()
 
+internal const val SMART_COMPOSE_ROUTE_MAX_RECORDS = 4_096
+
 /** Strict, versioned binary codec for the encrypted ledger payload. */
 internal class SmartComposeRouteLedgerCodec {
     fun encode(records: Collection<SmartComposeRouteRecord>): ByteArray {
-        require(records.size <= MAX_RECORDS)
+        require(records.size <= SMART_COMPOSE_ROUTE_MAX_RECORDS)
         validateUnique(records)
         return ByteArrayOutputStream().use { bytes ->
             DataOutputStream(bytes).use { output ->
@@ -32,7 +34,9 @@ internal class SmartComposeRouteLedgerCodec {
                 throw UnsupportedSmartComposeRouteSchemaException()
             }
             val count = input.readInt()
-            if (count !in 0..MAX_RECORDS) throw IOException("Invalid route record count")
+            if (count !in 0..SMART_COMPOSE_ROUTE_MAX_RECORDS) {
+                throw IOException("Invalid route record count")
+            }
             val decoded = List(count) { input.readRecord(fileSchemaVersion) }
             if (input.read() != -1) throw IOException("Trailing route ledger data")
             if (decoded.map { it.record.routeId }.toSet().size != decoded.size) {
@@ -249,7 +253,6 @@ internal class SmartComposeRouteLedgerCodec {
         const val FILE_MAGIC = 0x494D524C // IMRL
         const val MINIMUM_FILE_SCHEMA_VERSION = 1
         const val FILE_SCHEMA_VERSION = 2
-        const val MAX_RECORDS = 4_096
         const val MAX_STRING_BYTES = 1_024
         const val LEGACY_ROUTE_KIND_DIRECT = 1
         const val LEGACY_ROUTE_KIND_GROUP = 2

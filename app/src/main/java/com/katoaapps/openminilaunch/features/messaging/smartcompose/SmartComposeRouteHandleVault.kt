@@ -154,6 +154,11 @@ internal class SmartComposeRouteHandleVault<Action : Any, Input : Any>(
         }
 
     @Synchronized
+    fun remove(key: SmartComposeRouteKey) {
+        handles.remove(key)
+    }
+
+    @Synchronized
     fun clear() = handles.clear()
 
     @Synchronized
