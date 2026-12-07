@@ -1,0 +1,45 @@
+OPENMINK THIRD-PARTY CATALOG
+
+Android Open Source Project
+  Android platform APIs that OpenMink is built to run on
+  AOSP license notices — https://source.android.com/docs/setup/about/licenses
+
+AndroidX / Jetpack
+  Android application framework
+  Apache License 2.0 — https://android.googlesource.com/platform/frameworks/support/
+
+Kotlin 2.2.10 and kotlinx.coroutines 1.8.1
+  Application language and asynchronous work
+  Apache License 2.0 — https://github.com/JetBrains/kotlin
+
+Jetpack Compose 1.7.8 and Material 3 1.3.0
+  OpenMink user interface
+  Apache License 2.0 — https://android.googlesource.com/platform/frameworks/support/
+
+AndroidX Core 1.13.1, Activity 1.9.0, Fragment 1.8.5, Biometric 1.1.0,
+Window 1.5.1, RecyclerView 1.4.0, and Room 2.8.5
+  Android compatibility, lifecycle, windows, lists, biometrics, and data storage
+  Apache License 2.0 — https://android.googlesource.com/platform/frameworks/support/
+
+ZXing Core 3.5.4
+  QR and barcode generation
+  Apache License 2.0 — https://github.com/zxing/zxing
+
+Reorderable 3.1.0 by Calvin Liang
+  Drag-and-drop ordering in Compose lists and grids
+  Apache License 2.0 — https://github.com/Calvin-LL/Reorderable
+
+Geist
+  OpenMink interface typeface
+  SIL Open Font License 1.1 — https://github.com/vercel/geist-font
+  The complete OFL text is bundled as licenses/Geist-OFL.txt.
+
+Sable Games and its game runtime dependencies and artwork are covered by the accompanying
+licenses/sable-games NOTICE, THIRD_PARTY_NOTICES, and LICENSE files. Those notices include LuaJ,
+JBox2D, Phosphor Icons, rustmix-wave, Top Down F1 Cars, and Track Tiles.
+
+Mink Keyboard is an original OpenMink implementation. It uses Android input APIs but is not a fork
+of AOSP LatinIME, Samsung HoneyBoard, or another keyboard project.
+
+The readable catalog, project links, artwork provenance, and current details are available at:
+https://minklauncher.com/about#openmink-licenses

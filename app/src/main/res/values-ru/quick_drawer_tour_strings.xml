@@ -8,6 +8,6 @@
     <string name="replay_quick_drawer_tour">Повторить обзор Quick Drawer</string>
     <string name="replay_quick_drawer_tour_summary">Снова посмотреть обновления, Quick Apps, игры и пространства приложений</string>
     <string name="licenses_and_attribution">Лицензии и атрибуция</string>
-    <string name="sable_games_license_summary">Sable Games, изначально созданные для SableOS, и включённые уведомления третьих сторон</string>
+    <string name="licenses_and_attribution_summary">Библиотеки с открытым исходным кодом, графика, знаки поставщиков и включённые уведомления</string>
     <string name="quick_drawer_tour_minkpad_description">Используйте этот телефон как Bluetooth-клавиатуру, трекпад или пульт дистанционного управления.</string>
 </resources>
