@@ -18,8 +18,6 @@ import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -33,9 +31,12 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
     private val routeMaintenance: SmartComposeRouteMaintenance<Notification.Action, RemoteInput>,
     private val identityFingerprinter: SmartComposeRouteIdentityFingerprinter,
     private val phoneCanonicalizer: PhoneAddressCanonicalizer,
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
 ) {
     private val operationMutex = Mutex()
+    private val eventQueue = SmartComposeRouteEventQueue(scope) { failure ->
+        Log.e(LOG_TAG, "Ordered route event failed", failure)
+    }
     @Volatile private var primerJob: Job? = null
     private val observations = linkedMapOf<ObservationToken, HandleReference>()
     private val userManager = appContext.getSystemService(UserManager::class.java)
@@ -194,14 +195,13 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
     ): SmartComposeRouteDispatchResult = dispatcher.dispatch(token, candidate, body)
 
     /** User-confirmed reset of Smart Compose knowledge; contacts and messages are untouched. */
-    suspend fun clearLocalData(): SmartComposeRouteLedgerMutationResult {
-        primerJob?.cancelAndJoin()
-        primerJob = null
-        return operationMutex.withLock {
-            observations.clear()
-            writer.clearLocalData()
+    suspend fun clearLocalData(): SmartComposeRouteLedgerMutationResult =
+        eventQueue.enqueueAndAwait {
+            operationMutex.withLock {
+                observations.clear()
+                writer.clearLocalData()
+            }
         }
-    }
 
     private fun logMaintenanceResult(result: SmartComposeRouteMaintenanceRunResult) {
         when (result) {
@@ -260,7 +260,7 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
     }
 
     fun notificationPosted(sbn: StatusBarNotification) {
-        scope.launch {
+        eventQueue.enqueue {
             operationMutex.withLock {
                 ingest(sbn, SmartComposeRouteObservationSource.LIVE)
             }
@@ -268,7 +268,7 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
     }
 
     fun notificationRemoved(sbn: StatusBarNotification) {
-        scope.launch {
+        eventQueue.enqueue {
             operationMutex.withLock {
                 val reference = observations.remove(ObservationToken(sbn.key, sbn.postTime))
                     ?: return@withLock
@@ -289,7 +289,7 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
         active: List<StatusBarNotification>,
         snoozed: List<StatusBarNotification>,
     ) {
-        primerJob = scope.launch {
+        primerJob = eventQueue.enqueue {
             operationMutex.withLock {
                 logMaintenanceResult(routeMaintenance.runRetention())
                 val extractionResults = buildList {
