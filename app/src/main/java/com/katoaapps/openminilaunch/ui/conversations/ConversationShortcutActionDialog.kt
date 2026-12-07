@@ -39,9 +39,9 @@ internal fun ConversationShortcutActionDialog(
     shortcut: LauncherShortcutTarget?,
     actions: DeviceActions,
     shortcutsRevision: Long,
-    addToFavoritesEnabled: Boolean,
+    showAddToFavorites: Boolean,
     addToFavoritesPending: Boolean,
-    linkToContactEnabled: Boolean,
+    showLinkToContact: Boolean,
     onOpenChat: () -> Unit,
     onAddToFavorites: () -> Unit,
     onLinkToContact: () -> Unit,
@@ -85,7 +85,7 @@ internal fun ConversationShortcutActionDialog(
                     }
                 }
                 ConversationShortcutActionRow(
-                    label = stringResource(R.string.open_chat),
+                    label = stringResource(R.string.open_conversation),
                     icon = {
                         Icon(
                             Icons.AutoMirrored.Filled.OpenInNew,
@@ -94,18 +94,21 @@ internal fun ConversationShortcutActionDialog(
                     },
                     onClick = onOpenChat,
                 )
-                ConversationShortcutActionRow(
-                    label = stringResource(R.string.add_to_favorites),
-                    icon = { Icon(Icons.Default.Star, contentDescription = null) },
-                    enabled = addToFavoritesEnabled && !addToFavoritesPending,
-                    onClick = onAddToFavorites,
-                )
-                ConversationShortcutActionRow(
-                    label = stringResource(R.string.link_to_contact),
-                    icon = { Icon(Icons.Default.Link, contentDescription = null) },
-                    enabled = linkToContactEnabled,
-                    onClick = onLinkToContact,
-                )
+                if (showAddToFavorites) {
+                    ConversationShortcutActionRow(
+                        label = stringResource(R.string.add_to_favorites),
+                        icon = { Icon(Icons.Default.Star, contentDescription = null) },
+                        enabled = !addToFavoritesPending,
+                        onClick = onAddToFavorites,
+                    )
+                }
+                if (showLinkToContact) {
+                    ConversationShortcutActionRow(
+                        label = stringResource(R.string.link_to_contact),
+                        icon = { Icon(Icons.Default.Link, contentDescription = null) },
+                        onClick = onLinkToContact,
+                    )
+                }
             }
         }
     }

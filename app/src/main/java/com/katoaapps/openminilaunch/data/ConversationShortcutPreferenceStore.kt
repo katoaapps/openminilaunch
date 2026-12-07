@@ -30,6 +30,12 @@ internal class ConversationShortcutPreferenceStore(private val prefs: SharedPref
         prefs.edit().putStringSet(VISIBLE_PROVIDER_KEYS, providerKeys).apply()
     }
 
+    fun useAllProviders() {
+        usesAllProviders.value = true
+        visibleProviderKeys.clear()
+        prefs.edit().remove(VISIBLE_PROVIDER_KEYS).apply()
+    }
+
     private companion object {
         const val VISIBLE_PROVIDER_KEYS = "conversation_shortcut_visible_provider_keys"
     }

@@ -27,6 +27,7 @@ import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsRepository
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingContactSnapshot
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactCatalog
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactAddResult
@@ -345,11 +346,16 @@ private fun FavoriteContactsContent(
             withContext(Dispatchers.IO) {
                 if (repository == null) return@withContext emptyList()
                 runCatching {
-                    repository.favorites().also {
-                        store.favoriteAndroidAttentionReconciler.reconcilePending(
-                            repository::portableIdentityCandidates,
-                        )
-                    }
+                    val favorites = repository.favorites()
+                    val candidates = repository.portableIdentityCandidates()
+                    store.favoriteAndroidAttentionReconciler.reconcilePending { candidates }
+                    store.favoriteAndroidMessagingReconciler.reconcilePending(
+                        AndroidFavoriteMessagingContactSnapshot(
+                            contactsByLookupKey = favorites.associateBy { it.id.lookupKey },
+                            candidatesByLookupKey = candidates,
+                        ),
+                    )
+                    favorites
                 }.getOrDefault(emptyList())
             }
         }

@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">Kunci ketuk dua kali memerlukan Android 9 atau lebih baru</string>
     <string name="conversations">Pusat Percakapan</string>
     <string name="active_conversations">PESAN AKTIF</string>
-    <string name="conversation_access_local_description">%1$s menggunakan akses notifikasi Android hanya untuk menampilkan percakapan pesan dan email aktif dan mengirim balasan melalui aplikasi asal. Konten tetap ada di perangkat ini dan tidak pernah dikirim ke Katoa Apps.</string>
+    <string name="conversation_access_local_description">%1$s menggunakan akses notifikasi Android untuk menampilkan percakapan pesan dan email aktif, menyoroti favorit, membalas melalui aplikasi asal, serta mempelajari rute Smart Compose terenkripsi yang hanya ada di perangkat ini. Isi pesan tidak pernah dikirim ke Katoa Apps.</string>
     <string name="reply_unavailable">Balasan tidak tersedia</string>
     <string name="send_reply">Kirim balasan</string>
     <string name="settings">Pengaturan</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">Akses opsional mencari nama file foto, video, dan audio secara lokal.</string>
     <string name="github_updates_onboarding_description">Secara default, %1$s memeriksa metadata rilis GitHub paling banyak dua kali sehari. GitHub menerima metadata koneksi normal, tetapi tidak ada konten peluncur. Kartu pembaruan dan ikon header Beranda muncul ketika ada rilis yang lebih baru; aplikasi tidak pernah mengunduh atau memasang APK. Anda dapat menonaktifkan pemeriksaan di Tentang.</string>
     <string name="conversation_access">Akses percakapan</string>
-    <string name="conversation_access_onboarding_description">Akses notifikasi opsional mendukung percakapan pesan dan email. Jenis notifikasi lainnya diabaikan, dan Anda dapat mencabut akses kapan pun Anda mau.</string>
     <string name="restricted_settings_onboarding_title">Pengaturan APK yang diunduh</string>
     <string name="restricted_settings_onboarding_description">Jika Android memblokir akses Notifikasi, coba sekali terlebih dahulu. Kemudian izinkan pengaturan terbatas dari menu info Aplikasi MinkLauncher dan kembali ke akses Notifikasi.</string>
     <string name="mink_day_usage_onboarding_description">Akses Penggunaan Opsional mengukur waktu latar depan dan jumlah peluncuran untuk aplikasi yang Anda pilih, sepenuhnya di perangkat ini.</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink Assistant tidak meminta mikrofon, log panggilan, pembacaan layar, atau akses konteks layar. Android dapat memberikan Kirim SMS sebagai bagian dari peran asisten; %1$s menggunakannya hanya untuk satu kali @ pesan setelah Anda memilih penerima, menulis pesan, dan menekan tindakan. Balasan percakapan tetap ada di aplikasi sumbernya, dan pengaturan RCS tidak pernah diubah.</string>
     <string name="manage_assistant">Kelola asisten</string>
     <string name="enable_conversations">Aktifkan Percakapan?</string>
-    <string name="conversations_disclosure_one">Akses notifikasi Android memungkinkan %1$s membaca pesan aktif dan notifikasi email, mengelompokkannya ke dalam percakapan, dan menawarkan balasan sebaris ketika aplikasi asal memberikan tindakan balasan.</string>
-    <string name="conversations_disclosure_two">Pemberitahuan di luar pesan dan email diabaikan. Isi percakapan dan balasan hanya disimpan dalam memori. Mereka tidak disimpan oleh %1$s, diunggah, atau dikirim ke Katoa Apps.</string>
-    <string name="conversations_disclosure_three">Balasan diserahkan langsung ke aplikasi yang membuat notifikasi. Anda dapat mencabut akses kapan saja di pengaturan Android.</string>
+    <string name="conversations_disclosure_one">Akses notifikasi Android memungkinkan %1$s membaca notifikasi pesan dan email aktif, mengelompokkannya menjadi percakapan, menyoroti favorit, menawarkan balasan langsung, serta mempelajari aplikasi, profil, dan chat yang dapat menangani pesan Smart Compose berikutnya.</string>
+    <string name="conversations_disclosure_two">Notifikasi selain pesan dan email diabaikan. Isi pesan dan balasan hanya berada di memori; data tersebut tidak disimpan, diunggah, dijual, dibagikan, atau dikirim ke Katoa Apps. %1$s dapat menyimpan kaitan rute terenkripsi dan label penyedia di perangkat ini agar Anda mengenali rute tersimpan, tetapi label tidak pernah digunakan untuk menebak penerima.</string>
+    <string name="conversations_disclosure_three">Tindakan balasan notifikasi tetap berada di perangkat ini, tidak pernah dicadangkan atau disinkronkan, dan hanya diserahkan ke aplikasi yang membuatnya. Hapus rute yang dipelajari melalui Kelola data lokal &gt; Smart Compose atau cabut akses notifikasi kapan saja di pengaturan Android.</string>
     <string name="restricted_settings_setup_intro">Dipasang di luar Google Play? Android 13 dan yang lebih baru dapat menonaktifkan sakelar akses notifikasi hingga Anda mengizinkan pengaturan terbatas untuk MinkLauncher.</string>
     <string name="restricted_settings_example_description">Contoh layar Info aplikasi menampilkan item menu Izinkan pengaturan terbatas</string>
     <string name="restricted_settings_example_caption">Contoh saja. Layar Info aplikasi ponsel Anda mungkin terlihat berbeda.</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">Pilih data fitur yang tersimpan secara lokal yang harus dilupakan Mink. Tindakan ini tidak menghapus aplikasi atau data milik aplikasi lain.</string>
     <string name="contact_data">Data kontak</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">Koneksi percakapan tersimpan yang digunakan untuk mengirim lewat aplikasi perpesanan Anda.</string>
+    <string name="smart_compose_data_description">Koneksi aplikasi, profil, dan chat terenkripsi serta label penyedia yang digunakan Smart Compose hanya di perangkat ini. Isi dan pratinjau pesan tidak pernah disimpan di sini.</string>
     <string name="clear_smart_compose_data_title">Hapus data Smart Compose?</string>
-    <string name="clear_smart_compose_data_message">Mink akan melupakan koneksi percakapan tersimpan. Kontak dan pesan Anda tidak akan dihapus.</string>
+    <string name="clear_smart_compose_data_message">Mink akan menghapus rute terenkripsi yang dipelajari, label penyedia, dan akses balasan aktif. Kontak, pesan, favorit, dan pilihan perpesanan utama Anda akan tetap ada.</string>
     <string name="clear_data">Hapus data</string>
     <string name="smart_compose_data_cleared">Data Smart Compose dihapus</string>
     <string name="smart_compose_data_clear_failed">Data Smart Compose tidak dapat dihapus</string>
@@ -1205,4 +1204,5 @@
     <string name="choose_messaging_client">Pilih pengirim pesan</string>
     <string name="choose_messaging_client_description">Pilih salah satu chat yang tertaut ke kontak ini. Mink akan menggunakan Smart Compose saat balasan tersimpan tersedia dan mempertahankan draf Anda jika tidak tersedia.</string>
     <string name="open_in_contacts">Buka di Kontak</string>
+    <string name="favorite_messaging_backup_import_description">Pilihan pesan favorit dan visibilitas Pintasan hanya akan dipulihkan jika kontak, aplikasi, profil, dan chat yang sama dapat dicocokkan. Pilihan yang sudah ada di perangkat ini tetap dipertahankan. Rute Smart Compose yang dipelajari dan balasan notifikasi langsung tidak dipulihkan.</string>
 </resources>

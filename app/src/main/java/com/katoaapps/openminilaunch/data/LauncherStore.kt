@@ -19,11 +19,14 @@ import com.katoaapps.openminilaunch.features.demo.DemoSearchData
 import com.katoaapps.openminilaunch.features.conversations.ConversationNotificationStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAttentionColorStore
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionReconciler
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingPendingStore
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingReconciler
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactOrderStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactStore
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionPendingStore
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
+import com.katoaapps.openminilaunch.features.apps.LauncherAppRepository
 import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.features.profile.ProfileRepository
 import com.katoaapps.openminilaunch.model.*
@@ -71,6 +74,11 @@ class LauncherStore private constructor(context: Context) {
     internal val favoriteAndroidAttentionReconciler = AndroidFavoriteAttentionReconciler(
         appContext,
         favoriteAttentionColorStore,
+    )
+    internal val favoriteAndroidMessagingReconciler = AndroidFavoriteMessagingReconciler(
+        appContext,
+        favoriteContactRouteStore,
+        favoriteIntegratedContactStore,
     )
     internal val minkPadPreferences = com.katoaapps.openminilaunch.features.minkpad.minkPadRepository(appContext).preferences
     private val demoModeStore: DemoModeStore = DemoModeStore(appContext, prefs)
@@ -159,6 +167,9 @@ class LauncherStore private constructor(context: Context) {
         get() = conversationShortcutPreferences.visibleProviderKeys
     internal val usesAllConversationShortcutProviders
         get() = conversationShortcutPreferences.usesAllProviders.value
+    internal val personalLauncherUserSerial: Long
+        get() = LauncherAppRepository.get(appContext).personalUserSerial()
+    internal fun launcherAppTargetsForRestore() = LauncherAppRepository.get(appContext).targets()
     val minkAppPauseMode get() = minkDayPreferences.pauseMode
     val demoModeEnabled get() = demoModeStore.enabled
     val githubUpdateChecksEnabled get() = updatePreferences.checksEnabled
@@ -624,6 +635,7 @@ class LauncherStore private constructor(context: Context) {
             favoriteAttentionColorStore.clear(),
             favoriteContactRouteStore.clear(),
             AndroidFavoriteAttentionPendingStore(appContext).replace(emptyList()),
+            AndroidFavoriteMessagingPendingStore(appContext).replace(emptyList()),
         )
         return results.all { it }
     }
@@ -820,6 +832,10 @@ class LauncherStore private constructor(context: Context) {
 
     internal fun replaceVisibleConversationShortcutProviders(providerKeys: Set<String>) {
         conversationShortcutPreferences.replaceVisibleProviders(providerKeys)
+    }
+
+    internal fun useAllConversationShortcutProviders() {
+        conversationShortcutPreferences.useAllProviders()
     }
 
     fun updateSendMessagesAutomatically(enabled: Boolean) {

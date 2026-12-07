@@ -40,11 +40,20 @@ internal sealed interface OpenMinkBoardRestorePreparationResult {
         val home: LauncherBoardHomeBackup?,
     ) : OpenMinkBoardRestorePreparationResult
 
-    data object UnsupportedEnvelope : OpenMinkBoardRestorePreparationResult
-    data object CorruptEnvelope : OpenMinkBoardRestorePreparationResult
+    data class UnsupportedEnvelope(
+        val field: OpenMinkBackupEnvelopeField,
+    ) : OpenMinkBoardRestorePreparationResult
+    data class CorruptEnvelope(
+        val field: OpenMinkBackupEnvelopeField,
+    ) : OpenMinkBoardRestorePreparationResult
     data object MissingSecret : OpenMinkBoardRestorePreparationResult
     data object InvalidRichBackup : OpenMinkBoardRestorePreparationResult
     data object CorruptLegacyData : OpenMinkBoardRestorePreparationResult
+}
+
+internal enum class OpenMinkBackupEnvelopeField {
+    MINK_BOARD,
+    HOME_VISIBILITY,
 }
 
 /** OpenMink-owned orchestration around the shared encrypted launcher-backup workflow. */
@@ -100,9 +109,13 @@ internal class MinkBoardLauncherBackupCoordinator(
         if (board !is LauncherBackupPreparationResult.Prepared) {
             return when (board) {
                 LauncherBackupPreparationResult.UnsupportedEnvelope ->
-                    OpenMinkBoardRestorePreparationResult.UnsupportedEnvelope
+                    OpenMinkBoardRestorePreparationResult.UnsupportedEnvelope(
+                        OpenMinkBackupEnvelopeField.MINK_BOARD,
+                    )
                 LauncherBackupPreparationResult.CorruptEnvelope ->
-                    OpenMinkBoardRestorePreparationResult.CorruptEnvelope
+                    OpenMinkBoardRestorePreparationResult.CorruptEnvelope(
+                        OpenMinkBackupEnvelopeField.MINK_BOARD,
+                    )
                 LauncherBackupPreparationResult.MissingSecret ->
                     OpenMinkBoardRestorePreparationResult.MissingSecret
                 LauncherBackupPreparationResult.InvalidRichBackup ->
@@ -119,9 +132,13 @@ internal class MinkBoardLauncherBackupCoordinator(
             when (val decoded = homeCodec.decode(envelope, recoverySecret)) {
                 is LauncherBoardHomeDecodeResult.Decoded -> decoded.backup
                 LauncherBoardHomeDecodeResult.Unsupported ->
-                    return OpenMinkBoardRestorePreparationResult.UnsupportedEnvelope
+                    return OpenMinkBoardRestorePreparationResult.UnsupportedEnvelope(
+                        OpenMinkBackupEnvelopeField.HOME_VISIBILITY,
+                    )
                 LauncherBoardHomeDecodeResult.Corrupt ->
-                    return OpenMinkBoardRestorePreparationResult.CorruptEnvelope
+                    return OpenMinkBoardRestorePreparationResult.CorruptEnvelope(
+                        OpenMinkBackupEnvelopeField.HOME_VISIBILITY,
+                    )
             }
         }
         return OpenMinkBoardRestorePreparationResult.Prepared(board, home)

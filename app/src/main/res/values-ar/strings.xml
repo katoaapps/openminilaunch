@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">يتطلب القفل بالنقر المزدوج Android 9 أو أحدث</string>
     <string name="conversations">مركز المحادثات</string>
     <string name="active_conversations">الرسائل النشطة</string>
-    <string name="conversation_access_local_description">يستخدم %1$s الوصول إلى إشعارات Android فقط لإظهار الرسائل النشطة ومحادثات البريد الإلكتروني وإرسال الردود من خلال التطبيقات الأصلية. تبقى المحتويات على هذا الجهاز ولا يتم إرسالها أبدًا إلى Katoa Apps.</string>
+    <string name="conversation_access_local_description">يستخدم %1$s الوصول إلى إشعارات Android لعرض محادثات الرسائل والبريد الإلكتروني النشطة، وتمييز المفضلة، والرد عبر التطبيقات الأصلية، وتعلّم مسارات Smart Compose مشفّرة لا تبقى إلا على هذا الجهاز. لا يتم إرسال محتوى الرسائل إلى Katoa Apps مطلقًا.</string>
     <string name="reply_unavailable">الرد غير متاح</string>
     <string name="send_reply">إرسال الرد</string>
     <string name="settings">الإعدادات</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">الوصول الاختياري يبحث في أسماء ملفات الصور والفيديو والصوت محليًا.</string>
     <string name="github_updates_onboarding_description">افتراضيًا، يقوم %1$s بالتحقق من البيانات التعريفية لإصدار GitHub مرتين يوميًا على الأكثر. يتلقى GitHub بيانات تعريف الاتصال العادية، ولكن لا يوجد محتوى للمشغل. تظهر بطاقة التحديث وأيقونة رأس الصفحة الرئيسية عند وجود إصدار أحدث؛ لا يقوم التطبيق مطلقًا بتنزيل ملفات APK أو تثبيتها. يمكنك تعطيل الشيكات في حول.</string>
     <string name="conversation_access">الوصول إلى المحادثة</string>
-    <string name="conversation_access_onboarding_description">يعمل الوصول الاختياري للإشعارات على تشغيل محادثات الرسائل والبريد الإلكتروني. يتم تجاهل أنواع الإشعارات الأخرى، ويمكنك إلغاء الوصول وقتما تشاء.</string>
     <string name="restricted_settings_onboarding_title">إعداد APK الذي تم تنزيله</string>
     <string name="restricted_settings_onboarding_description">إذا كان Android يمنع الوصول إلى الإشعارات، فحاول ذلك مرة واحدة أولاً. ثم قم بالسماح بالإعدادات المقيدة من قائمة معلومات التطبيق في MinkLauncher والعودة إلى الوصول إلى الإشعارات.</string>
     <string name="mink_day_usage_onboarding_description">الوصول الاختياري للاستخدام يقيس الوقت الأمامي وعدد مرات التشغيل للتطبيقات التي تختارها، بالكامل على هذا الجهاز.</string>
@@ -729,9 +728,9 @@
     <string name="assistant_disclosure_three">لا يطلب Mink Assistant الوصول إلى الميكروفون أو سجل المكالمات أو قراءة الشاشة أو الوصول إلى سياق الشاشة. قد يمنح Android إرسال SMS كجزء من دور المساعد؛ يستخدمه %1$s فقط لرسائل @ لمرة واحدة بعد اختيار مستلم وكتابة الرسالة والضغط على الإجراء. تظل ردود المحادثة في التطبيق المصدر، ولا تتغير إعدادات RCS أبدًا.</string>
     <string name="manage_assistant">إدارة المساعد</string>
     <string name="enable_conversations">تفعيل المحادثات؟</string>
-    <string name="conversations_disclosure_one">يتيح الوصول إلى إشعارات Android لـ %1$s قراءة إشعارات الرسائل والبريد الإلكتروني النشطة، وتجميعها في محادثات، وتقديم رد مضمن عندما يوفر التطبيق الأصلي إجراء رد.</string>
-    <string name="conversations_disclosure_two">يتم تجاهل الإخطارات خارج الرسائل والبريد الإلكتروني. يتم الاحتفاظ بمحتويات المحادثة والردود في الذاكرة فقط. ولا يتم تخزينها بواسطة %1$s أو تحميلها أو إرسالها إلى Katoa Apps.</string>
-    <string name="conversations_disclosure_three">يتم تسليم الردود مباشرة إلى التطبيق الذي أنشأ الإشعار. يمكنك إلغاء الوصول في أي وقت في إعدادات Android.</string>
+    <string name="conversations_disclosure_one">يتيح الوصول إلى إشعارات Android لـ %1$s قراءة إشعارات الرسائل والبريد الإلكتروني النشطة وتجميعها في محادثات وتمييز المفضلة وتقديم ردود مضمّنة وتعلّم التطبيق والملف الشخصي والدردشة القادرة على معالجة رسائل Smart Compose المستقبلية.</string>
+    <string name="conversations_disclosure_two">يتم تجاهل الإشعارات التي ليست رسائل أو بريدًا إلكترونيًا. يبقى محتوى الرسائل والردود في الذاكرة فقط؛ ولا يتم تخزينه أو رفعه أو بيعه أو مشاركته أو إرساله إلى Katoa Apps. قد يحتفظ %1$s على هذا الجهاز بارتباطات مسارات مشفّرة وتسميات يوفّرها التطبيق حتى تتمكن من تمييز المسارات المحفوظة، لكن التسميات لا تُستخدم أبدًا لتخمين المستلم.</string>
+    <string name="conversations_disclosure_three">تبقى إجراءات الرد المباشر على الإشعارات على هذا الجهاز، ولا يتم نسخها احتياطيًا أو مزامنتها، ولا تُسلّم إلا إلى التطبيق الذي أنشأها. امسح المسارات المتعلّمة من إدارة البيانات المحلية &gt; Smart Compose أو ألغِ الوصول إلى الإشعارات في أي وقت من إعدادات Android.</string>
     <string name="restricted_settings_setup_intro">هل تم تركيبها خارج Google Play؟ قد يقوم Android 13 والإصدارات الأحدث بتعطيل مفتاح الوصول إلى الإشعارات حتى تسمح بالإعدادات المقيدة لـ MinkLauncher.</string>
     <string name="restricted_settings_example_description">مثال على شاشة معلومات التطبيق التي تعرض عنصر القائمة "السماح بالإعدادات المقيدة".</string>
     <string name="restricted_settings_example_caption">مثال فقط. قد تبدو شاشة معلومات التطبيق في هاتفك مختلفة.</string>
@@ -1175,9 +1174,9 @@
     <string name="manage_local_data_description">اختر بيانات الميزات المخزنة محليًا التي تريد أن ينساها Mink. لن يؤدي ذلك إلى إلغاء تثبيت التطبيقات أو مسح البيانات التي تملكها تطبيقات أخرى.</string>
     <string name="contact_data">بيانات جهات الاتصال</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">اتصالات المحادثات المحفوظة والمستخدمة للإرسال عبر تطبيقات المراسلة.</string>
+    <string name="smart_compose_data_description">اتصالات مشفّرة للتطبيق والملف الشخصي والدردشة وتسميات المزوّد التي يستخدمها Smart Compose على هذا الجهاز فقط. لا يتم حفظ نصوص الرسائل أو معايناتها هنا مطلقًا.</string>
     <string name="clear_smart_compose_data_title">هل تريد مسح بيانات Smart Compose؟</string>
-    <string name="clear_smart_compose_data_message">سينسى Mink اتصالات المحادثات المحفوظة. لن يتم حذف جهات اتصالك أو رسائلك.</string>
+    <string name="clear_smart_compose_data_message">سيحذف Mink المسارات المشفّرة التي تعلّمها وتسميات المزوّد وإمكانية الرد المباشر. ستبقى جهات اتصالك ورسائلك ومفضلاتك وخيارات المراسلة المفضلة.</string>
     <string name="clear_data">مسح البيانات</string>
     <string name="smart_compose_data_cleared">تم مسح بيانات Smart Compose</string>
     <string name="smart_compose_data_clear_failed">تعذّر مسح بيانات Smart Compose</string>
@@ -1241,4 +1240,5 @@
     <string name="choose_messaging_client">اختر تطبيق مراسلة</string>
     <string name="choose_messaging_client_description">اختر إحدى المحادثات المرتبطة بجهة الاتصال هذه. سيستخدم Mink الإنشاء الذكي عند توفر رد محفوظ وسيحتفظ بمسودتك عند عدم توفره.</string>
     <string name="open_in_contacts">فتح في جهات الاتصال</string>
+    <string name="favorite_messaging_backup_import_description">لن تتم استعادة خيارات مراسلة المفضلة وإعداد ظهور الاختصارات إلا عند مطابقة جهات الاتصال والتطبيقات والملفات الشخصية والمحادثات نفسها. ستظل الخيارات الحالية على هذا الجهاز كما هي. لا تتم استعادة مسارات Smart Compose المكتسبة ولا الردود المباشرة على الإشعارات.</string>
 </resources>

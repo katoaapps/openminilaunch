@@ -361,10 +361,10 @@ internal fun ConversationShortcutsPane(
             shortcut = target.shortcut,
             actions = actions,
             shortcutsRevision = shortcutsRevision,
-            addToFavoritesEnabled = true,
+            showAddToFavorites = true,
             addToFavoritesPending =
                 target.shortcut.selectionKey in pendingFavoriteShortcutKeys,
-            linkToContactEnabled = true,
+            showLinkToContact = true,
             onOpenChat = {
                 actionTarget = null
                 if (!actions.launchLauncherTarget(target.shortcut)) {

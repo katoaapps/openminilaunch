@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">Double-tap lock requires Android 9 or newer</string>
     <string name="conversations">Conversation Centre</string>
     <string name="active_conversations">ACTIVE MESSAGES</string>
-    <string name="conversation_access_local_description">%1$s uses Android notification access only to show active message and email conversations and send replies through the originating apps. Contents stay on this device and are never sent to Katoa Apps.</string>
+    <string name="conversation_access_local_description">%1$s uses Android notification access to show active message and email conversations, highlight favourites, reply through originating apps and learn encrypted, device-only Smart Compose routes. Message contents are never sent to Katoa Apps.</string>
     <string name="reply_unavailable">Reply unavailable</string>
     <string name="send_reply">Send reply</string>
     <string name="settings">Settings</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">Optional access searches photo, video, and audio filenames locally.</string>
     <string name="github_updates_onboarding_description">By default, %1$s checks GitHub release metadata at most twice a day. GitHub receives normal connection metadata, but no launcher content. An update card and Home header icon appear when a newer release exists; the app never downloads or installs APKs. You can disable checks in About.</string>
     <string name="conversation_access">Conversation access</string>
-    <string name="conversation_access_onboarding_description">Optional notification access powers message and email conversations. Other notification types are ignored, and you can revoke access whenever you want.</string>
     <string name="restricted_settings_onboarding_title">Downloaded APK setup</string>
     <string name="restricted_settings_onboarding_description">If Android blocks Notification access, try it once first. Then allow restricted settings from MinkLauncher’s App info menu and return to Notification access.</string>
     <string name="mink_day_usage_onboarding_description">Optional Usage Access measures foreground time and launch counts for the apps you choose, entirely on this device.</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink Assistant does not request microphone, call-log, screen-reading, or screen-context access. Android may grant Send SMS as part of the assistant role; %1$s uses it only for one-time @ messages after you choose a recipient, write the message, and press the action. Conversation replies stay with their source app, and RCS settings are never changed.</string>
     <string name="manage_assistant">Manage assistant</string>
     <string name="enable_conversations">Enable Conversations?</string>
-    <string name="conversations_disclosure_one">Android notification access lets %1$s read active message and email notifications, group them into conversations, and offer inline reply when the originating app provides a reply action.</string>
-    <string name="conversations_disclosure_two">Notifications outside messages and email are ignored. Conversation contents and replies are kept in memory only. They are not stored by %1$s, uploaded, or sent to Katoa Apps.</string>
-    <string name="conversations_disclosure_three">Replies are handed directly to the app that created the notification. You can revoke access at any time in Android settings.</string>
+    <string name="conversations_disclosure_one">Android notification access lets %1$s read active message and email notifications, group them into conversations, highlight favourites, offer inline replies and learn which app, profile and chat can handle future Smart Compose messages.</string>
+    <string name="conversations_disclosure_two">Notifications outside messages and email are ignored. Message contents and replies stay in memory only; they are not stored, uploaded, sold, shared or sent to Katoa Apps. %1$s may keep encrypted route associations and provider labels on this device so you can recognise saved routes, but labels are never used to guess a recipient.</string>
+    <string name="conversations_disclosure_three">Live notification reply actions stay on this device, are never backed up or synced, and are handed only to the app that created them. Clear learned routes under Manage local data &gt; Smart Compose, or revoke notification access at any time in Android settings.</string>
     <string name="restricted_settings_setup_intro">Installed outside Google Play? Android 13 and newer may disable the notification-access switch until you allow restricted settings for MinkLauncher.</string>
     <string name="restricted_settings_example_description">Example App info screen showing the Allow restricted settings menu item</string>
     <string name="restricted_settings_example_caption">Example only. Your phone’s App info screen may look different.</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">Choose which locally stored feature data Mink should forget. This does not uninstall apps or clear data owned by other apps.</string>
     <string name="contact_data">Contact data</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">Saved conversation connections used to send through your messaging apps.</string>
+    <string name="smart_compose_data_description">Encrypted, device-only app, profile and chat connections plus provider labels used by Smart Compose. Message bodies and previews are never saved here.</string>
     <string name="clear_smart_compose_data_title">Clear Smart Compose data?</string>
-    <string name="clear_smart_compose_data_message">Mink will forget saved conversation connections. Your contacts and messages will not be deleted.</string>
+    <string name="clear_smart_compose_data_message">Mink will delete encrypted learned routes, provider labels and live reply access. Your contacts, messages, favourites and preferred messaging choices will remain.</string>
     <string name="clear_data">Clear data</string>
     <string name="smart_compose_data_cleared">Smart Compose data cleared</string>
     <string name="smart_compose_data_clear_failed">Smart Compose data could not be cleared</string>
@@ -1205,4 +1204,5 @@
     <string name="choose_messaging_client">Choose a messenger</string>
     <string name="choose_messaging_client_description">Choose one of the chats linked to this contact. Mink will use Smart Compose when a saved reply is available and keep your draft if it is not.</string>
     <string name="open_in_contacts">Open in Contacts</string>
+    <string name="favorite_messaging_backup_import_description">Favourite messaging choices and Shortcuts visibility will restore only when the same contacts, apps, profiles and chats can be matched. Existing choices on this device stay in place. Learned Smart Compose routes and live notification replies are not restored.</string>
 </resources>

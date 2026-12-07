@@ -385,6 +385,82 @@ class FavoriteContactRouteTest {
         assertEquals(SmartComposeRoutePreference.Inherit, first.routes(contactId).message)
     }
 
+    @Test fun portableSnapshotIncludesOnlyAndroidContactRoutes() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Android("android"),
+                SmartComposeRoutePreference.SystemMessages,
+            ),
+        )
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Integrated("mink"),
+                SmartComposeRoutePreference.SystemMessages,
+            ),
+        )
+
+        assertEquals(
+            setOf("android"),
+            store.androidMessagingRoutesForBackup().keys,
+        )
+    }
+
+    @Test fun importedMessagingNeverOverwritesExistingLocalChoices() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val contact = FavoriteContactId.Android("destination")
+        val existingShortcut = shortcutClient("existing")
+        val existingMapping = FavoriteMessagingClientMapping(listOf(existingShortcut))
+        assertTrue(store.updateMessagingClients(contact, "endpoint", existingMapping))
+        assertTrue(store.updateMessage(contact, SmartComposeRoutePreference.SystemMessages))
+
+        val importedShortcut = shortcutClient("imported")
+        assertTrue(
+            store.mergeImportedAndroidMessaging(
+                lookupKey = contact.lookupKey,
+                imported = FavoriteContactActionRoutes(
+                    message = SmartComposeRoutePreference.fromLegacyPackage("com.other.messages"),
+                    messagingClientsByEndpoint = mapOf(
+                        "endpoint" to FavoriteMessagingClientMapping(listOf(importedShortcut)),
+                    ),
+                ),
+            ),
+        )
+
+        val restored = store.routes(contact)
+        assertEquals(SmartComposeRoutePreference.SystemMessages, restored.message)
+        assertEquals(setOf(existingShortcut.key), restored.messagingClientsByEndpoint
+            .getValue("endpoint").linkedShortcutKeys)
+    }
+
+    @Test fun reservedImportedShortcutIsRejectedWithoutPartialContactChanges() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val importedShortcut = shortcutClient("reserved")
+
+        assertFalse(
+            store.mergeImportedAndroidMessaging(
+                lookupKey = "destination",
+                imported = FavoriteContactActionRoutes(
+                    message = SmartComposeRoutePreference.SystemMessages,
+                    messagingClientsByEndpoint = mapOf(
+                        "endpoint" to FavoriteMessagingClientMapping(listOf(importedShortcut)),
+                    ),
+                ),
+                reservedShortcutKeys = setOf(importedShortcut.key),
+            ),
+        )
+        assertEquals(
+            FavoriteContactActionRoutes(),
+            store.routes(FavoriteContactId.Android("destination")),
+        )
+    }
+
     private fun testCipher(): AesGcmContactDataCipher {
         val generator = KeyGenerator.getInstance("AES")
         generator.init(256)

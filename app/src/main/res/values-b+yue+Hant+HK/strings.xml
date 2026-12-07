@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">雙擊鎖需要 Android 9或更新版本</string>
     <string name="conversations">對話中心</string>
     <string name="active_conversations">活躍訊息</string>
-    <string name="conversation_access_local_description">%1$s 只係用 Android 通知存取權嚟顯示有效嘅訊息同電郵對話，同埋透過原始應用程式傳送回覆。內容會保留喺呢部裝置上面，永遠唔會傳送去 Katoa Apps 。</string>
+    <string name="conversation_access_local_description">%1$s 會用 Android 通知存取權顯示有效訊息同電郵對話、突出顯示最愛聯絡人、透過原始應用程式回覆，同埋學習只會留喺呢部裝置嘅加密 Smart Compose 路線。訊息內容永遠唔會傳送去 Katoa Apps。</string>
     <string name="reply_unavailable">回覆唔到</string>
     <string name="send_reply">發送回覆</string>
     <string name="settings">設定</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">可選存取權會喺本機搜尋相片、影片同音訊檔案名。</string>
     <string name="github_updates_onboarding_description">預設情況下， %1$s 每日最多檢查兩次 GitHub 發佈元數據。 GitHub 接收正常連線元數據，但係冇啟動器內容。當有新版本存在嗰陣，更新卡同主頁標題圖示會出現；呢個應用程式永遠唔會下載或者安裝 APK 。你可以喺關於入面停用檢查。</string>
     <string name="conversation_access">對話存取權</string>
-    <string name="conversation_access_onboarding_description">可選通知存取權可以啟用訊息同電郵對話。系統會忽略其他通知類型，而且你可以隨時撤銷存取權。</string>
     <string name="restricted_settings_onboarding_title">下載咗 APK 設定</string>
     <string name="restricted_settings_onboarding_description">如果 Android 阻止通知存取，請先試一次。然後喺 MinkLauncher 嘅應用程式資訊選單入面允許受限制嘅設定，然後返去通知存取。</string>
     <string name="mink_day_usage_onboarding_description">可選使用存取權會喺你揀嘅應用程式嘅前景時間同埋啟動次數度量度，完全喺呢部裝置上面。</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink 助理唔會要求麥克風、通話記錄、螢幕閱讀或者螢幕上下文存取。 Android 可以授予發送 SMS 作為助理角色嘅一部分；喺你揀收件人、寫咗個訊息同埋撳咗個動作之後， %1$s 只會用佢嚟一次性 @ 訊息。對話回覆會保留喺佢哋嘅來源應用程式，而且 RCS 設定永遠唔會改變。</string>
     <string name="manage_assistant">管理助理</string>
     <string name="enable_conversations">啟用對話？</string>
-    <string name="conversations_disclosure_one">Android 通知存取權可以畀 %1$s 讀取有效嘅訊息同電郵通知，將佢哋分組成對話，同埋喺原始應用程式提供回覆操作嗰陣提供內聯回覆。</string>
-    <string name="conversations_disclosure_two">系統會忽略訊息同電郵以外嘅通知。對話內容同回覆只會保留喺記憶體入面。佢哋唔會由 %1$s 儲存、上載或者傳送去 Katoa Apps 。</string>
-    <string name="conversations_disclosure_three">回覆會直接交畀建立通知嘅應用程式。你可以隨時喺 Android 設定入面撤銷存取權。</string>
+    <string name="conversations_disclosure_one">Android 通知存取權畀 %1$s 讀取有效訊息同電郵通知、將佢哋分組成對話、突出顯示最愛聯絡人、提供內聯回覆，同埋學習邊個應用程式、設定檔同聊天可以處理之後嘅 Smart Compose 訊息。</string>
+    <string name="conversations_disclosure_two">系統會忽略訊息同電郵以外嘅通知。訊息內容同回覆只會留喺記憶體；唔會儲存、上載、出售、分享或者傳送去 Katoa Apps。%1$s 可能會喺呢部裝置保留加密路線關聯同供應商標籤，方便你認出已儲存路線，但絕對唔會用標籤估計收件人。</string>
+    <string name="conversations_disclosure_three">即時通知回覆操作只會留喺呢部裝置，永遠唔會備份或者同步，而且只會交畀建立操作嘅應用程式。你可以喺「管理本機資料」&gt;「Smart Compose」清除已學習路線，或者隨時喺 Android 設定撤銷通知存取權。</string>
     <string name="restricted_settings_setup_intro">係出面裝 Google Play ？ Android 13及以上版本可能會停用通知存取開關，直至你允許 MinkLauncher 嘅受限制設定為止。</string>
     <string name="restricted_settings_example_description">應用程式資訊畫面嘅例子，顯示「允許受限制嘅設定」選單項目</string>
     <string name="restricted_settings_example_caption">只係例子。你部手機嘅應用程式資訊畫面可能睇落唔同。</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">選擇你想 Mink 忘記嘅本機功能資料。呢個操作唔會解除安裝應用程式，亦唔會清除其他應用程式擁有嘅資料。</string>
     <string name="contact_data">聯絡人資料</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">用嚟透過訊息應用程式傳送訊息嘅已儲存對話連線。</string>
+    <string name="smart_compose_data_description">Smart Compose 使用嘅加密應用程式、設定檔同聊天連線，以及供應商標籤，只會留喺呢部裝置。訊息正文同預覽永遠唔會儲存喺度。</string>
     <string name="clear_smart_compose_data_title">清除 Smart Compose 資料？</string>
-    <string name="clear_smart_compose_data_message">Mink 會忘記已儲存嘅對話連線。你嘅聯絡人同訊息唔會被刪除。</string>
+    <string name="clear_smart_compose_data_message">Mink 會刪除加密嘅已學習路線、供應商標籤同即時回覆存取。你嘅聯絡人、訊息、最愛聯絡人同首選訊息設定會保留。</string>
     <string name="clear_data">清除資料</string>
     <string name="smart_compose_data_cleared">已清除 Smart Compose 資料</string>
     <string name="smart_compose_data_clear_failed">無法清除 Smart Compose 資料</string>
@@ -1205,4 +1204,5 @@
     <string name="choose_messaging_client">揀選通訊工具</string>
     <string name="choose_messaging_client_description">揀選一個已連結到呢位聯絡人嘅對話。有已儲存回覆時，Mink 會使用智能撰寫；否則會保留你嘅草稿。</string>
     <string name="open_in_contacts">喺通訊錄開啟</string>
+    <string name="favorite_messaging_backup_import_description">只有喺可以配對到相同嘅聯絡人、應用程式、設定檔同對話時，先會還原最愛聯絡人嘅訊息選擇同捷徑顯示設定。呢部裝置現有嘅選擇會保留。已學習嘅 Smart Compose 路線同即時通知回覆唔會還原。</string>
 </resources>

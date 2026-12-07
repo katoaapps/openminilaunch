@@ -711,6 +711,9 @@ class DeviceActions(private val context: Context) {
 
     fun openTermsOfUse() = start(Intent(Intent.ACTION_VIEW, Uri.parse("https://minklauncher.com/terms")))
 
+    fun openLicensesAndAttribution() =
+        start(Intent(Intent.ACTION_VIEW, Uri.parse(OPENMINK_ATTRIBUTIONS_URL)))
+
     fun openLatestGitHubReleaseDownload(): Boolean =
         start(Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_LATEST_APK_URL)))
 
@@ -798,6 +801,7 @@ class DeviceActions(private val context: Context) {
         const val MINKLAUNCHER_BETA_URL = "https://minklauncher.com/beta"
         const val MINKLAUNCHER_SUBREDDIT_URL = "https://reddit.com/r/minklauncher"
         const val OPENMINK_DONATION_URL = "https://buymeacoffee.com/katoaapps"
+        const val OPENMINK_ATTRIBUTIONS_URL = "https://minklauncher.com/about#openmink-licenses"
         const val SAMSUNG_CLOCK_PACKAGE = "com.sec.android.app.clockpackage"
         val CLOCK_PACKAGES = listOf(
             SAMSUNG_CLOCK_PACKAGE,

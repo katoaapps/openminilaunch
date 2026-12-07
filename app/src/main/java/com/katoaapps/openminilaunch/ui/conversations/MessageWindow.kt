@@ -88,6 +88,10 @@ internal fun MessageWindow(
     val scope = rememberCoroutineScope()
     val keyboardVisible = WindowInsets.isImeVisible || launcherKeyboardVisible
     val currentOnKeyboardVisibilityChanged by rememberUpdatedState(onKeyboardVisibilityChanged)
+    val shortcutActionVisibility = messageShortcutActionVisibility(
+        isFavorite = favoriteContact != null,
+        isLinkedToFavorite = linkedToFavorite,
+    )
 
     LaunchedEffect(keyboardVisible) {
         currentOnKeyboardVisibilityChanged(keyboardVisible)
@@ -216,9 +220,9 @@ internal fun MessageWindow(
             shortcut = messageShortcut,
             actions = actions,
             shortcutsRevision = shortcutsRevision,
-            addToFavoritesEnabled = favoriteContact == null,
+            showAddToFavorites = shortcutActionVisibility.addToFavorites,
             addToFavoritesPending = messageShortcut.selectionKey in pendingFavoriteShortcutKeys,
-            linkToContactEnabled = !linkedToFavorite,
+            showLinkToContact = shortcutActionVisibility.linkToContact,
             onOpenChat = {
                 showActions = false
                 openMessage()
@@ -235,6 +239,19 @@ internal fun MessageWindow(
         )
     }
 }
+
+internal data class MessageShortcutActionVisibility(
+    val addToFavorites: Boolean,
+    val linkToContact: Boolean,
+)
+
+internal fun messageShortcutActionVisibility(
+    isFavorite: Boolean,
+    isLinkedToFavorite: Boolean,
+): MessageShortcutActionVisibility = MessageShortcutActionVisibility(
+    addToFavorites = !isFavorite && !isLinkedToFavorite,
+    linkToContact = !isLinkedToFavorite,
+)
 
 @Composable
 private fun MessageWindowHeader(

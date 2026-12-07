@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">O bloqueio de toque duplo requer Android 9 ou mais recente</string>
     <string name="conversations">Central de Conversas</string>
     <string name="active_conversations">MENSAGENS ATIVAS</string>
-    <string name="conversation_access_local_description">%1$s usa o acesso de notificação Android apenas para mostrar mensagens ativas e conversas por e-mail e enviar respostas por meio dos aplicativos de origem. O conteúdo permanece neste dispositivo e nunca é enviado para Katoa Apps.</string>
+    <string name="conversation_access_local_description">%1$s usa o acesso a notificações do Android para mostrar conversas ativas de mensagens e e-mail, destacar favoritos, responder pelos apps de origem e aprender rotas criptografadas do Smart Compose que ficam somente neste dispositivo. O conteúdo das mensagens nunca é enviado à Katoa Apps.</string>
     <string name="reply_unavailable">Resposta indisponível</string>
     <string name="send_reply">Enviar resposta</string>
     <string name="settings">Configurações</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">O acesso opcional pesquisa nomes de arquivos de fotos, vídeos e áudio localmente.</string>
     <string name="github_updates_onboarding_description">Por padrão, %1$s verifica os metadados de lançamento do GitHub no máximo duas vezes por dia. GitHub recebe metadados de conexão normais, mas nenhum conteúdo do inicializador. Um cartão de atualização e um ícone de cabeçalho inicial aparecem quando existe uma versão mais recente; o aplicativo nunca baixa ou instala APKs. Você pode desativar as verificações em Sobre.</string>
     <string name="conversation_access">Acesso à conversa</string>
-    <string name="conversation_access_onboarding_description">O acesso opcional a notificações potencializa conversas por mensagens e e-mail. Outros tipos de notificação são ignorados e você pode revogar o acesso sempre que desejar.</string>
     <string name="restricted_settings_onboarding_title">Configuração do APK baixado</string>
     <string name="restricted_settings_onboarding_description">Se Android bloquear o acesso à notificação, tente primeiro uma vez. Em seguida, permita as configurações restritas no menu de informações do aplicativo do MinkLauncher e retorne ao acesso à notificação.</string>
     <string name="mink_day_usage_onboarding_description">O acesso de uso opcional mede o tempo em primeiro plano e contagens de inicialização dos aplicativos que você escolher, inteiramente neste dispositivo.</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">O Mink Assistant não solicita acesso ao microfone, registro de chamadas, leitura de tela ou contexto de tela. Android pode conceder Enviar SMS como parte da função de assistente; %1$s o usa apenas para mensagens @ únicas depois que você escolhe um destinatário, escreve a mensagem e pressiona a ação. As respostas das conversas permanecem com o aplicativo de origem e as configurações do RCS nunca são alteradas.</string>
     <string name="manage_assistant">Gerenciar assistente</string>
     <string name="enable_conversations">Ativar conversas?</string>
-    <string name="conversations_disclosure_one">O acesso à notificação Android permite que %1$s leia mensagens ativas e notificações por e-mail, agrupe-as em conversas e ofereça resposta em linha quando o aplicativo de origem fornecer uma ação de resposta.</string>
-    <string name="conversations_disclosure_two">Notificações fora de mensagens e e-mails são ignoradas. O conteúdo da conversa e as respostas são mantidos apenas na memória. Eles não são armazenados por %1$s, carregados ou enviados para Katoa Apps.</string>
-    <string name="conversations_disclosure_three">As respostas são entregues diretamente ao aplicativo que criou a notificação. Você pode revogar o acesso a qualquer momento nas configurações do Android.</string>
+    <string name="conversations_disclosure_one">O acesso a notificações do Android permite que %1$s leia notificações ativas de mensagens e e-mail, agrupe-as em conversas, destaque favoritos, ofereça respostas integradas e aprenda qual app, perfil e chat pode tratar futuras mensagens do Smart Compose.</string>
+    <string name="conversations_disclosure_two">Notificações que não são de mensagens ou e-mail são ignoradas. O conteúdo e as respostas ficam somente na memória; não são armazenados, enviados, vendidos, compartilhados nem encaminhados à Katoa Apps. %1$s pode manter neste dispositivo associações de rotas criptografadas e rótulos do provedor para você reconhecer rotas salvas, mas os rótulos nunca são usados para adivinhar o destinatário.</string>
+    <string name="conversations_disclosure_three">As ações de resposta de notificações ficam neste dispositivo, nunca entram em backups nem são sincronizadas e só são entregues ao app que as criou. Apague as rotas aprendidas em Gerenciar dados locais &gt; Smart Compose ou revogue o acesso a notificações nas configurações do Android.</string>
     <string name="restricted_settings_setup_intro">Instalado fora do Google Play? Android 13 e mais recente podem desativar a chave de acesso à notificação até que você permita configurações restritas para MinkLauncher.</string>
     <string name="restricted_settings_example_description">Exemplo de tela de informações do aplicativo mostrando o item de menu Permitir configurações restritas</string>
     <string name="restricted_settings_example_caption">Apenas exemplo. A tela de informações do aplicativo do seu telefone pode ser diferente.</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">Escolha quais dados de recursos armazenados localmente o Mink deve esquecer. Isso não desinstala apps nem apaga dados pertencentes a outros apps.</string>
     <string name="contact_data">Dados de contatos</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">Conexões de conversas salvas usadas para enviar mensagens pelos seus apps de mensagens.</string>
+    <string name="smart_compose_data_description">Conexões criptografadas de app, perfil e chat, além de rótulos do provedor, usadas pelo Smart Compose somente neste dispositivo. Corpos e prévias de mensagens nunca são salvos aqui.</string>
     <string name="clear_smart_compose_data_title">Limpar dados do Smart Compose?</string>
-    <string name="clear_smart_compose_data_message">O Mink esquecerá as conexões de conversas salvas. Seus contatos e mensagens não serão excluídos.</string>
+    <string name="clear_smart_compose_data_message">O Mink apagará rotas aprendidas criptografadas, rótulos do provedor e o acesso a respostas ativas. Seus contatos, mensagens, favoritos e escolhas de mensagens preferidas serão mantidos.</string>
     <string name="clear_data">Limpar dados</string>
     <string name="smart_compose_data_cleared">Dados do Smart Compose apagados</string>
     <string name="smart_compose_data_clear_failed">Não foi possível apagar os dados do Smart Compose</string>
@@ -1205,4 +1204,5 @@
     <string name="choose_messaging_client">Escolha um mensageiro</string>
     <string name="choose_messaging_client_description">Escolha uma das conversas vinculadas a este contato. O Mink usará a Composição inteligente quando houver uma resposta salva e manterá seu rascunho caso contrário.</string>
     <string name="open_in_contacts">Abrir em Contatos</string>
+    <string name="favorite_messaging_backup_import_description">As escolhas de mensagens dos favoritos e a visibilidade dos atalhos só serão restauradas quando os mesmos contatos, apps, perfis e chats puderem ser correspondidos. As escolhas existentes neste dispositivo serão mantidas. As rotas aprendidas do Smart Compose e as respostas diretas de notificações não serão restauradas.</string>
 </resources>

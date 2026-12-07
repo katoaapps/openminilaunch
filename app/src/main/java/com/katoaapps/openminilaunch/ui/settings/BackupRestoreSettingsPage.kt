@@ -1,9 +1,11 @@
 package com.katoaapps.openminilaunch.ui.settings
 
 import android.text.format.DateFormat
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,8 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,8 +35,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import com.katoaapps.minkboard.core.LauncherBackupApplyResult
+import com.katoaapps.minkboard.ui.R as MinkBoardUiR
 import com.katoaapps.openminilaunch.BuildConfig
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.todoBoardBackupBridge
@@ -250,19 +259,15 @@ internal fun BackupRestoreSettingsPage(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.dp8)) {
                     Text(stringResource(R.string.backup_passphrase_description))
-                    OutlinedTextField(
+                    BackupPassphraseField(
                         value = exportPassphrase,
                         onValueChange = { exportPassphrase = it },
-                        label = { Text(stringResource(R.string.backup_passphrase)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
+                        label = stringResource(R.string.backup_passphrase),
                     )
-                    OutlinedTextField(
+                    BackupPassphraseField(
                         value = exportPassphraseConfirmation,
                         onValueChange = { exportPassphraseConfirmation = it },
-                        label = { Text(stringResource(R.string.backup_passphrase_confirm)) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
+                        label = stringResource(R.string.backup_passphrase_confirm),
                         isError = exportPassphraseConfirmation.isNotEmpty() && !passphrasesMatch,
                     )
                 }
@@ -313,12 +318,10 @@ internal fun BackupRestoreSettingsPage(
                                 exportedAt,
                             ),
                         )
-                        OutlinedTextField(
+                        BackupPassphraseField(
                             value = importPassphrase,
                             onValueChange = { importPassphrase = it },
-                            label = { Text(stringResource(R.string.backup_passphrase)) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
+                            label = stringResource(R.string.backup_passphrase),
                             modifier = Modifier.padding(top = Dimens.dp8),
                         )
                     } else {
@@ -345,6 +348,17 @@ internal fun BackupRestoreSettingsPage(
                     ) {
                         Text(
                             stringResource(R.string.favorite_attention_colors_backup_import_description),
+                            color = Muted,
+                            fontSize = Dimens.sp11,
+                            modifier = Modifier.padding(top = Dimens.dp8),
+                        )
+                    }
+                    if (
+                        backup.androidFavoriteMessaging != null ||
+                        backup.settings.conversationShortcutVisibility != null
+                    ) {
+                        Text(
+                            stringResource(R.string.favorite_messaging_backup_import_description),
                             color = Muted,
                             fontSize = Dimens.sp11,
                             modifier = Modifier.padding(top = Dimens.dp8),
@@ -396,14 +410,41 @@ internal fun BackupRestoreSettingsPage(
                                             LauncherBackupApplyResult.MissingLegacySchemaVersion,
                                             LauncherBackupApplyResult.RejectedInvalidRichBackup,
                                             LauncherBackupApplyResult.RejectedCorruptLegacyData,
-                                            -> false
+                                            -> {
+                                                Log.w(
+                                                    BACKUP_LOG_TAG,
+                                                    "Restore apply rejected after successful decryption",
+                                                )
+                                                false
+                                            }
                                         }
-                                        OpenMinkBoardRestorePreparationResult.UnsupportedEnvelope,
-                                        OpenMinkBoardRestorePreparationResult.CorruptEnvelope,
-                                        OpenMinkBoardRestorePreparationResult.MissingSecret,
-                                        OpenMinkBoardRestorePreparationResult.InvalidRichBackup,
-                                        OpenMinkBoardRestorePreparationResult.CorruptLegacyData,
-                                        -> false
+                                        is OpenMinkBoardRestorePreparationResult.UnsupportedEnvelope -> {
+                                            Log.w(
+                                                BACKUP_LOG_TAG,
+                                                "Restore rejected: unsupported ${prepared.field} envelope",
+                                            )
+                                            false
+                                        }
+                                        is OpenMinkBoardRestorePreparationResult.CorruptEnvelope -> {
+                                            Log.w(
+                                                BACKUP_LOG_TAG,
+                                                "Restore rejected: passphrase mismatch or damaged " +
+                                                    "${prepared.field} envelope",
+                                            )
+                                            false
+                                        }
+                                        OpenMinkBoardRestorePreparationResult.MissingSecret -> {
+                                            Log.w(BACKUP_LOG_TAG, "Restore rejected: missing passphrase")
+                                            false
+                                        }
+                                        OpenMinkBoardRestorePreparationResult.InvalidRichBackup -> {
+                                            Log.w(BACKUP_LOG_TAG, "Restore rejected: invalid board payload")
+                                            false
+                                        }
+                                        OpenMinkBoardRestorePreparationResult.CorruptLegacyData -> {
+                                            Log.w(BACKUP_LOG_TAG, "Restore rejected: corrupt legacy data")
+                                            false
+                                        }
                                     }
                                 } finally {
                                     secret?.fill('\u0000')
@@ -440,3 +481,49 @@ internal fun BackupRestoreSettingsPage(
         )
     }
 }
+
+private const val BACKUP_LOG_TAG = "OpenMinkBackup"
+
+@Composable
+private fun BackupPassphraseField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    isError: Boolean = false,
+) {
+    var visible by remember { mutableStateOf(false) }
+    val visibilityLabel = stringResource(
+        if (visible) {
+            MinkBoardUiR.string.archive_hide_passphrase
+        } else {
+            MinkBoardUiR.string.archive_show_passphrase
+        },
+    )
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        modifier = modifier.fillMaxWidth(),
+        visualTransformation = if (visible) {
+            VisualTransformation.None
+        } else {
+            PasswordVisualTransformation()
+        },
+        keyboardOptions = BACKUP_PASSPHRASE_KEYBOARD_OPTIONS,
+        trailingIcon = {
+            IconButton(onClick = { visible = !visible }) {
+                Icon(
+                    imageVector = if (visible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                    contentDescription = visibilityLabel,
+                )
+            }
+        },
+        singleLine = true,
+        isError = isError,
+    )
+}
+
+private val BACKUP_PASSPHRASE_KEYBOARD_OPTIONS = KeyboardOptions(
+    keyboardType = KeyboardType.Password,
+)
