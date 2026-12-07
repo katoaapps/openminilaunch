@@ -139,6 +139,11 @@ internal interface LocalDataBlobStorage {
     fun clear()
 }
 
+internal sealed interface LocalDataLoadResult<out T> {
+    data class Loaded<T>(val value: T) : LocalDataLoadResult<T>
+    data object Unavailable : LocalDataLoadResult<Nothing>
+}
+
 /**
  * Fail-closed encrypted persistence for sensitive local data.
  *
@@ -155,21 +160,28 @@ internal class EncryptedLocalDataPersistence<T>(
 ) {
     private var loadFailed = false
 
-    fun load(): T {
+    fun load(): T = when (val result = loadResult()) {
+        is LocalDataLoadResult.Loaded -> result.value
+        LocalDataLoadResult.Unavailable -> emptyValue()
+    }
+
+    fun loadResult(): LocalDataLoadResult<T> {
         val encrypted = try {
             storage.read()
         } catch (_: Exception) {
             loadFailed = true
-            return emptyValue()
-        } ?: return emptyValue()
+            return LocalDataLoadResult.Unavailable
+        } ?: return LocalDataLoadResult.Loaded(emptyValue()).also { loadFailed = false }
 
         var plaintext: ByteArray? = null
         return try {
             plaintext = cipher.decrypt(encrypted)
-            decode(checkNotNull(plaintext)).also { loadFailed = false }
+            LocalDataLoadResult.Loaded(decode(checkNotNull(plaintext))).also {
+                loadFailed = false
+            }
         } catch (_: Exception) {
             loadFailed = true
-            emptyValue()
+            LocalDataLoadResult.Unavailable
         } finally {
             encrypted.fill(0)
             plaintext?.fill(0)

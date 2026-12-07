@@ -2,11 +2,14 @@ package com.katoaapps.openminilaunch.features.contacts
 
 import android.content.Context
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteProtectionSnapshot
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
 import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
+import com.katoaapps.openminilaunch.platform.storage.LocalDataLoadResult
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,6 +29,7 @@ internal class FavoriteContactRouteStore internal constructor(
 ) {
     private var cachedRoutes: Map<String, FavoriteContactActionRoutes>? = null
     private var cachedRevision = -1L
+    private var cachedRoutesAvailable = false
     val revision: StateFlow<Long> = sharedRevisionFlow.asStateFlow()
 
     constructor(context: Context) : this(createPersistence(context.applicationContext))
@@ -35,6 +39,7 @@ internal class FavoriteContactRouteStore internal constructor(
         if (!persistence.save(emptyMap())) return false
         cachedRoutes = emptyMap()
         cachedRevision = bumpSharedRevision()
+        cachedRoutesAvailable = true
         return true
     }
 
@@ -102,6 +107,31 @@ internal class FavoriteContactRouteStore internal constructor(
         .flatMap { mapping -> mapping.linkedShortcutKeys.asSequence() }
         .toSet()
 
+    /**
+     * Exact user-owned conversations that route maintenance must not age out.
+     *
+     * Package-only app choices deliberately stay out of this set: a launcher-wide or contact-level
+     * provider choice does not make every conversation observed from that app a protected route.
+     */
+    @Synchronized
+    fun smartComposeRouteProtection(): SmartComposeRouteProtectionSnapshot {
+        val routesByContact = routesForProtection()
+            ?: return SmartComposeRouteProtectionSnapshot.Unavailable
+        return SmartComposeRouteProtectionSnapshot.Available(buildSet {
+            routesByContact.values.forEach { routes ->
+                (routes.message as? SmartComposeRoutePreference.Integration)
+                    ?.target
+                    ?.takeIf(SmartComposeRoutePreferenceTarget::isExactConversation)
+                    ?.let(::add)
+                routes.messagingClientsByEndpoint.values.forEach { mapping ->
+                    mapping.linkedShortcutClients.forEach { shortcut ->
+                        add(shortcut.preferenceTarget)
+                    }
+                }
+            }
+        })
+    }
+
     /** Messaging-only Android Contact state used by the opaque portable transfer boundary. */
     @Synchronized
     fun androidMessagingRoutesForBackup(): Map<String, FavoriteContactActionRoutes> =
@@ -153,6 +183,7 @@ internal class FavoriteContactRouteStore internal constructor(
         if (!persistence.save(updated)) return false
         cachedRoutes = updated
         cachedRevision = bumpSharedRevision()
+        cachedRoutesAvailable = true
         return true
     }
 
@@ -172,6 +203,7 @@ internal class FavoriteContactRouteStore internal constructor(
         if (!persistence.save(updated)) return false
         cachedRoutes = updated
         cachedRevision = bumpSharedRevision()
+        cachedRoutesAvailable = true
         return true
     }
 
@@ -179,10 +211,39 @@ internal class FavoriteContactRouteStore internal constructor(
         val currentRevision = sharedRevision.get()
         return cachedRoutes
             ?.takeIf { cachedRevision == currentRevision }
-            ?: persistence.load().also {
+            ?: when (val result = persistence.loadResult()) {
+                is LocalDataLoadResult.Loaded -> result.value.also {
+                    cachedRoutes = it
+                    cachedRevision = currentRevision
+                    cachedRoutesAvailable = true
+                }
+                LocalDataLoadResult.Unavailable -> emptyMap<String, FavoriteContactActionRoutes>()
+                    .also {
+                        cachedRoutes = it
+                        cachedRevision = currentRevision
+                        cachedRoutesAvailable = false
+                    }
+            }
+    }
+
+    private fun routesForProtection(): Map<String, FavoriteContactActionRoutes>? {
+        val currentRevision = sharedRevision.get()
+        cachedRoutes?.takeIf {
+            cachedRevision == currentRevision && cachedRoutesAvailable
+        }?.let { return it }
+        return when (val result = persistence.loadResult()) {
+            is LocalDataLoadResult.Loaded -> result.value.also {
                 cachedRoutes = it
                 cachedRevision = currentRevision
+                cachedRoutesAvailable = true
             }
+            LocalDataLoadResult.Unavailable -> {
+                cachedRoutes = emptyMap()
+                cachedRevision = currentRevision
+                cachedRoutesAvailable = false
+                null
+            }
+        }
     }
 
     private companion object {

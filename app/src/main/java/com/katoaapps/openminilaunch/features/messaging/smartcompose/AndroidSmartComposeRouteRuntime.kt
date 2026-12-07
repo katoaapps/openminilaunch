@@ -12,6 +12,7 @@ import android.service.notification.StatusBarNotification
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.app.NotificationManagerCompat
+import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import java.util.Locale
@@ -29,6 +30,7 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
     private val appContext: Context,
     private val extractor: AndroidSmartComposeRouteNotificationExtractor,
     private val writer: SmartComposeRouteWriter<Notification.Action, RemoteInput>,
+    private val routeMaintenance: SmartComposeRouteMaintenance<Notification.Action, RemoteInput>,
     private val identityFingerprinter: SmartComposeRouteIdentityFingerprinter,
     private val phoneCanonicalizer: PhoneAddressCanonicalizer,
     private val scope: CoroutineScope,
@@ -201,6 +203,27 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
         }
     }
 
+    private fun logMaintenanceResult(result: SmartComposeRouteMaintenanceRunResult) {
+        when (result) {
+            is SmartComposeRouteMaintenanceRunResult.Completed -> when (
+                val mutation = result.mutation
+            ) {
+                is SmartComposeRouteLedgerMutationResult.Persisted -> Log.d(
+                    LOG_TAG,
+                    "Route maintenance removed=${mutation.changedCount}",
+                )
+                is SmartComposeRouteLedgerMutationResult.Failed -> Log.w(
+                    LOG_TAG,
+                    "Route maintenance unavailable failure=${mutation.failure}",
+                )
+            }
+            SmartComposeRouteMaintenanceRunResult.ProtectionUnavailable -> Log.w(
+                LOG_TAG,
+                "Route maintenance skipped because Favorite routes were unavailable",
+            )
+        }
+    }
+
     /**
      * Read-only inspection metadata. Android Contacts names are resolved in memory; provider-owned
      * route labels come from the encrypted ledger and remain presentation-only.
@@ -268,6 +291,7 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
     ) {
         primerJob = scope.launch {
             operationMutex.withLock {
+                logMaintenanceResult(routeMaintenance.runRetention())
                 val extractionResults = buildList {
                     active.forEach { sbn ->
                         extractor.extract(
@@ -352,6 +376,24 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
         sbn: StatusBarNotification,
         candidate: SmartComposeRouteWriteCandidate<Notification.Action, RemoteInput>,
     ): SmartComposeRouteWriteResult {
+        when (val capacity = routeMaintenance.prepareForIngest(candidate)) {
+            SmartComposeRouteCapacityResult.ProtectedCapacityExhausted -> {
+                Log.w(LOG_TAG, "Route maintenance could not free protected capacity")
+                return SmartComposeRouteWriteResult.Rejected(
+                    SmartComposeRouteRejectionReason.CAPACITY_REJECTED,
+                )
+            }
+            SmartComposeRouteCapacityResult.ProtectionUnavailable -> Unit
+            is SmartComposeRouteCapacityResult.CandidateRejected -> {
+                return SmartComposeRouteWriteResult.Rejected(capacity.reason)
+            }
+            is SmartComposeRouteCapacityResult.Ready -> {
+                if (capacity.evictedRouteId != null) {
+                    Log.d(LOG_TAG, "Route maintenance freed one capacity slot")
+                }
+            }
+            is SmartComposeRouteCapacityResult.StorageUnavailable -> Unit
+        }
         val result = writer.ingest(candidate)
         if (result !is SmartComposeRouteWriteResult.Learned) return result
         observations[ObservationToken(sbn.key, sbn.postTime)] = HandleReference(
@@ -439,18 +481,27 @@ internal class AndroidSmartComposeRouteRuntime private constructor(
         private const val MAXIMUM_OBSERVATION_TOKENS = 128
 
         fun create(context: Context, scope: CoroutineScope): AndroidSmartComposeRouteRuntime {
-            val storage = AndroidSmartComposeRouteStorage.create(context)
+            val appContext = context.applicationContext
+            val storage = AndroidSmartComposeRouteStorage.create(appContext)
             val vault = SmartComposeRouteHandleVault<Notification.Action, RemoteInput>()
+            val writer = SmartComposeRouteWriter(storage.ledger, vault)
             val identityFingerprinter = storage.identityFingerprinter()
             val endpointFingerprinter = storage.endpointFingerprinter()
+            val favoriteRoutes = FavoriteContactRouteStore(appContext)
             return AndroidSmartComposeRouteRuntime(
-                appContext = context.applicationContext,
+                appContext = appContext,
                 extractor = AndroidSmartComposeRouteNotificationExtractor(
-                    context = context,
+                    context = appContext,
                     identityFingerprinter = identityFingerprinter,
                     endpointFingerprinter = endpointFingerprinter,
                 ),
-                writer = SmartComposeRouteWriter(storage.ledger, vault),
+                writer = writer,
+                routeMaintenance = SmartComposeRouteMaintenance(
+                    writer = writer,
+                    protectionSource = SmartComposeRouteProtectionSource {
+                        favoriteRoutes.smartComposeRouteProtection()
+                    },
+                ),
                 identityFingerprinter = identityFingerprinter,
                 phoneCanonicalizer = PhoneAddressCanonicalizer(
                     formatter = AndroidE164PhoneFormatter,

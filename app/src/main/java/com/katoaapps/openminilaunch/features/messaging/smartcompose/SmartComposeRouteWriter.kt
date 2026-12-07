@@ -101,6 +101,79 @@ internal class SmartComposeRouteWriter<Action : Any, Input : Any>(
         result
     }
 
+    suspend fun pruneUnpreferredRoutes(
+        nowEpochMillis: Long,
+        protectedTargets: Set<SmartComposeRoutePreferenceTarget>,
+        retentionMillis: Long = SmartComposeRouteLedger.DEFAULT_UNPREFERRED_RETENTION_MILLIS,
+    ): SmartComposeRouteLedgerMutationResult = writerMutex.withLock {
+        val snapshot = ledger.snapshot()
+        if (snapshot is SmartComposeRouteLedgerLoadResult.Unavailable) {
+            return@withLock SmartComposeRouteLedgerMutationResult.Failed(snapshot.failure)
+        }
+        val records = (snapshot as SmartComposeRouteLedgerLoadResult.Loaded).records
+        val protectedRouteIds = records.protectedRouteIds(protectedTargets)
+        val observedBefore = (nowEpochMillis - retentionMillis).coerceAtLeast(0L)
+        val removableKeys = records.asSequence()
+            .filter { record ->
+                record.routeId !in protectedRouteIds &&
+                    record.lastObservedEpochMillis < observedBefore
+            }
+            .mapTo(mutableSetOf(), SmartComposeRouteRecord::key)
+        val result = ledger.pruneUnpreferredRoutes(
+            nowEpochMillis = nowEpochMillis,
+            protectedRouteIds = protectedRouteIds,
+            retentionMillis = retentionMillis,
+        )
+        if (result is SmartComposeRouteLedgerMutationResult.Persisted && result.changedCount > 0) {
+            removableKeys.forEach(vault::remove)
+        }
+        result
+    }
+
+    /** Makes one deterministic slot before a new durable route reaches the codec boundary. */
+    suspend fun ensureCapacityFor(
+        candidate: SmartComposeRouteWriteCandidate<Action, Input>,
+        protectionSnapshot: () -> SmartComposeRouteProtectionSnapshot,
+    ): SmartComposeRouteCapacityResult = writerMutex.withLock {
+        validate(candidate)?.let {
+            return@withLock SmartComposeRouteCapacityResult.CandidateRejected(it)
+        }
+        when (val snapshot = ledger.snapshot()) {
+            is SmartComposeRouteLedgerLoadResult.Unavailable ->
+                SmartComposeRouteCapacityResult.StorageUnavailable(snapshot.failure)
+            is SmartComposeRouteLedgerLoadResult.Loaded -> {
+                if (
+                    snapshot.records.any { it.key == candidate.key } ||
+                    snapshot.records.size < SMART_COMPOSE_ROUTE_MAX_RECORDS
+                ) {
+                    return@withLock SmartComposeRouteCapacityResult.Ready()
+                }
+                val protectedTargets = when (val protection = protectionSnapshot()) {
+                    is SmartComposeRouteProtectionSnapshot.Available -> protection.targets
+                    SmartComposeRouteProtectionSnapshot.Unavailable ->
+                        return@withLock SmartComposeRouteCapacityResult.ProtectionUnavailable
+                }
+                val protectedRouteIds = snapshot.records.protectedRouteIds(protectedTargets)
+                val eviction = snapshot.records.asSequence()
+                    .filterNot { it.routeId in protectedRouteIds }
+                    .minWithOrNull(
+                        compareBy<SmartComposeRouteRecord>(
+                            SmartComposeRouteRecord::lastObservedEpochMillis,
+                        ).thenBy { it.routeId.value },
+                    )
+                    ?: return@withLock SmartComposeRouteCapacityResult.ProtectedCapacityExhausted
+                when (val removal = ledger.removeRoute(eviction.key)) {
+                    is SmartComposeRouteLedgerMutationResult.Failed ->
+                        SmartComposeRouteCapacityResult.StorageUnavailable(removal.failure)
+                    is SmartComposeRouteLedgerMutationResult.Persisted -> {
+                        if (removal.changedCount > 0) vault.remove(eviction.key)
+                        SmartComposeRouteCapacityResult.Ready(eviction.routeId)
+                    }
+                }
+            }
+        }
+    }
+
     suspend fun availability(
         key: SmartComposeRouteKey,
     ): SmartComposeRouteAvailabilityResult = writerMutex.withLock {
@@ -229,4 +302,14 @@ internal class SmartComposeRouteWriter<Action : Any, Input : Any>(
             SmartComposeRouteRejectionReason.INVALID_OBSERVED_TIME
         else -> null
     }
+}
+
+private fun Iterable<SmartComposeRouteRecord>.protectedRouteIds(
+    protectedTargets: Set<SmartComposeRoutePreferenceTarget>,
+): Set<SmartComposeRouteId> {
+    val exactTargets = protectedTargets.filter(SmartComposeRoutePreferenceTarget::isExactConversation)
+    if (exactTargets.isEmpty()) return emptySet()
+    return asSequence()
+        .filter { record -> exactTargets.any { target -> target.matches(record.key) } }
+        .mapTo(mutableSetOf(), SmartComposeRouteRecord::routeId)
 }

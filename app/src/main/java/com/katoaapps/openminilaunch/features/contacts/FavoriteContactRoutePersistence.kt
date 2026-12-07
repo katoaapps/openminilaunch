@@ -6,6 +6,7 @@ import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
 import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
+import com.katoaapps.openminilaunch.platform.storage.LocalDataLoadResult
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
@@ -30,6 +31,9 @@ internal class EncryptedFavoriteContactRoutePersistence(
     )
 
     fun load(): Map<String, FavoriteContactActionRoutes> = persistence.load()
+
+    fun loadResult(): LocalDataLoadResult<Map<String, FavoriteContactActionRoutes>> =
+        persistence.loadResult()
 
     fun save(routes: Map<String, FavoriteContactActionRoutes>): Boolean =
         persistence.save(routes)

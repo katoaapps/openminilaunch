@@ -12,6 +12,7 @@ import com.katoaapps.openminilaunch.model.favoritePhoneFingerprint
 import com.katoaapps.openminilaunch.model.resolvePackage
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteProtectionSnapshot
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -461,6 +462,74 @@ class FavoriteContactRouteTest {
         )
     }
 
+    @Test fun routeMaintenanceProtectionIncludesOnlyExactFavoriteConversations() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val exactFavoriteTarget = SmartComposeRoutePreferenceTarget(
+            integrationId = "whatsapp",
+            packageName = "com.whatsapp",
+            userSerial = 0L,
+            providerConversationFingerprint = "favorite-conversation",
+        )
+        val linkedShortcut = shortcutClient("linked-chat")
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Integrated("favorite"),
+                SmartComposeRoutePreference.Integration(exactFavoriteTarget),
+            ),
+        )
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Android("package-only"),
+                SmartComposeRoutePreference.fromLegacyPackage("com.example.messages"),
+            ),
+        )
+        assertTrue(
+            store.updateMessagingClients(
+                contactId = FavoriteContactId.Android("linked"),
+                endpointFingerprint = "linked-endpoint",
+                mapping = FavoriteMessagingClientMapping(
+                    linkedClients = listOf(
+                        FavoriteMessagingClient.App(
+                            integrationId = "messages",
+                            packageName = "com.example.messages",
+                            label = "Messages",
+                            userSerial = 0L,
+                        ),
+                        linkedShortcut,
+                    ),
+                    preferredClientKey = linkedShortcut.key,
+                ),
+            ),
+        )
+
+        assertEquals(
+            setOf(exactFavoriteTarget, linkedShortcut.preferenceTarget),
+            (store.smartComposeRouteProtection() as
+                SmartComposeRouteProtectionSnapshot.Available).targets,
+        )
+    }
+
+    @Test fun routeMaintenanceProtectionFailsClosedWhenFavoriteStorageIsUnreadable() {
+        val storage = MemoryRouteStorage()
+        val persistence = EncryptedFavoriteContactRoutePersistence(storage, testCipher())
+        val store = FavoriteContactRouteStore(persistence)
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Integrated("favorite"),
+                shortcutPreference(launcherShortcut("favorite")),
+            ),
+        )
+        storage.failRead = true
+        val restartedStore = FavoriteContactRouteStore(persistence)
+
+        assertEquals(
+            SmartComposeRouteProtectionSnapshot.Unavailable,
+            restartedStore.smartComposeRouteProtection(),
+        )
+    }
+
     private fun testCipher(): AesGcmContactDataCipher {
         val generator = KeyGenerator.getInstance("AES")
         generator.init(256)
@@ -526,8 +595,12 @@ class FavoriteContactRouteTest {
 
 private class MemoryRouteStorage : ContactDataBlobStorage {
     var bytes: ByteArray? = null
+    var failRead = false
 
-    override fun read(): ByteArray? = bytes?.copyOf()
+    override fun read(): ByteArray? {
+        if (failRead) error("read failure")
+        return bytes?.copyOf()
+    }
 
     override fun write(bytes: ByteArray) {
         this.bytes = bytes.copyOf()
