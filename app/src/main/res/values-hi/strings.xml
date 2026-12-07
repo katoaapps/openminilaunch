@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">डबल-टैप लॉक के लिए Android 9 या नए संस्करण की आवश्यकता होती है</string>
     <string name="conversations">वार्तालाप केंद्र</string>
     <string name="active_conversations">सक्रिय संदेश</string>
-    <string name="conversation_access_local_description">%1$s केवल सक्रिय संदेश और ईमेल वार्तालाप दिखाने और मूल ऐप्स के माध्यम से उत्तर भेजने के लिए Android अधिसूचना पहुंच का उपयोग करता है। सामग्री इस डिवाइस पर रहती है और Katoa Apps पर कभी नहीं भेजी जाती है।</string>
+    <string name="conversation_access_local_description">%1$s सक्रिय संदेश और ईमेल वार्तालाप दिखाने, पसंदीदा संपर्कों को हाइलाइट करने, मूल ऐप से जवाब देने और केवल इस डिवाइस पर रहने वाले एन्क्रिप्टेड Smart Compose रूट सीखने के लिए Android सूचना एक्सेस का उपयोग करता है। संदेश की सामग्री कभी Katoa Apps को नहीं भेजी जाती।</string>
     <string name="reply_unavailable">उत्तर अनुपलब्ध</string>
     <string name="send_reply">उत्तर भेजें</string>
     <string name="settings">सेटिंग्स</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">वैकल्पिक पहुंच स्थानीय रूप से फोटो, वीडियो और ऑडियो फ़ाइल नाम खोजती है।</string>
     <string name="github_updates_onboarding_description">डिफ़ॉल्ट रूप से, %1$s दिन में अधिकतम दो बार GitHub रिलीज़ मेटाडेटा की जाँच करता है। GitHub सामान्य कनेक्शन मेटाडेटा प्राप्त करता है, लेकिन कोई लॉन्चर सामग्री नहीं। जब कोई नई रिलीज़ मौजूद होती है तो एक अपडेट कार्ड और होम हेडर आइकन दिखाई देता है; ऐप कभी भी एपीके डाउनलोड या इंस्टॉल नहीं करता है। आप अबाउट में चेक को अक्षम कर सकते हैं।</string>
     <string name="conversation_access">बातचीत की पहुंच</string>
-    <string name="conversation_access_onboarding_description">वैकल्पिक अधिसूचना पहुंच संदेश और ईमेल वार्तालापों को शक्ति प्रदान करती है। अन्य अधिसूचना प्रकारों को नजरअंदाज कर दिया जाता है, और आप जब चाहें पहुंच रद्द कर सकते हैं।</string>
     <string name="restricted_settings_onboarding_title">एपीके सेटअप डाउनलोड किया गया</string>
     <string name="restricted_settings_onboarding_description">यदि Android अधिसूचना पहुंच को अवरुद्ध करता है, तो पहले इसे एक बार आज़माएं। फिर MinkLauncher के ऐप जानकारी मेनू से प्रतिबंधित सेटिंग्स की अनुमति दें और अधिसूचना एक्सेस पर वापस लौटें।</string>
     <string name="mink_day_usage_onboarding_description">वैकल्पिक उपयोग एक्सेस पूरी तरह से इस डिवाइस पर आपके द्वारा चुने गए ऐप्स के लिए अग्रभूमि समय और लॉन्च गणना को मापता है।</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink असिस्टेंट माइक्रोफोन, कॉल-लॉग, स्क्रीन-रीडिंग या स्क्रीन-संदर्भ एक्सेस का अनुरोध नहीं करता है। Android सहायक भूमिका के भाग के रूप में SMS भेज सकता है; आपके द्वारा प्राप्तकर्ता चुनने, संदेश लिखने और कार्रवाई दबाने के बाद %1$s इसका उपयोग केवल एक बार के @ संदेशों के लिए करता है। वार्तालाप उत्तर उनके स्रोत ऐप के साथ रहते हैं, और RCS सेटिंग्स कभी नहीं बदली जाती हैं।</string>
     <string name="manage_assistant">सहायक प्रबंधित करें</string>
     <string name="enable_conversations">वार्तालाप सक्षम करें?</string>
-    <string name="conversations_disclosure_one">Android नोटिफिकेशन एक्सेस %1$s को सक्रिय संदेश और ईमेल नोटिफिकेशन पढ़ने, उन्हें वार्तालापों में समूहित करने और मूल ऐप द्वारा उत्तर कार्रवाई प्रदान करने पर इनलाइन उत्तर देने की सुविधा देता है।</string>
-    <string name="conversations_disclosure_two">संदेशों और ईमेल के बाहर की सूचनाओं को नजरअंदाज कर दिया जाता है। बातचीत की सामग्री और उत्तर केवल स्मृति में रखे जाते हैं। उन्हें %1$s द्वारा संग्रहीत, अपलोड या Katoa Apps पर नहीं भेजा जाता है।</string>
-    <string name="conversations_disclosure_three">उत्तर सीधे उस ऐप को भेजे जाते हैं जिसने अधिसूचना बनाई है। आप Android सेटिंग्स में किसी भी समय पहुंच रद्द कर सकते हैं।</string>
+    <string name="conversations_disclosure_one">Android सूचना एक्सेस %1$s को सक्रिय संदेश और ईमेल सूचनाएँ पढ़ने, उन्हें वार्तालापों में समूहित करने, पसंदीदा संपर्क हाइलाइट करने, इनलाइन जवाब देने और यह सीखने देता है कि भविष्य के Smart Compose संदेश को कौन-सा ऐप, प्रोफ़ाइल और चैट संभाल सकता है।</string>
+    <string name="conversations_disclosure_two">संदेश और ईमेल के अलावा अन्य सूचनाएँ नज़रअंदाज़ की जाती हैं। संदेश की सामग्री और जवाब केवल मेमोरी में रहते हैं; उन्हें संग्रहीत, अपलोड, बेचा, साझा या Katoa Apps को नहीं भेजा जाता। %1$s सहेजे गए रूट पहचानने के लिए इस डिवाइस पर एन्क्रिप्टेड रूट संबंध और प्रदाता लेबल रख सकता है, लेकिन लेबल से कभी प्राप्तकर्ता का अनुमान नहीं लगाया जाता।</string>
+    <string name="conversations_disclosure_three">लाइव सूचना जवाब क्रियाएँ इसी डिवाइस पर रहती हैं, कभी बैकअप या सिंक नहीं होतीं और केवल उन्हें बनाने वाले ऐप को दी जाती हैं। सीखे गए रूट स्थानीय डेटा प्रबंधित करें &gt; Smart Compose में साफ़ करें या Android सेटिंग्स में कभी भी सूचना एक्सेस रद्द करें।</string>
     <string name="restricted_settings_setup_intro">Google Play के बाहर स्थापित? Android 13 और नया नोटिफिकेशन-एक्सेस स्विच को तब तक अक्षम कर सकता है जब तक आप MinkLauncher के लिए प्रतिबंधित सेटिंग्स की अनुमति नहीं देते।</string>
     <string name="restricted_settings_example_description">उदाहरण ऐप जानकारी स्क्रीन प्रतिबंधित सेटिंग्स की अनुमति दें मेनू आइटम दिखा रही है</string>
     <string name="restricted_settings_example_caption">केवल उदाहरण. आपके फ़ोन की ऐप जानकारी स्क्रीन अलग दिख सकती है।</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">चुनें कि Mink स्थानीय रूप से संग्रहीत कौन-सा फ़ीचर डेटा भूल जाए। इससे ऐप अनइंस्टॉल नहीं होंगे और दूसरे ऐप का डेटा साफ़ नहीं होगा।</string>
     <string name="contact_data">संपर्क डेटा</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">आपके मैसेजिंग ऐप से भेजने के लिए उपयोग किए जाने वाले सेव किए गए बातचीत कनेक्शन।</string>
+    <string name="smart_compose_data_description">Smart Compose द्वारा उपयोग किए जाने वाले एन्क्रिप्टेड ऐप, प्रोफ़ाइल और चैट कनेक्शन तथा प्रदाता लेबल, जो केवल इस डिवाइस पर रहते हैं। संदेश का मुख्य भाग और पूर्वावलोकन यहाँ कभी सहेजे नहीं जाते।</string>
     <string name="clear_smart_compose_data_title">Smart Compose डेटा मिटाएँ?</string>
-    <string name="clear_smart_compose_data_message">Mink सेव किए गए बातचीत कनेक्शन भूल जाएगा। आपके संपर्क और संदेश नहीं मिटेंगे।</string>
+    <string name="clear_smart_compose_data_message">Mink एन्क्रिप्टेड सीखे गए रूट, प्रदाता लेबल और लाइव जवाब एक्सेस मिटा देगा। आपके संपर्क, संदेश, पसंदीदा संपर्क और पसंदीदा मैसेजिंग विकल्प बने रहेंगे।</string>
     <string name="clear_data">डेटा मिटाएँ</string>
     <string name="smart_compose_data_cleared">Smart Compose डेटा मिटा दिया गया</string>
     <string name="smart_compose_data_clear_failed">Smart Compose डेटा मिटाया नहीं जा सका</string>

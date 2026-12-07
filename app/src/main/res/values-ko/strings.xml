@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">이중 탭 잠금에는 Android 9 이상이 필요합니다.</string>
     <string name="conversations">대화 센터</string>
     <string name="active_conversations">활성 메시지</string>
-    <string name="conversation_access_local_description">%1$s는 Android 알림 액세스를 사용하여 활성 메시지 및 이메일 대화를 표시하고 원래 앱을 통해 답장을 보냅니다. 콘텐츠는 이 장치에 유지되며 Katoa Apps로 전송되지 않습니다.</string>
+    <string name="conversation_access_local_description">%1$s는 Android 알림 액세스를 사용하여 활성 메시지와 이메일 대화를 표시하고, 즐겨찾기를 강조하고, 원래 앱을 통해 답장하며, 이 기기에만 저장되는 암호화된 Smart Compose 경로를 학습합니다. 메시지 내용은 Katoa Apps로 전송되지 않습니다.</string>
     <string name="reply_unavailable">답장할 수 없음</string>
     <string name="send_reply">답장 보내기</string>
     <string name="settings">설정</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">선택적 액세스는 사진, 비디오 및 오디오 파일 이름을 로컬에서 검색합니다.</string>
     <string name="github_updates_onboarding_description">기본적으로 %1$s는 GitHub 릴리스 메타데이터를 하루에 최대 두 번 확인합니다. GitHub는 일반 연결 메타데이터를 수신하지만 실행 프로그램 콘텐츠는 수신하지 않습니다. 최신 릴리스가 있으면 업데이트 카드와 홈 헤더 아이콘이 나타납니다. 앱은 APK를 다운로드하거나 설치하지 않습니다. 정보에서 확인을 비활성화할 수 있습니다.</string>
     <string name="conversation_access">대화 액세스</string>
-    <string name="conversation_access_onboarding_description">선택적 알림 액세스는 메시지 및 이메일 대화를 강화합니다. 다른 알림 유형은 무시되며 원할 때 언제든지 접근 권한을 취소할 수 있습니다.</string>
     <string name="restricted_settings_onboarding_title">다운로드된 APK 설정</string>
     <string name="restricted_settings_onboarding_description">Android가 알림 액세스를 차단하는 경우 먼저 한 번 시도해 보세요. 그런 다음 MinkLauncher의 앱 정보 메뉴에서 제한된 설정을 허용하고 알림 액세스로 돌아갑니다.</string>
     <string name="mink_day_usage_onboarding_description">선택적 사용 액세스는 선택한 앱의 포그라운드 시간과 실행 횟수를 전적으로 이 기기에서 측정합니다.</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink Assistant는 마이크, 통화 기록, 화면 읽기 또는 화면 컨텍스트 액세스를 요청하지 않습니다. Android는 보조 역할의 일부로 SMS 보내기를 부여할 수 있습니다. %1$s는 수신자를 선택하고 메시지를 작성한 후 작업을 누른 후 일회성 @ 메시지에만 사용합니다. 대화 답글은 원본 앱에 유지되며 RCS 설정은 변경되지 않습니다.</string>
     <string name="manage_assistant">어시스턴트 관리</string>
     <string name="enable_conversations">대화를 활성화하시겠습니까?</string>
-    <string name="conversations_disclosure_one">Android 알림 액세스를 통해 %1$s는 활성 메시지 및 이메일 알림을 읽고 이를 대화로 그룹화하며 원래 앱이 응답 작업을 제공할 때 인라인 응답을 제공할 수 있습니다.</string>
-    <string name="conversations_disclosure_two">메시지 및 이메일 외부의 알림은 무시됩니다. 대화 내용과 답글은 메모리에만 보관됩니다. %1$s에 의해 저장되거나 업로드되거나 Katoa Apps로 전송되지 않습니다.</string>
-    <string name="conversations_disclosure_three">응답은 알림을 생성한 앱으로 직접 전달됩니다. Android 설정에서 언제든지 액세스 권한을 취소할 수 있습니다.</string>
+    <string name="conversations_disclosure_one">Android 알림 액세스를 통해 %1$s는 활성 메시지와 이메일 알림을 읽고 대화로 묶고, 즐겨찾기를 강조하고, 인라인 답장을 제공하며, 향후 Smart Compose 메시지를 처리할 수 있는 앱, 프로필, 채팅을 학습합니다.</string>
+    <string name="conversations_disclosure_two">메시지와 이메일 이외의 알림은 무시됩니다. 메시지 내용과 답장은 메모리에만 유지되며 저장, 업로드, 판매, 공유되거나 Katoa Apps로 전송되지 않습니다. %1$s는 저장된 경로를 알아볼 수 있도록 이 기기에 암호화된 경로 연결과 제공업체 라벨을 보관할 수 있지만, 라벨을 사용해 수신자를 추측하지 않습니다.</string>
+    <string name="conversations_disclosure_three">실시간 알림 답장 작업은 이 기기에만 남고 백업되거나 동기화되지 않으며, 작업을 만든 앱에만 전달됩니다. 학습된 경로는 로컬 데이터 관리 &gt; Smart Compose에서 지우거나 Android 설정에서 언제든지 알림 액세스를 취소할 수 있습니다.</string>
     <string name="restricted_settings_setup_intro">Google Play 외부에 설치되었습니까? Android 13 이상에서는 MinkLauncher에 대해 제한된 설정을 허용할 때까지 알림 액세스 스위치를 비활성화할 수 있습니다.</string>
     <string name="restricted_settings_example_description">제한된 설정 허용 메뉴 항목을 보여주는 앱 정보 화면 예시</string>
     <string name="restricted_settings_example_caption">예시일 뿐입니다. 휴대폰의 앱 정보 화면이 다르게 보일 수 있습니다.</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">Mink가 삭제할 로컬 저장 기능 데이터를 선택하세요. 앱을 제거하거나 다른 앱이 소유한 데이터를 삭제하지 않습니다.</string>
     <string name="contact_data">연락처 데이터</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">메시지 앱을 통해 전송할 때 사용하는 저장된 대화 연결입니다.</string>
+    <string name="smart_compose_data_description">Smart Compose가 사용하는 암호화된 앱, 프로필, 채팅 연결과 제공업체 라벨입니다. 이 기기에만 저장되며 메시지 본문과 미리보기는 저장되지 않습니다.</string>
     <string name="clear_smart_compose_data_title">Smart Compose 데이터를 삭제할까요?</string>
-    <string name="clear_smart_compose_data_message">Mink가 저장된 대화 연결을 삭제합니다. 연락처와 메시지는 삭제되지 않습니다.</string>
+    <string name="clear_smart_compose_data_message">Mink가 암호화된 학습 경로, 제공업체 라벨, 실시간 답장 액세스를 삭제합니다. 연락처, 메시지, 즐겨찾기, 선호 메시지 선택은 유지됩니다.</string>
     <string name="clear_data">데이터 삭제</string>
     <string name="smart_compose_data_cleared">Smart Compose 데이터를 삭제했습니다</string>
     <string name="smart_compose_data_clear_failed">Smart Compose 데이터를 삭제할 수 없습니다</string>

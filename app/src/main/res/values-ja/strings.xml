@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">ダブルタップロックにはAndroid 9以降が必要です</string>
     <string name="conversations">会話センター</string>
     <string name="active_conversations">アクティブなメッセージ</string>
-    <string name="conversation_access_local_description">%1$s は、アクティブなメッセージと電子メールの会話を表示し、元のアプリを通じて返信を送信するためにのみ、Android 通知アクセスを使用します。コンテンツはこのデバイスに残り、Katoa Apps に送信されることはありません。</string>
+    <string name="conversation_access_local_description">%1$s は Android の通知アクセスを使用して、アクティブなメッセージとメールの会話を表示し、お気に入りを強調し、元のアプリから返信し、この端末だけに保存される暗号化済み Smart Compose ルートを学習します。メッセージ内容が Katoa Apps に送信されることはありません。</string>
     <string name="reply_unavailable">返信不可</string>
     <string name="send_reply">返信を送信</string>
     <string name="settings">設定</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">オプションのアクセスでは、写真、ビデオ、およびオーディオのファイル名をローカルで検索します。</string>
     <string name="github_updates_onboarding_description">デフォルトでは、%1$s は GitHub リリース メタデータを 1 日に最大 2 回チェックします。 GitHub は通常の接続メタデータを受信しますが、ランチャー コンテンツは受信しません。新しいリリースが存在する場合は、更新カードとホーム ヘッダー アイコンが表示されます。アプリは APK をダウンロードしたりインストールしたりしません。 「バージョン情報」でチェックを無効にすることができます。</string>
     <string name="conversation_access">会話アクセス</string>
-    <string name="conversation_access_onboarding_description">オプションの通知アクセスにより、メッセージや電子メールでの会話が強化されます。他の種類の通知は無視され、必要に応じていつでもアクセスを取り消すことができます。</string>
     <string name="restricted_settings_onboarding_title">ダウンロードしたAPKセットアップ</string>
     <string name="restricted_settings_onboarding_description">Android が通知アクセスをブロックする場合は、まず一度試してください。次に、MinkLauncher のアプリ情報メニューから制限付き設定を許可し、通知アクセスに戻ります。</string>
     <string name="mink_day_usage_onboarding_description">オプションの使用状況アクセスでは、このデバイス全体で、選択したアプリのフォアグラウンド時間と起動回数が測定されます。</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink アシスタントは、マイク、通話ログ、画面読み取り、または画面コンテキスト アクセスを要求しません。 Android は、アシスタントの役割の一部として SMS の送信を付与できます。 %1$s は、受信者を選択し、メッセージを書き込み、アクションを押した後の 1 回限りの @ メッセージにのみ使用します。会話の返信はソース アプリに残り、RCS 設定は変更されません。</string>
     <string name="manage_assistant">アシスタントの管理</string>
     <string name="enable_conversations">会話を有効にしますか?</string>
-    <string name="conversations_disclosure_one">Android 通知アクセスにより、%1$s はアクティブなメッセージと電子メール通知を読み取り、それらを会話にグループ化し、元のアプリが返信アクションを提供するときにインライン返信を提供できるようになります。</string>
-    <string name="conversations_disclosure_two">メッセージや電子メール以外の通知は無視されます。会話内容と返信は記憶のみに残ります。これらは、%1$s によって保存、アップロード、または Katoa Apps に送信されることはありません。</string>
-    <string name="conversations_disclosure_three">返信は、通知を作成したアプリに直接渡されます。 Android 設定でいつでもアクセスを取り消すことができます。</string>
+    <string name="conversations_disclosure_one">Android の通知アクセスにより、%1$s はアクティブなメッセージとメール通知を読み取り、会話としてまとめ、お気に入りを強調し、インライン返信を提供し、今後の Smart Compose メッセージを処理できるアプリ、プロファイル、チャットを学習します。</string>
+    <string name="conversations_disclosure_two">メッセージとメール以外の通知は無視されます。メッセージ内容と返信はメモリ内だけに保持され、保存、アップロード、販売、共有、Katoa Apps への送信は行われません。%1$s は保存済みルートを識別できるよう、この端末に暗号化済みルートの関連付けとプロバイダーラベルを保持することがありますが、ラベルから受信者を推測することはありません。</string>
+    <string name="conversations_disclosure_three">通知のライブ返信アクションはこの端末内だけに残り、バックアップや同期はされず、作成元のアプリにだけ渡されます。学習済みルートは「ローカルデータを管理」&gt;「Smart Compose」で消去でき、通知アクセスは Android 設定でいつでも取り消せます。</string>
     <string name="restricted_settings_setup_intro">Google Play の外部にインストールされていますか? Android 13 以降では、MinkLauncher の制限された設定を許可するまで、通知アクセス スイッチが無効になる場合があります。</string>
     <string name="restricted_settings_example_description">「制限付き設定を許可」メニュー項目を示すアプリ情報画面の例</string>
     <string name="restricted_settings_example_caption">あくまで例です。携帯電話のアプリ情報画面が異なる場合があります。</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">Mink に消去させるローカル保存の機能データを選択します。アプリのアンインストールや、他のアプリが所有するデータの消去は行いません。</string>
     <string name="contact_data">連絡先データ</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">メッセージアプリから送信するために使用する、保存済みの会話接続。</string>
+    <string name="smart_compose_data_description">Smart Compose が使用する暗号化済みのアプリ、プロファイル、チャット接続とプロバイダーラベル。この端末だけに保存され、メッセージ本文やプレビューは保存されません。</string>
     <string name="clear_smart_compose_data_title">Smart Compose のデータを消去しますか？</string>
-    <string name="clear_smart_compose_data_message">Mink は保存済みの会話接続を消去します。連絡先やメッセージは削除されません。</string>
+    <string name="clear_smart_compose_data_message">Mink は暗号化済みの学習ルート、プロバイダーラベル、ライブ返信アクセスを削除します。連絡先、メッセージ、お気に入り、優先メッセージ設定は残ります。</string>
     <string name="clear_data">データを消去</string>
     <string name="smart_compose_data_cleared">Smart Compose のデータを消去しました</string>
     <string name="smart_compose_data_clear_failed">Smart Compose のデータを消去できませんでした</string>

@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">ڈبل ٹیپ لاک کے لیے Android 9 یا جدید تر درکار ہے۔</string>
     <string name="conversations">گفتگو کا مرکز</string>
     <string name="active_conversations">فعال پیغامات</string>
-    <string name="conversation_access_local_description">%1$s Android نوٹیفکیشن تک رسائی کا استعمال صرف فعال پیغام اور ای میل گفتگو دکھانے اور ابتدائی ایپس کے ذریعے جواب بھیجنے کے لیے کرتا ہے۔ مواد اس ڈیوائس پر موجود رہتا ہے اور کبھی بھی Katoa Apps کو نہیں بھیجا جاتا ہے۔</string>
+    <string name="conversation_access_local_description">%1$s فعال پیغام اور ای میل گفتگو دکھانے، پسندیدہ رابطوں کو نمایاں کرنے، اصل ایپس کے ذریعے جواب دینے اور صرف اس ڈیوائس پر رہنے والے مرموز Smart Compose راستے سیکھنے کے لیے Android نوٹیفکیشن رسائی استعمال کرتا ہے۔ پیغام کا مواد کبھی Katoa Apps کو نہیں بھیجا جاتا۔</string>
     <string name="reply_unavailable">جواب دستیاب نہیں ہے۔</string>
     <string name="send_reply">جواب بھیجیں۔</string>
     <string name="settings">ترتیبات</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">اختیاری رسائی تصویر، ویڈیو، اور آڈیو فائل ناموں کو مقامی طور پر تلاش کرتی ہے۔</string>
     <string name="github_updates_onboarding_description">پہلے سے طے شدہ طور پر، %1$s GitHub ریلیز میٹا ڈیٹا کو دن میں زیادہ سے زیادہ دو بار چیک کرتا ہے۔ GitHub عام کنکشن میٹا ڈیٹا حاصل کرتا ہے، لیکن لانچر کا کوئی مواد نہیں ہے۔ نئی ریلیز ہونے پر ایک اپ ڈیٹ کارڈ اور ہوم ہیڈر کا آئیکن ظاہر ہوتا ہے۔ ایپ کبھی بھی APK ڈاؤن لوڈ یا انسٹال نہیں کرتی ہے۔ آپ About میں چیک کو غیر فعال کر سکتے ہیں۔</string>
     <string name="conversation_access">بات چیت تک رسائی</string>
-    <string name="conversation_access_onboarding_description">اختیاری اطلاع رسائی پیغامات اور ای میل گفتگو کو طاقت دیتی ہے۔ اطلاع کی دیگر اقسام کو نظر انداز کر دیا جاتا ہے، اور آپ جب چاہیں رسائی منسوخ کر سکتے ہیں۔</string>
     <string name="restricted_settings_onboarding_title">ڈاؤن لوڈ کردہ APK سیٹ اپ</string>
     <string name="restricted_settings_onboarding_description">اگر Android نوٹیفکیشن تک رسائی کو روکتا ہے، تو پہلے اسے ایک بار آزمائیں۔ پھر MinkLauncher کے ایپ انفارمیشن مینو سے محدود سیٹنگز کی اجازت دیں اور نوٹیفکیشن تک رسائی پر واپس جائیں۔</string>
     <string name="mink_day_usage_onboarding_description">اختیاری استعمال تک رسائی آپ کے منتخب کردہ ایپس کے لیے پیش منظر کے وقت اور لانچ کی گنتی کی پیمائش کرتی ہے، مکمل طور پر اس ڈیوائس پر۔</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink اسسٹنٹ مائکروفون، کال لاگ، اسکرین ریڈنگ، یا اسکرین سیاق و سباق تک رسائی کی درخواست نہیں کرتا ہے۔ Android اسسٹنٹ رول کے حصے کے طور پر SMS بھیجنے کی اجازت دے سکتا ہے۔ %1$s اسے صرف ایک بار @ پیغامات کے لیے استعمال کرتا ہے جب آپ وصول کنندہ کا انتخاب کرتے ہیں، پیغام لکھتے ہیں، اور ایکشن کو دباتے ہیں۔ گفتگو کے جوابات ان کی سورس ایپ کے ساتھ رہتے ہیں، اور RCS سیٹنگز کبھی تبدیل نہیں ہوتی ہیں۔</string>
     <string name="manage_assistant">اسسٹنٹ کا نظم کریں۔</string>
     <string name="enable_conversations">بات چیت کو فعال کریں؟</string>
-    <string name="conversations_disclosure_one">Android اطلاع تک رسائی %1$s کو فعال پیغام اور ای میل اطلاعات کو پڑھنے، انہیں بات چیت میں گروپ کرنے، اور شروع کرنے والی ایپ جوابی کارروائی فراہم کرنے پر ان لائن جواب پیش کرنے دیتی ہے۔</string>
-    <string name="conversations_disclosure_two">پیغامات اور ای میل سے باہر کی اطلاعات کو نظر انداز کر دیا جاتا ہے۔ بات چیت کے مواد اور جوابات کو صرف میموری میں رکھا جاتا ہے۔ وہ %1$s کے ذریعے ذخیرہ نہیں کیے جاتے، اپ لوڈ کیے جاتے ہیں، یا Katoa Apps پر بھیجے جاتے ہیں۔</string>
-    <string name="conversations_disclosure_three">جوابات براہ راست اس ایپ کے حوالے کیے جاتے ہیں جس نے نوٹیفکیشن بنایا تھا۔ آپ Android ترتیبات میں کسی بھی وقت رسائی منسوخ کر سکتے ہیں۔</string>
+    <string name="conversations_disclosure_one">Android نوٹیفکیشن رسائی %1$s کو فعال پیغام اور ای میل نوٹیفکیشن پڑھنے، انہیں گفتگو میں گروپ کرنے، پسندیدہ رابطوں کو نمایاں کرنے، اِن لائن جواب دینے اور یہ سیکھنے دیتی ہے کہ آئندہ Smart Compose پیغام کون سی ایپ، پروفائل اور چیٹ سنبھال سکتی ہے۔</string>
+    <string name="conversations_disclosure_two">پیغام اور ای میل کے علاوہ نوٹیفکیشن نظر انداز کیے جاتے ہیں۔ پیغام کا مواد اور جواب صرف میموری میں رہتے ہیں؛ انہیں محفوظ، اپ لوڈ، فروخت، شیئر یا Katoa Apps کو نہیں بھیجا جاتا۔ %1$s محفوظ راستے پہچاننے کے لیے اس ڈیوائس پر مرموز راستہ تعلق اور فراہم کنندہ لیبل رکھ سکتا ہے، مگر لیبل سے کبھی وصول کنندہ کا اندازہ نہیں لگایا جاتا۔</string>
+    <string name="conversations_disclosure_three">براہ راست نوٹیفکیشن جوابی کارروائیاں اسی ڈیوائس پر رہتی ہیں، کبھی بیک اپ یا سنک نہیں ہوتیں، اور صرف انہیں بنانے والی ایپ کو دی جاتی ہیں۔ سیکھے گئے راستے مقامی ڈیٹا کا نظم کریں &gt; Smart Compose میں صاف کریں یا Android ترتیبات میں کسی بھی وقت نوٹیفکیشن رسائی منسوخ کریں۔</string>
     <string name="restricted_settings_setup_intro">Google Play کے باہر انسٹال ہے؟ Android 13 اور جدید تر نوٹیفکیشن تک رسائی کے سوئچ کو غیر فعال کر سکتا ہے جب تک کہ آپ MinkLauncher کے لیے محدود ترتیبات کی اجازت نہ دیں۔</string>
     <string name="restricted_settings_example_description">ممنوعہ ترتیبات کے مینو آئٹم کی اجازت دینے والی ایپ کی معلومات کی اسکرین کی مثال</string>
     <string name="restricted_settings_example_caption">صرف مثال۔ آپ کے فون کی ایپ کی معلومات کی سکرین مختلف نظر آ سکتی ہے۔</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">منتخب کریں کہ Mink مقامی طور پر محفوظ کردہ کون سا فیچر ڈیٹا بھول جائے۔ اس سے ایپس اَن انسٹال نہیں ہوں گی اور نہ ہی دوسری ایپس کا ڈیٹا صاف ہوگا۔</string>
     <string name="contact_data">رابطوں کا ڈیٹا</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">آپ کی میسجنگ ایپس کے ذریعے بھیجنے کے لیے استعمال ہونے والے محفوظ گفتگو کنکشنز۔</string>
+    <string name="smart_compose_data_description">Smart Compose کے زیر استعمال مرموز ایپ، پروفائل اور چیٹ کنکشن اور فراہم کنندہ لیبل، جو صرف اس ڈیوائس پر رہتے ہیں۔ پیغام کا متن اور پیش منظر یہاں کبھی محفوظ نہیں ہوتا۔</string>
     <string name="clear_smart_compose_data_title">Smart Compose کا ڈیٹا صاف کریں؟</string>
-    <string name="clear_smart_compose_data_message">Mink محفوظ گفتگو کنکشنز بھول جائے گا۔ آپ کے رابطے اور پیغامات حذف نہیں ہوں گے۔</string>
+    <string name="clear_smart_compose_data_message">Mink مرموز سیکھے گئے راستے، فراہم کنندہ لیبل اور براہ راست جواب تک رسائی حذف کر دے گا۔ آپ کے رابطے، پیغامات، پسندیدہ رابطے اور ترجیحی میسجنگ انتخاب برقرار رہیں گے۔</string>
     <string name="clear_data">ڈیٹا صاف کریں</string>
     <string name="smart_compose_data_cleared">Smart Compose کا ڈیٹا صاف کر دیا گیا</string>
     <string name="smart_compose_data_clear_failed">Smart Compose کا ڈیٹا صاف نہیں ہو سکا</string>

@@ -290,7 +290,7 @@
     <string name="double_tap_lock_requires_android_9">双击锁需要 Android 9 或更新版本</string>
     <string name="conversations">对话中心</string>
     <string name="active_conversations">活跃消息</string>
-    <string name="conversation_access_local_description">%1$s 仅使用 Android 通知访问来显示活动消息和电子邮件对话并通过原始应用程序发送回复。内容保留在此设备上，并且永远不会发送到 Katoa Apps。</string>
+    <string name="conversation_access_local_description">%1$s 使用 Android 通知访问来显示活动消息和电子邮件会话、突出显示收藏联系人、通过原应用回复，并学习仅保存在此设备上的加密 Smart Compose 路由。消息内容绝不会发送给 Katoa Apps。</string>
     <string name="reply_unavailable">无法回复</string>
     <string name="send_reply">发送回复</string>
     <string name="settings">设置</string>
@@ -498,7 +498,6 @@
     <string name="media_onboarding_description">可选访问在本地搜索照片、视频和音频文件名。</string>
     <string name="github_updates_onboarding_description">默认情况下，%1$s 每天最多检查两次 GitHub 发布元数据。 GitHub 接收正常的连接元数据，但没有启动器内容。当存在较新版本时，会出现更新卡和主页标题图标；该应用程序从不下载或安装 APK。您可以在“关于”中禁用检查。</string>
     <string name="conversation_access">对话访问</string>
-    <string name="conversation_access_onboarding_description">可选的通知访问支持消息和电子邮件对话。其他通知类型将被忽略，您可以随时撤销访问权限。</string>
     <string name="restricted_settings_onboarding_title">下载的 APK 设置</string>
     <string name="restricted_settings_onboarding_description">如果Android阻止通知访问，请先尝试一次。然后允许 MinkLauncher 的应用程序信息菜单中的受限设置并返回到通知访问。</string>
     <string name="mink_day_usage_onboarding_description">可选使用访问完全在此设备上测量您选择的应用程序的前台时间和启动次数。</string>
@@ -725,9 +724,9 @@
     <string name="assistant_disclosure_three">Mink Assistant 不请求麦克风、通话记录、屏幕阅读或屏幕上下文访问。 Android 可以授予 Send SMS 作为助理角色的一部分； %1$s 仅在您选择收件人、编写消息并按下操作后将其用于一次性 @ 消息。对话回复保留在其源应用程序中，并且 RCS 设置永远不会更改。</string>
     <string name="manage_assistant">管理助理</string>
     <string name="enable_conversations">启用对话？</string>
-    <string name="conversations_disclosure_one">Android 通知访问权限允许 %1$s 读取活动消息和电子邮件通知，将它们分组到对话中，并在原始应用程序提供回复操作时提供内联回复。</string>
-    <string name="conversations_disclosure_two">消息和电子邮件之外的通知将被忽略。对话内容和回复仅保存在内存中。它们不由 %1$s 存储、上传或发送到 Katoa Apps。</string>
-    <string name="conversations_disclosure_three">回复将直接发送至创建通知的应用程序。您可以随时在 Android 设置中撤销访问权限。</string>
+    <string name="conversations_disclosure_one">Android 通知访问允许 %1$s 读取活动消息和电子邮件通知、将其归入会话、突出显示收藏联系人、提供内联回复，并学习哪个应用、配置文件和聊天可以处理之后的 Smart Compose 消息。</string>
+    <string name="conversations_disclosure_two">消息和电子邮件以外的通知会被忽略。消息内容和回复只保留在内存中；不会被存储、上传、出售、共享或发送给 Katoa Apps。%1$s 可能在此设备上保留加密的路由关联和提供商标签，方便您识别已保存的路由，但绝不会使用标签猜测收件人。</string>
+    <string name="conversations_disclosure_three">实时通知回复操作保留在此设备上，绝不会备份或同步，并且只会交给创建它们的应用。您可以在“管理本地数据”&gt;“Smart Compose”中清除已学习的路由，也可以随时在 Android 设置中撤销通知访问权限。</string>
     <string name="restricted_settings_setup_intro">安装在 Google Play 外部？ Android 13 及更高版本可能会禁用通知访问开关，直到您允许 MinkLauncher 的限制设置。</string>
     <string name="restricted_settings_example_description">显示“允许受限设置”菜单项的示例应用程序信息屏幕</string>
     <string name="restricted_settings_example_caption">仅作为示例。您手机的应用程序信息屏幕可能看起来有所不同。</string>
@@ -1139,9 +1138,9 @@
     <string name="manage_local_data_description">选择要让 Mink 忘记的本地功能数据。这不会卸载应用，也不会清除其他应用拥有的数据。</string>
     <string name="contact_data">联系人数据</string>
     <string name="smart_compose">Smart Compose</string>
-    <string name="smart_compose_data_description">用于通过消息应用发送信息的已保存会话连接。</string>
+    <string name="smart_compose_data_description">Smart Compose 使用的加密应用、配置文件和聊天连接及提供商标签，仅保存在此设备上。这里绝不会保存消息正文或预览。</string>
     <string name="clear_smart_compose_data_title">清除 Smart Compose 数据？</string>
-    <string name="clear_smart_compose_data_message">Mink 将忘记已保存的会话连接。不会删除你的联系人或消息。</string>
+    <string name="clear_smart_compose_data_message">Mink 将删除加密的已学习路由、提供商标签和实时回复访问。您的联系人、消息、收藏联系人和首选消息设置会保留。</string>
     <string name="clear_data">清除数据</string>
     <string name="smart_compose_data_cleared">Smart Compose 数据已清除</string>
     <string name="smart_compose_data_clear_failed">无法清除 Smart Compose 数据</string>
