@@ -3,6 +3,7 @@ package com.katoaapps.openminilaunch.features.contacts
 import android.content.Context
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
@@ -22,6 +23,29 @@ internal enum class FavoriteIntegratedContactAddResult {
     FAILED,
 }
 
+internal sealed interface FavoriteShortcutMutationResult {
+    val favoriteId: FavoriteContactId.Integrated?
+
+    data class Added(override val favoriteId: FavoriteContactId.Integrated) :
+        FavoriteShortcutMutationResult
+
+    data class Attached(override val favoriteId: FavoriteContactId.Integrated) :
+        FavoriteShortcutMutationResult
+
+    data class AlreadyAttached(override val favoriteId: FavoriteContactId.Integrated) :
+        FavoriteShortcutMutationResult
+
+    data class Detached(override val favoriteId: FavoriteContactId.Integrated) :
+        FavoriteShortcutMutationResult
+
+    data class NeedsRemovalConfirmation(override val favoriteId: FavoriteContactId.Integrated) :
+        FavoriteShortcutMutationResult
+
+    data object Failed : FavoriteShortcutMutationResult {
+        override val favoriteId: FavoriteContactId.Integrated? = null
+    }
+}
+
 /**
  * Encrypted local ownership for favorites connected to provider-owned conversations or calls.
  * Portable exports carry a deliberately readable copy after an explicit privacy warning; the
@@ -36,6 +60,9 @@ internal class FavoriteIntegratedContactStore(
 
     @Synchronized
     fun contacts(): List<FavoriteIntegratedContact> = allContacts()
+
+    @Synchronized
+    fun clear(): Boolean = save(emptyList())
 
     @Synchronized
     fun add(
@@ -56,6 +83,90 @@ internal class FavoriteIntegratedContactStore(
                 FavoriteIntegratedContactNameSource.USER
             },
         )
+    }
+
+    /**
+     * Stars one exact shortcut without display-name matching. A known favorite may be enriched,
+     * while an unclaimed endpoint creates one new favorite with an explicit person/group kind.
+     */
+    @Synchronized
+    fun addOrAttachShortcut(
+        shortcut: LauncherShortcutTarget,
+        displayName: String = shortcut.label,
+        kind: FavoriteIntegratedContactKind,
+        existingFavoriteId: FavoriteContactId.Integrated? = null,
+    ): FavoriteShortcutMutationResult {
+        val endpoint = shortcut.toIntegratedEndpoint()
+        val current = allContacts()
+        current.firstOrNull { contact ->
+            contact.endpoints.any { it.identity == endpoint.identity }
+        }?.let { existing ->
+            return FavoriteShortcutMutationResult.AlreadyAttached(existing.id)
+        }
+
+        if (existingFavoriteId != null) {
+            val index = current.indexOfFirst { it.id == existingFavoriteId }
+            if (index == -1) return FavoriteShortcutMutationResult.Failed
+            val existing = current[index]
+            if (existing.kind != kind || existing.endpoints.size >= MAX_ENDPOINTS_PER_FAVORITE) {
+                return FavoriteShortcutMutationResult.Failed
+            }
+            val updated = current.toMutableList().apply {
+                this[index] = existing.copy(endpoints = existing.endpoints + endpoint)
+            }
+            return if (save(updated)) {
+                FavoriteShortcutMutationResult.Attached(existing.id)
+            } else {
+                FavoriteShortcutMutationResult.Failed
+            }
+        }
+
+        val cleanName = displayName.cleanFavoriteName()
+            ?: shortcut.label.cleanFavoriteName()
+            ?: return FavoriteShortcutMutationResult.Failed
+        val id = FavoriteContactId.Integrated(UUID.randomUUID().toString())
+        val updated = current + FavoriteIntegratedContact(
+            id = id,
+            displayName = cleanName,
+            endpoints = listOf(endpoint),
+            nameSource = if (cleanName == shortcut.label.cleanFavoriteName()) {
+                FavoriteIntegratedContactNameSource.PROVIDER
+            } else {
+                FavoriteIntegratedContactNameSource.USER
+            },
+            kind = kind,
+        )
+        return if (save(updated)) {
+            FavoriteShortcutMutationResult.Added(id)
+        } else {
+            FavoriteShortcutMutationResult.Failed
+        }
+    }
+
+    /** Detaches only the starred shortcut and refuses to silently delete richer favorite data. */
+    @Synchronized
+    fun detachShortcut(
+        id: FavoriteContactId.Integrated,
+        shortcut: LauncherShortcutTarget,
+    ): FavoriteShortcutMutationResult {
+        val endpointIdentity = shortcut.toIntegratedEndpoint().identity
+        val current = allContacts()
+        val index = current.indexOfFirst { it.id == id }
+        if (index == -1) return FavoriteShortcutMutationResult.Failed
+        val existing = current[index]
+        val remaining = existing.endpoints.filterNot { it.identity == endpointIdentity }
+        if (remaining.size == existing.endpoints.size) return FavoriteShortcutMutationResult.Failed
+        if (remaining.isEmpty() && existing.callEndpoint == null) {
+            return FavoriteShortcutMutationResult.NeedsRemovalConfirmation(id)
+        }
+        val updated = current.toMutableList().apply {
+            this[index] = existing.copy(endpoints = remaining)
+        }
+        return if (save(updated)) {
+            FavoriteShortcutMutationResult.Detached(id)
+        } else {
+            FavoriteShortcutMutationResult.Failed
+        }
     }
 
     /** Adds a favorite through a provider contract that accepts an explicit recipient address. */
@@ -193,6 +304,7 @@ internal class FavoriteIntegratedContactStore(
                 (contact.endpoints.isEmpty() && contact.callEndpoint == null) ||
                 contact.endpoints.any { !it.isValid() } ||
                 contact.callEndpoint?.isValid() == false ||
+                !contact.hasValidKindShape() ||
                 merged.any { it.id == contact.id } ||
                 contact.endpoints.any { endpoint -> merged.hasEndpoint(endpoint, excluding = null) } ||
                 contact.callEndpoint?.let { merged.hasCallEndpoint(it, excluding = null) } == true
@@ -303,6 +415,7 @@ internal class FavoriteIntegratedContactStore(
         ?: persistence.load().also { cachedContacts = it }
 
     private companion object {
+        const val MAX_ENDPOINTS_PER_FAVORITE = 8
         const val ENCRYPTED_FILE_NAME = "favorite_integrated_contacts_v1.enc"
         const val KEY_ALIAS = "mink.favorite-integrated-contacts.aes-gcm.v1"
 

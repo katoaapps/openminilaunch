@@ -1,6 +1,5 @@
 package com.katoaapps.openminilaunch.features.conversations
 
-import com.katoaapps.openminilaunch.model.FavoriteContact
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 
 internal data class FavoriteConversationAttention(
@@ -9,38 +8,45 @@ internal data class FavoriteConversationAttention(
     val colorArgb: Int,
 )
 
+private data class RankedFavoriteAttention(
+    val favoriteRank: Int,
+    val attention: FavoriteConversationAttention,
+)
+
 /**
- * Resolves only stable Android-contact, conversation-shortcut, and opaque provider-address identities.
- * Display names are intentionally never used as identity because they are neither unique nor stable.
+ * Produces one pending attention state per exact favorite/message match. Identity resolution happens
+ * before this function so the Home indicator cannot create its own cross-provider correlation.
  */
 internal fun pendingFavoriteConversationAttention(
-    conversations: List<NotificationConversation>,
-    orderedFavorites: List<FavoriteContact>,
+    messages: List<NotificationConversation>,
+    matches: Map<String, FavoriteMessageMatch>,
     defaultColorArgb: Int,
     acknowledgedThrough: (String) -> Long,
     colorFor: (FavoriteContactId) -> Int?,
-): List<FavoriteConversationAttention> = buildList {
-    val claimedConversationIds = mutableSetOf<String>()
-    orderedFavorites.forEach { favorite ->
-        val conversation = conversations
-            .asSequence()
-            .filterNot { it.id in claimedConversationIds }
-            .filter(favorite::matchesConversation)
-            .filter { conversation ->
-                shouldShowConversationAttention(
-                    latestActivityAt = conversationActivityAt(conversation),
-                    acknowledgedThrough = acknowledgedThrough(conversation.id),
-                )
-            }
-            .maxByOrNull(::conversationActivityAt)
-            ?: return@forEach
-        claimedConversationIds += conversation.id
-        add(
-            FavoriteConversationAttention(
-                favoriteId = favorite.id,
-                conversationId = conversation.id,
-                colorArgb = colorFor(favorite.id) ?: defaultColorArgb,
-            ),
-        )
-    }
+): List<FavoriteConversationAttention> {
+    val messagesById = messages.associateBy(NotificationConversation::id)
+    return matches.entries
+        .groupBy { entry -> entry.value.favoriteId }
+        .mapNotNull { (favoriteId, messageMatches) ->
+            val latestUnreadMessage = messageMatches.asSequence()
+                .mapNotNull { entry -> messagesById[entry.key] }
+                .filter { message ->
+                    shouldShowConversationAttention(
+                        latestActivityAt = conversationActivityAt(message),
+                        acknowledgedThrough = acknowledgedThrough(message.id),
+                    )
+                }
+                .maxByOrNull(::conversationActivityAt)
+                ?: return@mapNotNull null
+            RankedFavoriteAttention(
+                favoriteRank = messageMatches.minOf { entry -> entry.value.favoriteRank },
+                attention = FavoriteConversationAttention(
+                    favoriteId = favoriteId,
+                    conversationId = latestUnreadMessage.id,
+                    colorArgb = colorFor(favoriteId) ?: defaultColorArgb,
+                ),
+            )
+        }
+        .sortedBy(RankedFavoriteAttention::favoriteRank)
+        .map(RankedFavoriteAttention::attention)
 }

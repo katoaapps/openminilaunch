@@ -3,12 +3,17 @@ package com.katoaapps.openminilaunch.ui.magic
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.katoaapps.openminilaunch.R
-import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
-import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
 import com.katoaapps.openminilaunch.features.ai.AiProviderOption
 import com.katoaapps.openminilaunch.features.messaging.MessageDraft
+import com.katoaapps.openminilaunch.features.messaging.MessagingProviderCatalog
+import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteCandidate
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
 import com.katoaapps.openminilaunch.model.LaunchableApp
+import com.katoaapps.openminilaunch.ui.magic.communication.AutomaticMessageRouteChoiceDialog
+import com.katoaapps.openminilaunch.ui.magic.communication.AutomaticMessagingClientChoiceDialog
+import com.katoaapps.openminilaunch.ui.magic.communication.ManualMessageRouteChoices
 import com.katoaapps.openminilaunch.ui.magic.communication.NewMessageChooserDialog
 import com.katoaapps.openminilaunch.ui.onboarding.FileSearchScopeDialog
 import com.katoaapps.openminilaunch.ui.settings.AiProviderPickerDialog
@@ -75,8 +80,14 @@ internal fun MagicDraftDialogHost(
 @Composable
 internal fun MagicPickerDialogHost(
     messageDraft: MessageDraft?,
+    automaticRouteCandidates: List<SmartComposeRouteCandidate>?,
+    automaticClientChoices: List<FavoriteMessagingClient>?,
     messagingOptions: List<MessagingProviderOption>,
     messagingOptionsLoaded: Boolean,
+    manualSmartComposeRoutes: ManualMessageRouteChoices,
+    manualSmartComposeRoutesLoading: Boolean,
+    messagingSubmissionInFlight: Boolean,
+    messagingRecoveryMessage: String?,
     preferredMessagingPackage: String?,
     showAiPicker: Boolean,
     showAllAiApps: Boolean,
@@ -86,10 +97,20 @@ internal fun MagicPickerDialogHost(
     allAiAppsLoaded: Boolean,
     preferredAiPackage: String?,
     onMessagingProvider: (MessageDraft, MessagingProviderOption) -> Unit,
+    onManualMessagingClient: (MessageDraft, FavoriteMessagingClient) -> Unit,
+    onManualSmartComposeRoute: (MessageDraft, SmartComposeRouteCandidate) -> Unit,
     onMessagingDraftChange: (MessageDraft) -> Unit,
     onInstallMessagingProvider: (MessagingProviderOption) -> Unit,
     onSeeAllMessagingApps: (MessageDraft) -> Unit,
     onDismissMessaging: () -> Unit,
+    automaticRouteAppLabel: (String) -> String,
+    automaticRouteAppIcon: (String) -> android.graphics.drawable.Drawable?,
+    automaticRouteIsWorkProfile: (SmartComposeRouteCandidate) -> Boolean,
+    automaticRouteFallbackTitle: String?,
+    onAutomaticRoute: (SmartComposeRouteCandidate) -> Unit,
+    onDismissAutomaticRoutes: () -> Unit,
+    onAutomaticClient: (FavoriteMessagingClient) -> Unit,
+    onDismissAutomaticClients: () -> Unit,
     onSeeAllAiApps: () -> Unit,
     onAiProvider: (AiProviderOption) -> Unit,
     onInstallAiProvider: (AiProviderOption) -> Unit,
@@ -97,16 +118,55 @@ internal fun MagicPickerDialogHost(
     onAllAiApp: (LaunchableApp) -> Unit,
     onDismissAllAi: () -> Unit,
 ) {
+    automaticClientChoices?.let { clients ->
+        AutomaticMessagingClientChoiceDialog(
+            clients = clients,
+            appLabel = automaticRouteAppLabel,
+            appIcon = automaticRouteAppIcon,
+            onSelect = onAutomaticClient,
+            onDismiss = onDismissAutomaticClients,
+        )
+    }
+    automaticRouteCandidates?.let { candidates ->
+        AutomaticMessageRouteChoiceDialog(
+            candidates = candidates,
+            fallbackTitle = automaticRouteFallbackTitle.orEmpty(),
+            submitting = messagingSubmissionInFlight,
+            appLabel = automaticRouteAppLabel,
+            appIcon = automaticRouteAppIcon,
+            isWorkProfile = automaticRouteIsWorkProfile,
+            onSelect = onAutomaticRoute,
+            onDismiss = onDismissAutomaticRoutes,
+        )
+    }
     messageDraft?.let { draft ->
+        val initialProviderId = when {
+            draft.providerRouteOverridden && draft.conversationPackage == null ->
+                MessagingProviderCatalog.SYSTEM_DEFAULT_PROVIDER_ID
+            draft.conversationPackage != null -> MessagingProviderCatalog.providerForPackage(
+                draft.conversationPackage,
+            )?.id
+            else -> MessagingProviderCatalog.providerForPackage(preferredMessagingPackage)?.id
+        } ?: MessagingProviderCatalog.SYSTEM_DEFAULT_PROVIDER_ID
         NewMessageChooserDialog(
             draft = draft,
             options = messagingOptions,
             loading = !messagingOptionsLoaded,
-            initialProviderId = MessagingProviderCatalog.providerForPackage(
-                preferredMessagingPackage,
-            )?.id ?: MessagingProviderCatalog.SYSTEM_DEFAULT_PROVIDER_ID,
+            initialProviderId = initialProviderId,
+            linkedClients = manualSmartComposeRoutes.linkedClients,
+            preferredClientKey = manualSmartComposeRoutes.preferredClientKey,
+            smartComposeCandidates = manualSmartComposeRoutes.candidates,
+            preferredSmartComposeRouteId = manualSmartComposeRoutes.preferredRouteId?.value,
+            smartComposeRoutesLoading = manualSmartComposeRoutesLoading,
+            submitting = messagingSubmissionInFlight,
+            recoveryMessage = messagingRecoveryMessage,
+            smartComposeAppLabel = automaticRouteAppLabel,
+            smartComposeAppIcon = automaticRouteAppIcon,
+            smartComposeIsWorkProfile = automaticRouteIsWorkProfile,
             onMessageChange = onMessagingDraftChange,
             onProvider = onMessagingProvider,
+            onLinkedClient = onManualMessagingClient,
+            onSmartComposeRoute = onManualSmartComposeRoute,
             onInstall = onInstallMessagingProvider,
             onSeeAllApps = onSeeAllMessagingApps,
             onDismiss = onDismissMessaging,
@@ -144,6 +204,7 @@ internal fun MagicCommunicationDialogHost(
     callAutomatically: Boolean,
     smsDraft: MessageDraft?,
     assistantActive: Boolean,
+    smsSending: Boolean,
     onCallNow: (CommunicationRecipient) -> Unit,
     onChooseCallingApp: (CommunicationRecipient) -> Unit,
     onDismissCall: () -> Unit,
@@ -164,6 +225,7 @@ internal fun MagicCommunicationDialogHost(
         DirectSmsConfirmationDialog(
             draft = draft,
             assistantActive = assistantActive,
+            sending = smsSending,
             onSend = { onSendSms(draft) },
             onChooseMessagingApp = { onChooseMessagingApp(draft) },
             onDismiss = onDismissSms,
@@ -174,4 +236,9 @@ internal fun MagicCommunicationDialogHost(
 internal data class MessagingOptionsLoadState(
     val options: List<MessagingProviderOption> = emptyList(),
     val loaded: Boolean = false,
+)
+
+internal data class ManualMessageRoutesLoadState(
+    val choices: ManualMessageRouteChoices = ManualMessageRouteChoices(),
+    val loading: Boolean = false,
 )

@@ -1,28 +1,17 @@
 package com.katoaapps.openminilaunch.ui.conversations
 
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Forum
-import androidx.compose.material.icons.filled.NotificationsOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
@@ -31,48 +20,56 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
+import com.katoaapps.openminilaunch.features.contacts.FavoriteConversationShortcutStarResult
 import com.katoaapps.openminilaunch.features.conversations.ConversationNotificationStore
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.features.conversations.conversationActivityAt
-import com.katoaapps.openminilaunch.features.conversations.matchFavoriteConversations
-import com.katoaapps.openminilaunch.features.conversations.prioritizeFavoriteConversations
+import com.katoaapps.openminilaunch.features.conversations.matchDemoFavoriteMessages
+import com.katoaapps.openminilaunch.features.conversations.matchFavoriteMessages
+import com.katoaapps.openminilaunch.features.conversations.prioritizeFavoriteMessages
 import com.katoaapps.openminilaunch.features.conversations.shouldShowConversationAttention
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteContact
+import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.ui.components.PageHeader
 import com.katoaapps.openminilaunch.ui.settings.NotificationAccessDisclosureDialog
 import com.katoaapps.openminilaunch.ui.theme.Dimens
-import com.katoaapps.openminilaunch.ui.theme.Muted
 import com.katoaapps.openminilaunch.ui.theme.MinkFeatureColors
-import com.katoaapps.openminilaunch.ui.theme.Rust
-import com.katoaapps.openminilaunch.ui.theme.Sage
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
-private const val CONVERSATION_FEATURE_TOUR_ID = "conversation_feature_tour_v1"
+private data class FavoriteShortcutFlight(
+    val shortcut: LauncherShortcutTarget,
+    val start: Offset,
+)
 
-/** Embedded host state; content selection and reply drafts remain owned by Conversations. */
+/** Embedded host state; content selection and reply drafts remain owned by Conversation Center. */
 internal data class ConversationCenterUiState(
     val replyEditorActive: Boolean = false,
     val keyboardVisible: Boolean = false,
 )
 
-/** Conversations surface containing active messages and favorite people. */
+/** Container for the independent Messages, Favorites, and Shortcuts tabs. */
 @Composable
 internal fun ConversationCenterScreen(
     store: LauncherStore,
@@ -83,11 +80,16 @@ internal fun ConversationCenterScreen(
     embedded: Boolean = false,
     hostActive: Boolean = true,
     rootRequestToken: Int = 0,
+    featureTourRequestToken: Long = 0L,
+    onFeatureTourRequestHandled: () -> Unit = {},
     launcherKeyboardVisible: Boolean = false,
     onUiStateChanged: (ConversationCenterUiState) -> Unit = {},
 ) {
     val context = LocalContext.current
     val activity = context as ComponentActivity
+    val scope = rememberCoroutineScope()
+    val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
+    val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
     val shortcutsRevision by actions.launcherShortcutsRevision.collectAsState()
     val demoModeEnabled = store.demoModeEnabled
     var accessGranted by remember {
@@ -97,11 +99,25 @@ internal fun ConversationCenterScreen(
     var showFeatureTour by rememberSaveable(demoModeEnabled) {
         mutableStateOf(!demoModeEnabled && !store.hasSeenUpdate(CONVERSATION_FEATURE_TOUR_ID))
     }
-    var selectedConversationId by rememberSaveable { mutableStateOf<String?>(null) }
+    val conversationTourRegistry = rememberConversationTourTargetRegistry()
+    var activeTourStepIndex by rememberSaveable { mutableIntStateOf(0) }
+    val activeTourStep = conversationTourSteps[activeTourStepIndex]
+    var selectedMessageId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedSection by rememberSaveable { mutableStateOf(ConversationSection.MESSAGES) }
+    var favoriteMutationRevision by remember { mutableIntStateOf(0) }
+    var favoriteTabCenter by remember { mutableStateOf(Offset.Zero) }
+    var favoriteShortcutFlight by remember { mutableStateOf<FavoriteShortcutFlight?>(null) }
+    var favoriteShortcutFlightActive by remember { mutableStateOf(false) }
+    var pendingFavoriteShortcutKeys by remember { mutableStateOf(emptySet<String>()) }
+    val favoriteShortcutFlightProgress = remember { Animatable(0f) }
+    var shortcutToLink by remember { mutableStateOf<LauncherShortcutTarget?>(null) }
+    var requestedFavoriteContactId by remember {
+        mutableStateOf<FavoriteContactId.Android?>(null)
+    }
+    var requestedFavoriteContactToken by remember { mutableIntStateOf(0) }
     var acknowledgementRevision by remember { mutableIntStateOf(0) }
     var conversationKeyboardVisible by remember { mutableStateOf(false) }
-    val conversations = ConversationNotificationStore.currentConversations(
+    val messages = ConversationNotificationStore.currentConversations(
         useDemoData = demoModeEnabled,
         demoScenario = store.demoScenario,
         demoConversationState = store.demoConversationState,
@@ -109,35 +125,49 @@ internal fun ConversationCenterScreen(
     )
     val favoriteContacts = rememberOrderedConversationFavorites(
         store = store,
-        refreshKey = selectedSection to shortcutsRevision,
+        refreshKey = shortcutsRevision to favoriteMutationRevision,
         actions = actions,
     )
-    val orderedConversations = remember(conversations, favoriteContacts) {
-        prioritizeFavoriteConversations(conversations, favoriteContacts)
+    val messageAssociations = rememberMessageContactAssociationState(
+        messages = messages,
+        favorites = favoriteContacts,
+        refreshKey = favoriteMutationRevision to shortcutsRevision,
+    )
+    val favoriteMatches = remember(
+        messages,
+        favoriteContacts,
+        demoModeEnabled,
+        messageAssociations.favoriteIdByMessageId,
+    ) {
+        if (demoModeEnabled) {
+            matchDemoFavoriteMessages(messages, favoriteContacts)
+        } else {
+            matchFavoriteMessages(messageAssociations.favoriteIdByMessageId, favoriteContacts)
+        }
     }
-    val favoriteMatches = remember(conversations, favoriteContacts) {
-        matchFavoriteConversations(conversations, favoriteContacts)
+    val orderedMessages = remember(messages, favoriteMatches) {
+        prioritizeFavoriteMessages(messages, favoriteMatches)
     }
-    val favoriteContactsByConversation = remember(favoriteMatches, favoriteContacts) {
+    val favoriteContactsByMessage = remember(favoriteMatches, favoriteContacts) {
         val favoriteContactsById = favoriteContacts.associateBy(FavoriteContact::id)
-        favoriteMatches.mapNotNull { (conversationId, match) ->
-            favoriteContactsById[match.favoriteId]?.let { conversationId to it }
+        favoriteMatches.mapNotNull { (messageId, match) ->
+            favoriteContactsById[match.favoriteId]?.let { messageId to it }
         }.toMap()
     }
-    val conversationsById = remember(conversations) {
-        conversations.associateBy(NotificationConversation::id)
+    val messagesById = remember(messages) {
+        messages.associateBy(NotificationConversation::id)
     }
-    val acknowledgedActivityByConversationId = remember(conversations, acknowledgementRevision) {
-        conversations.associate { conversation ->
-            conversation.id to if (demoModeEnabled) {
+    val acknowledgedActivityByMessageId = remember(messages, acknowledgementRevision) {
+        messages.associate { message ->
+            message.id to if (demoModeEnabled) {
                 0L
             } else {
-                store.acknowledgedConversationActivityAt(conversation.id)
+                store.acknowledgedConversationActivityAt(message.id)
             }
         }
     }
-    val favoriteRowStyles = favoriteMatches.mapValues { (conversationId, match) ->
-        ConversationFavoriteRowStyle(
+    val favoriteRowStyles = favoriteMatches.mapValues { (messageId, match) ->
+        MessageFavoriteRowStyle(
             color = (if (demoModeEnabled) {
                 store.demoFavoriteAttentionColor(match.favoriteId)
             } else {
@@ -145,19 +175,80 @@ internal fun ConversationCenterScreen(
             })?.let(::Color)
                 ?: MinkFeatureColors.ConversationAttention,
             isUnread = shouldShowConversationAttention(
-                latestActivityAt = conversationsById[conversationId]
+                latestActivityAt = messagesById[messageId]
                     ?.let(::conversationActivityAt),
-                acknowledgedThrough = acknowledgedActivityByConversationId[conversationId] ?: 0L,
+                acknowledgedThrough = acknowledgedActivityByMessageId[messageId] ?: 0L,
             ),
         )
     }
-    val selectedConversation = conversations.firstOrNull { it.id == selectedConversationId }
-    val selectedActivityAt = selectedConversation?.let(::conversationActivityAt)
+    val selectedMessage = messages.firstOrNull { it.id == selectedMessageId }
+    val selectedActivityAt = selectedMessage?.let(::conversationActivityAt)
     val uiState = ConversationCenterUiState(
-        replyEditorActive = selectedConversation?.replyTarget != null,
+        replyEditorActive = selectedMessage?.replyTarget != null,
         keyboardVisible = conversationKeyboardVisible,
     )
     val currentOnUiStateChanged by rememberUpdatedState(onUiStateChanged)
+
+    fun openLinkedFavorite(favoriteId: FavoriteContactId.Android) {
+        selectedMessageId = null
+        conversationKeyboardVisible = false
+        requestedFavoriteContactId = favoriteId
+        requestedFavoriteContactToken++
+        selectedSection = ConversationSection.FAVORITES
+    }
+
+    fun addShortcutToFavorites(shortcut: LauncherShortcutTarget, sourceCenter: Offset) {
+        if (shortcut.selectionKey in pendingFavoriteShortcutKeys) return
+        pendingFavoriteShortcutKeys += shortcut.selectionKey
+        scope.launch {
+            val result = addConversationShortcutToFavorites(
+                store = store,
+                routeRuntime = routeRuntime,
+                favoriteRoutes = favoriteRoutes,
+                favorites = favoriteContacts,
+                shortcut = shortcut,
+            )
+            pendingFavoriteShortcutKeys -= shortcut.selectionKey
+            when (result) {
+                is FavoriteConversationShortcutStarResult.Starred,
+                is FavoriteConversationShortcutStarResult.AlreadyStarred -> {
+                    favoriteMutationRevision++
+                    favoriteShortcutFlight = FavoriteShortcutFlight(shortcut, sourceCenter)
+                    Toast.makeText(
+                        context,
+                        context.getString(
+                            R.string.two_part_label,
+                            context.getString(R.string.favorites),
+                            actions.appLabel(shortcut.packageName),
+                        ),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+                FavoriteConversationShortcutStarResult.Failed -> {
+                    Toast.makeText(
+                        context,
+                        R.string.could_not_add_favorite,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(favoriteShortcutFlight) {
+        val flight = favoriteShortcutFlight ?: return@LaunchedEffect
+        if (flight.start == Offset.Zero) {
+            favoriteShortcutFlight = null
+            return@LaunchedEffect
+        }
+        snapshotFlow { favoriteTabCenter }
+            .first { destination -> destination != Offset.Zero }
+        favoriteShortcutFlightProgress.snapTo(0f)
+        favoriteShortcutFlightActive = true
+        favoriteShortcutFlightProgress.animateTo(1f, favoriteShortcutFlightAnimationSpec())
+        favoriteShortcutFlightActive = false
+        favoriteShortcutFlight = null
+    }
 
     LaunchedEffect(uiState) {
         currentOnUiStateChanged(uiState)
@@ -168,9 +259,20 @@ internal fun ConversationCenterScreen(
 
     LaunchedEffect(rootRequestToken) {
         if (rootRequestToken > 0) {
-            selectedConversationId = null
+            selectedMessageId = null
             selectedSection = ConversationSection.MESSAGES
             conversationKeyboardVisible = false
+        }
+    }
+
+    LaunchedEffect(featureTourRequestToken) {
+        if (featureTourRequestToken > 0L) {
+            selectedMessageId = null
+            selectedSection = ConversationSection.MESSAGES
+            conversationKeyboardVisible = false
+            activeTourStepIndex = 0
+            showFeatureTour = true
+            onFeatureTourRequestHandled()
         }
     }
 
@@ -180,10 +282,10 @@ internal fun ConversationCenterScreen(
         }
     }
 
-    LaunchedEffect(selectedConversation?.id, selectedActivityAt, demoModeEnabled) {
-        if (!demoModeEnabled && selectedConversation != null) {
+    LaunchedEffect(selectedMessage?.id, selectedActivityAt, demoModeEnabled) {
+        if (!demoModeEnabled && selectedMessage != null) {
             store.acknowledgeConversationActivity(
-                conversationId = selectedConversation.id,
+                conversationId = selectedMessage.id,
                 activityAt = selectedActivityAt,
             )
             acknowledgementRevision++
@@ -203,21 +305,33 @@ internal fun ConversationCenterScreen(
         onDispose { activity.lifecycle.removeObserver(observer) }
     }
 
-    BackHandler(enabled = selectedConversation != null && !conversationKeyboardVisible) {
-        selectedConversationId = null
+    BackHandler(enabled = selectedMessage != null && !conversationKeyboardVisible) {
+        selectedMessageId = null
     }
 
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(Modifier.widthIn(max = Dimens.dp720).fillMaxWidth().fillMaxHeight()) {
-            if (selectedConversation != null) {
-                ConversationWindow(
-                    conversation = selectedConversation,
-                    displayName = favoriteContactsByConversation[selectedConversation.id]
+            if (selectedMessage != null) {
+                MessageWindow(
+                    message = selectedMessage,
+                    displayName = favoriteContactsByMessage[selectedMessage.id]
                         ?.displayName
-                        ?: selectedConversation.name,
-                    favoriteContact = favoriteContactsByConversation[selectedConversation.id],
+                        ?: selectedMessage.name,
+                    favoriteContact = favoriteContactsByMessage[selectedMessage.id],
                     actions = actions,
-                    goBack = { selectedConversationId = null },
+                    shortcutsRevision = shortcutsRevision,
+                    pendingFavoriteShortcutKeys = pendingFavoriteShortcutKeys,
+                    linkedToFavorite = selectedMessage.id in
+                        messageAssociations.linkedAndroidFavoriteIdByMessageId,
+                    onAddToFavorites = ::addShortcutToFavorites,
+                    onLinkToFavorite = {
+                        messageAssociations.linkedAndroidFavoriteIdByMessageId[selectedMessage.id]
+                            ?.let(::openLinkedFavorite)
+                            ?: selectedMessage.launcherShortcutTarget(actions)?.let { shortcut ->
+                                shortcutToLink = shortcut
+                            }
+                    },
+                    goBack = { selectedMessageId = null },
                     embedded = embedded,
                     launcherKeyboardVisible = launcherKeyboardVisible,
                     onKeyboardVisibilityChanged = { visible ->
@@ -231,31 +345,89 @@ internal fun ConversationCenterScreen(
                     ),
                 ) {
                     if (!embedded) PageHeader(stringResource(R.string.conversations), goBack)
-                    ConversationSectionTabs(selectedSection) { selectedSection = it }
+                    ConversationSectionTabs(
+                        selected = selectedSection,
+                        onSelected = { selectedSection = it },
+                        onSectionCenterChanged = { section, center ->
+                            if (section == ConversationSection.FAVORITES) {
+                                favoriteTabCenter = center
+                            }
+                        },
+                    )
                     when (selectedSection) {
                         ConversationSection.FAVORITES -> FavoriteContactsPane(
                             store = store,
                             actions = actions,
                             onComposeMessage = onComposeMessage,
                             onComposeConversationMessage = onComposeConversationMessage,
+                            requestedAndroidContactId = requestedFavoriteContactId,
+                            requestedContactToken = requestedFavoriteContactToken,
+                            onRequestedContactHandled = {
+                                requestedFavoriteContactId = null
+                            },
+                        )
+                        ConversationSection.SHORTCUTS -> ConversationShortcutsPane(
+                            store = store,
+                            actions = actions,
+                            favorites = favoriteContacts,
+                            shortcutsRevision = shortcutsRevision,
+                            pendingFavoriteShortcutKeys = pendingFavoriteShortcutKeys,
+                            onAddToFavorites = ::addShortcutToFavorites,
+                            onLinkToFavorite = { shortcut -> shortcutToLink = shortcut },
                         )
                         ConversationSection.MESSAGES -> when {
                             !accessGranted && !demoModeEnabled -> {
-                                ConversationAccessEmptyState { showAccessDisclosure = true }
+                                MessageAccessEmptyState { showAccessDisclosure = true }
                             }
-                            conversations.isEmpty() -> NoConversationsEmptyState()
-                            else -> ConversationList(
-                                conversations = orderedConversations,
+                            messages.isEmpty() -> NoMessagesEmptyState()
+                            else -> MessageList(
+                                messages = orderedMessages,
                                 favoriteRowStyles = favoriteRowStyles,
-                                favoriteContacts = favoriteContactsByConversation,
+                                favoriteContacts = favoriteContactsByMessage,
+                                linkedAndroidFavoriteIds =
+                                    messageAssociations.linkedAndroidFavoriteIdByMessageId,
                                 actions = actions,
-                                onConversation = { selectedConversationId = it.id },
+                                onMessage = { selectedMessageId = it.id },
                             )
                         }
                     }
                 }
             }
         }
+        favoriteShortcutFlight?.takeIf { favoriteShortcutFlightActive }?.let { flight ->
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+                FavoriteShortcutFlightChip(
+                    shortcut = flight.shortcut,
+                    actions = actions,
+                    shortcutsRevision = shortcutsRevision,
+                    progress = favoriteShortcutFlightProgress,
+                    start = flight.start,
+                    destination = favoriteTabCenter,
+                )
+            }
+        }
+        if (showFeatureTour && hostActive) {
+            ConversationTourPreview(
+                step = activeTourStep,
+                registry = conversationTourRegistry,
+                embedded = embedded,
+                goBack = goBack,
+            )
+        }
+    }
+
+    shortcutToLink?.let { shortcut ->
+        ConversationContactLinkSheet(
+            shortcut = shortcut,
+            favorites = favoriteContacts,
+            actions = actions,
+            shortcutsRevision = shortcutsRevision,
+            onLinked = {
+                shortcutToLink = null
+                favoriteMutationRevision++
+            },
+            onDismiss = { shortcutToLink = null },
+        )
     }
 
     if (showAccessDisclosure) {
@@ -270,90 +442,15 @@ internal fun ConversationCenterScreen(
     }
     if (showFeatureTour && hostActive) {
         ConversationFeatureTour(
-            onDismiss = {
+            registry = conversationTourRegistry,
+            currentIndex = activeTourStepIndex,
+            onCurrentIndexChanged = { activeTourStepIndex = it },
+            onComplete = {
                 store.markUpdateSeen(CONVERSATION_FEATURE_TOUR_ID)
+                activeTourStepIndex = 0
+                selectedSection = ConversationSection.MESSAGES
                 showFeatureTour = false
             },
-        )
-    }
-}
-
-@Composable
-private fun ConversationList(
-    conversations: List<NotificationConversation>,
-    favoriteRowStyles: Map<String, ConversationFavoriteRowStyle>,
-    favoriteContacts: Map<String, FavoriteContact>,
-    actions: DeviceActions,
-    onConversation: (NotificationConversation) -> Unit,
-) {
-    LazyColumn(
-        Modifier.fillMaxSize().padding(horizontal = Dimens.dp18),
-        verticalArrangement = Arrangement.spacedBy(Dimens.dp10),
-    ) {
-        item {
-            Text(
-                stringResource(R.string.active_conversations),
-                Modifier.padding(top = Dimens.dp14, bottom = Dimens.dp2),
-                letterSpacing = Dimens.sp1,
-                fontWeight = FontWeight.Black,
-                fontSize = Dimens.sp12,
-            )
-        }
-        items(conversations, key = NotificationConversation::id) { conversation ->
-            ConversationCard(
-                conversation = conversation,
-                favoriteContact = favoriteContacts[conversation.id],
-                actions = actions,
-                favoriteStyle = favoriteRowStyles[conversation.id],
-                onOpen = { onConversation(conversation) },
-            )
-        }
-        item { Spacer(Modifier.height(Dimens.dp28)) }
-    }
-}
-
-@Composable
-private fun ConversationAccessEmptyState(onEnable: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(Dimens.dp28),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(Icons.Default.NotificationsOff, null, Modifier.size(Dimens.dp54), tint = Rust)
-        Text(
-            stringResource(R.string.conversation_access_off),
-            modifier = Modifier.padding(top = Dimens.dp18),
-            fontSize = Dimens.sp22,
-            fontWeight = FontWeight.Black,
-        )
-        Text(
-            stringResource(R.string.conversation_access_local_description, stringResource(R.string.app_name)),
-            color = Muted,
-            modifier = Modifier.padding(vertical = Dimens.dp14),
-            textAlign = TextAlign.Center,
-        )
-        Button(onClick = onEnable) { Text(stringResource(R.string.open_notification_access)) }
-    }
-}
-
-@Composable
-private fun NoConversationsEmptyState() {
-    Column(
-        Modifier.fillMaxSize().padding(Dimens.dp28),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(Icons.Default.Forum, null, Modifier.size(Dimens.dp54), tint = Sage)
-        Text(
-            stringResource(R.string.no_active_conversations),
-            modifier = Modifier.padding(top = Dimens.dp18),
-            fontSize = Dimens.sp22,
-            fontWeight = FontWeight.Black,
-        )
-        Text(
-            stringResource(R.string.no_active_conversations_description),
-            color = Muted,
-            textAlign = TextAlign.Center,
         )
     }
 }

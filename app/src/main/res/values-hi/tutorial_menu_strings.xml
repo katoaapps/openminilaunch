@@ -4,4 +4,6 @@
     <string name="tutorials_summary">सेटअप और फ़ीचर टूर दोबारा देखें</string>
     <string name="replay_magic_box_tour">Magic Box टूर फिर चलाएँ</string>
     <string name="replay_magic_box_tour_summary">हॉटकी, ऐप कार्रवाइयाँ और खोज गंतव्य फिर देखें</string>
+    <string name="replay_conversation_center_tour">Conversation Center टूर फिर चलाएँ</string>
+    <string name="replay_conversation_center_tour_summary">मैसेज, पसंदीदा और शॉर्टकट फिर देखें</string>
 </resources>

@@ -2,6 +2,7 @@ package com.katoaapps.openminilaunch.features.contacts
 
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
@@ -51,6 +52,7 @@ internal object FavoriteIntegratedContactCodec {
                 output.writeInt(PAYLOAD_VERSION)
                 output.writeInt(contacts.size)
                 contacts.sortedBy { it.id.localId }.forEach { contact ->
+                    require(contact.hasValidKindShape()) { "Invalid integrated favorite kind" }
                     require(contact.endpoints.isNotEmpty() || contact.callEndpoint != null) {
                         "Integrated contact needs an endpoint"
                     }
@@ -60,6 +62,7 @@ internal object FavoriteIntegratedContactCodec {
                     output.writeBoundedString(contact.id.localId, MAX_LOCAL_ID_BYTES)
                     output.writeBoundedString(contact.displayName, MAX_DISPLAY_NAME_BYTES)
                     output.writeInt(contact.nameSource.ordinal)
+                    output.writeInt(contact.kind.ordinal)
                     output.writeInt(contact.endpoints.size)
                     contact.endpoints.forEach { endpoint ->
                         when (endpoint) {
@@ -116,6 +119,12 @@ internal object FavoriteIntegratedContactCodec {
                     } else {
                         null
                     }
+                    val kind = if (version >= 5) {
+                        FavoriteIntegratedContactKind.entries.getOrNull(input.readInt())
+                            ?: throw IOException("Invalid integrated contact kind")
+                    } else {
+                        FavoriteIntegratedContactKind.PERSON
+                    }
                     if (localId.isBlank() || displayName.isBlank() || !seenIds.add(localId)) {
                         throw IOException("Invalid integrated contact identity")
                     }
@@ -158,16 +167,19 @@ internal object FavoriteIntegratedContactCodec {
                     if (endpoints.isEmpty() && callEndpoint == null) {
                         throw IOException("Integrated contact has no endpoint")
                     }
-                    add(
-                        FavoriteIntegratedContact(
-                            id = FavoriteContactId.Integrated(localId),
-                            displayName = displayName,
-                            endpoints = endpoints,
-                            callEndpoint = callEndpoint,
-                            nameSource = savedNameSource
-                                ?: inferredIntegratedContactNameSource(displayName, endpoints),
-                        ),
+                    val contact = FavoriteIntegratedContact(
+                        id = FavoriteContactId.Integrated(localId),
+                        displayName = displayName,
+                        endpoints = endpoints,
+                        callEndpoint = callEndpoint,
+                        nameSource = savedNameSource
+                            ?: inferredIntegratedContactNameSource(displayName, endpoints),
+                        kind = kind,
                     )
+                    if (!contact.hasValidKindShape()) {
+                        throw IOException("Invalid integrated favorite kind")
+                    }
+                    add(contact)
                 }
                 if (input.read() != -1) throw IOException("Trailing integrated contact data")
             }
@@ -227,7 +239,7 @@ internal object FavoriteIntegratedContactCodec {
 
     private const val PAYLOAD_MAGIC = 0x4D_49_43_50 // MICP
     private const val MIN_SUPPORTED_PAYLOAD_VERSION = 1
-    private const val PAYLOAD_VERSION = 4
+    private const val PAYLOAD_VERSION = 5
     private const val ENDPOINT_SHORTCUT = 1
     private const val ENDPOINT_PROVIDER_ADDRESS = 2
     private const val CALL_ENDPOINT_PHONE = 1

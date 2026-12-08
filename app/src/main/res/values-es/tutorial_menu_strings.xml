@@ -4,4 +4,6 @@
     <string name="tutorials_summary">Repite la configuración y los recorridos de funciones</string>
     <string name="replay_magic_box_tour">Repetir recorrido de Magic Box</string>
     <string name="replay_magic_box_tour_summary">Repasa atajos, acciones de apps y destinos de búsqueda</string>
+    <string name="replay_conversation_center_tour">Repetir recorrido del Centro de conversaciones</string>
+    <string name="replay_conversation_center_tour_summary">Repasa Mensajes, Favoritos y Atajos</string>
 </resources>

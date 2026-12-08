@@ -14,8 +14,10 @@ import com.katoaapps.openminilaunch.model.resolveLauncherKeyboardHeightDp
 import com.katoaapps.openminilaunch.features.updates.GitHubReleaseChecker
 import com.katoaapps.openminilaunch.features.updates.isNewerRelease
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.conversations.openConversationCenterOnShiftEnter
 import com.katoaapps.openminilaunch.ui.magic.HomeMagicBox
 import com.katoaapps.openminilaunch.ui.magic.MagicBoxSessionState
+import com.katoaapps.openminilaunch.ui.keyboard.LauncherKeyboardHotkeyBarHeight
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceMiniAppCatalog
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePresentationState
 import com.katoaapps.openminilaunch.ui.minkspace.todo.TodoFlightChip
@@ -165,7 +167,12 @@ internal fun HomeScreen(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier.fillMaxSize().openConversationCenterOnShiftEnter(
+            enabled = homeKeyboardInputEnabled && !classicUiState.conversationsActive,
+            onOpen = openConversations,
+        ),
+    ) {
         BoxWithConstraints(
             paneModifier
                 .homeTourTarget(HomeTourTarget.GESTURES)
@@ -229,6 +236,15 @@ internal fun HomeScreen(
                 dockedMinkKeyboardHeight = dockedMinkKeyboardHeight,
                 visibleMinkKeyboardHeight = visibleMinkKeyboardHeight,
             )
+            val homeHotkeyBarHeight = if (
+                !magicExpanded &&
+                !launcherKeyboardVisible &&
+                homeKeyboardInputEnabled
+            ) {
+                LauncherKeyboardHotkeyBarHeight + Dimens.dp8
+            } else {
+                Dimens.dp0
+            }
             Box(
                 Modifier.fillMaxSize()
                     .blur(if (magicExpanded) Dimens.dp10 else Dimens.dp0)
@@ -324,7 +340,7 @@ internal fun HomeScreen(
                     if (showHomeMagicBox) {
                         Spacer(
                             Modifier.navigationBarsPadding()
-                                .height(Dimens.dp88 + softInputRowHeight),
+                                .height(Dimens.dp88 + softInputRowHeight + homeHotkeyBarHeight),
                         )
                     } else {
                         Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
@@ -348,11 +364,7 @@ internal fun HomeScreen(
                 modifier = Modifier.fillMaxSize().zIndex(if (magicExpanded) 20f else 0f),
                 collapsedModifier = Modifier.widthIn(max = collapsedBarMaxWidth).fillMaxWidth()
                     .offset(x = collapsedBarOffsetX).navigationBarsPadding().imePadding()
-                    .padding(horizontal = Dimens.dp22, vertical = Dimens.dp12)
-                    .onGloballyPositioned { coordinates ->
-                        val origin = coordinates.positionInRoot()
-                        magicCenter = origin + Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
-                    },
+                    .padding(horizontal = Dimens.dp22, vertical = Dimens.dp12),
                 keyboardInputEnabled = homeKeyboardInputEnabled,
                 autoOpenSoftwareKeyboardOnHome = store.openSoftwareKeyboardOnHome,
                 homeRequestToken = homeRequestToken,
@@ -374,6 +386,7 @@ internal fun HomeScreen(
                         }
                     }
                 },
+                onOpenMagicBoxSettings = { openSettings(SettingsDestination.MAGIC_BOX) },
                 onOpenKeyboardSettings = { openSettings(SettingsDestination.KEYBOARD) },
                 onOpenTotalScreen = store.minkSpaceTotalScreenShortcut
                     ?.takeIf { MinkSpaceMiniAppCatalog.get(it).supportsTotalScreen }
@@ -385,6 +398,7 @@ internal fun HomeScreen(
                     },
                 onOpenTodos = openTodos,
                 appAccessState = appAccessState,
+                onCollapsedMagicCenterChanged = { magicCenter = it },
                 onLauncherKeyboardVisibilityChanged = { launcherKeyboardVisible = it },
             )
         }

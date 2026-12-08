@@ -22,6 +22,8 @@ internal class FontAppearancePreferenceStore(private val prefs: SharedPreference
 
     fun setColor(argb: Int?) = save(appearance.copy(colorArgb = argb?.or(0xFF000000.toInt())))
 
+    fun reset() = save(FontAppearance())
+
     private fun load(): FontAppearance {
         val source = runCatching {
             FontSource.valueOf(prefs.getString(SOURCE_KEY, FontSource.DEFAULT.name).orEmpty())

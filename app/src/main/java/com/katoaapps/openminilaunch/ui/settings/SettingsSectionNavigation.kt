@@ -52,12 +52,16 @@ internal fun settingsSectionFor(destination: SettingsDestination): SettingsSecti
 
     SettingsDestination.APP_BUBBLES,
     SettingsDestination.KEYBOARD,
-    SettingsDestination.FILE_SEARCH -> SettingsSection.MAGIC_BOX
+    SettingsDestination.FILE_SEARCH,
+    SettingsDestination.MAGIC_BOX,
+    SettingsDestination.MESSAGING,
+    SettingsDestination.CALLING -> SettingsSection.MAGIC_BOX
 
     SettingsDestination.MINK_ASSISTANT,
     SettingsDestination.MINK_DAY -> SettingsSection.ADVANCED
 
     SettingsDestination.BACKUP_RESTORE,
+    SettingsDestination.MANAGE_LOCAL_DATA,
     SettingsDestination.PERMISSIONS,
     SettingsDestination.ABOUT,
     SettingsDestination.TUTORIALS,

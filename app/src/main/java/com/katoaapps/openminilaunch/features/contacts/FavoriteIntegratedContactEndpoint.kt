@@ -1,10 +1,14 @@
 package com.katoaapps.openminilaunch.features.contacts
 
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.model.ProviderAddressType
+import com.katoaapps.openminilaunch.model.launcherShortcutSelectionKey
 import com.katoaapps.openminilaunch.model.looksLikePhoneRecipient
 import java.util.Locale
 
@@ -50,6 +54,30 @@ internal fun IntegratedContactCallEndpoint.isValid(): Boolean = when (this) {
             (packageName == null || packageName.isNotBlank())
 }
 
+internal fun FavoriteIntegratedContact.hasValidKindShape(): Boolean = when (kind) {
+    FavoriteIntegratedContactKind.PERSON -> true
+    FavoriteIntegratedContactKind.CONVERSATION_GROUP ->
+        callEndpoint == null &&
+            endpoints.isNotEmpty() &&
+            endpoints.all { it is IntegratedContactEndpoint.ConversationShortcut }
+}
+
+/** Resolves the endpoint selected for messaging without flattening an exact favorite preference. */
+internal fun FavoriteIntegratedContact.preferredMessageEndpoint(
+    preference: SmartComposeRoutePreference,
+): IntegratedContactEndpoint? {
+    val preferredTarget = (preference as? SmartComposeRoutePreference.Integration)?.target
+    return preferredTarget
+        ?.let { target ->
+            endpoints.firstOrNull { endpoint ->
+                endpoint.packageName == target.packageName &&
+                    (endpoint !is IntegratedContactEndpoint.ConversationShortcut ||
+                        endpoint.userSerial == target.userSerial)
+            }
+        }
+        ?: endpoints.firstOrNull()
+}
+
 internal fun String.cleanCallNumber(): String? {
     val clean = trim()
     if (clean.length > FAVORITE_PROVIDER_ADDRESS_MAX_CHARS) return null
@@ -87,3 +115,15 @@ internal fun LauncherShortcutTarget.toIntegratedEndpoint(): IntegratedContactEnd
         userSerial = userSerial,
         label = label.takeIf(String::isNotBlank),
     )
+
+/** Exact app/profile shortcuts already owned by top-level Mink favorites. */
+internal fun Iterable<FavoriteIntegratedContact>.conversationShortcutSelectionKeys(): Set<String> =
+    flatMap(FavoriteIntegratedContact::endpoints)
+        .filterIsInstance<IntegratedContactEndpoint.ConversationShortcut>()
+        .mapTo(mutableSetOf()) { endpoint ->
+            launcherShortcutSelectionKey(
+                userSerial = endpoint.userSerial,
+                packageName = endpoint.packageName,
+                shortcutId = endpoint.shortcutId,
+            )
+        }

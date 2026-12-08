@@ -19,6 +19,10 @@ internal fun dispatchMagicCommand(
     onExternalDraftOpened: () -> Unit,
     onMessage: (MessageDraft, MessagingSendRoute) -> Unit,
     onConversationShortcutMessage: (ConversationShortcutDraft) -> Unit = {},
+    onActiveConversationMessage: (
+        SelectedMessageRecipient.ActiveConversationRecipient,
+        String,
+    ) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
 ) {
     val payload = rawText.trim()
@@ -37,7 +41,11 @@ internal fun dispatchMagicCommand(
                 when (val recipient = checkNotNull(selectedRecipient)) {
                     is SelectedMessageRecipient.ConversationRecipient -> {
                         onConversationShortcutMessage(
-                            ConversationShortcutDraft(recipient.conversationShortcut, payload),
+                            ConversationShortcutDraft(
+                                shortcut = recipient.conversationShortcut,
+                                body = payload,
+                                fallbackRecipient = recipient.recipient,
+                            ),
                         )
                     }
                     is SelectedMessageRecipient.AddressRecipient -> {
@@ -62,6 +70,8 @@ internal fun dispatchMagicCommand(
                             },
                         )
                     }
+                    is SelectedMessageRecipient.ActiveConversationRecipient ->
+                        onActiveConversationMessage(recipient, payload)
                 }
             }
         }

@@ -3,6 +3,7 @@ package com.katoaapps.openminilaunch.ui.settings
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ internal fun TutorialsSettingsPage(
     onReplayHomeTour: () -> Unit,
     onReplayMagicBoxTour: () -> Unit,
     onReplayQuickDrawerTour: () -> Unit,
+    onReplayConversationCenterTour: () -> Unit,
     goBack: () -> Unit,
 ) {
     SettingsPage(stringResource(R.string.tutorials), goBack) {
@@ -43,6 +45,12 @@ internal fun TutorialsSettingsPage(
             stringResource(R.string.replay_quick_drawer_tour_summary),
             Icons.Default.Apps,
             onClick = onReplayQuickDrawerTour,
+        )
+        SettingsRow(
+            stringResource(R.string.replay_conversation_center_tour),
+            stringResource(R.string.replay_conversation_center_tour_summary),
+            Icons.Default.Forum,
+            onClick = onReplayConversationCenterTour,
         )
     }
 }

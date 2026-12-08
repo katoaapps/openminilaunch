@@ -8,6 +8,6 @@
     <string name="replay_quick_drawer_tour">Quick Drawer 둘러보기 다시 재생</string>
     <string name="replay_quick_drawer_tour_summary">업데이트, Quick Apps, 게임 및 앱 공간 다시 보기</string>
     <string name="licenses_and_attribution">라이선스 및 저작자 표시</string>
-    <string name="sable_games_license_summary">원래 SableOS용으로 제작된 Sable Games와 포함된 타사 고지</string>
+    <string name="licenses_and_attribution_summary">오픈 소스 라이브러리, 아트워크, 제공업체 표시 및 번들 고지</string>
     <string name="quick_drawer_tour_minkpad_description">이 휴대전화를 Bluetooth 키보드, 트랙패드 또는 리모컨으로 사용하세요.</string>
 </resources>

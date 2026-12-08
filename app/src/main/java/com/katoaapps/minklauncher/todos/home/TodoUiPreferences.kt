@@ -16,6 +16,10 @@ internal class TodoUiPreferences(
         preferences.edit().putString(LAST_OPEN_BOARD_ID_KEY, boardId.value).apply()
     }
 
+    fun clear() {
+        preferences.edit().remove(LAST_OPEN_BOARD_ID_KEY).apply()
+    }
+
     private companion object {
         const val LAST_OPEN_BOARD_ID_KEY = "minkboard_last_open_board_id"
     }

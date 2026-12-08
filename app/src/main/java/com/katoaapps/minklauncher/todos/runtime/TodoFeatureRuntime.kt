@@ -9,17 +9,21 @@ import android.content.Context
 import android.content.Intent
 import com.katoaapps.minkboard.core.MinkBoardFocus
 import com.katoaapps.minkboard.core.MinkBoardHostAccess
+import com.katoaapps.minkboard.core.LauncherExistingBoardDesignationResult
 import com.katoaapps.minkboard.focus.android.AndroidMinkBoardFocusRuntime
 import com.katoaapps.minkboard.focus.android.MinkBoardFocusIntents
 import com.katoaapps.minkboard.model.BoardId
+import com.katoaapps.minkboard.model.BoardDraft
 import com.katoaapps.minkboard.model.CardId
 import com.katoaapps.minkboard.model.FocusSessionState
 import com.katoaapps.minkboard.model.StatusId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -30,13 +34,15 @@ import kotlinx.coroutines.launch
  */
 internal class TodoFeatureRuntime(
     context: Context,
-    defaultBoardName: String,
+    private val defaultBoardName: String,
     val hostAccess: MinkBoardHostAccess,
     val resources: TodoFeatureResources,
     private val focusRuntimeFactory: (Context, MinkBoardFocus) -> AndroidMinkBoardFocusRuntime,
 ) {
     private val applicationContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val boardAccessLifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val boardAccessLifecycleEvents = Channel<Boolean>(Channel.UNLIMITED)
     private val graph = MinkBoardTodoBackend(
         context = applicationContext,
         applicationScope = applicationScope,
@@ -63,12 +69,24 @@ internal class TodoFeatureRuntime(
     val launcherController get() = graph.launcherController
     val focusTimerCoordinator get() = focusRuntime.coordinator
 
+    init {
+        boardAccessLifecycleScope.launch {
+            for (isForegrounded in boardAccessLifecycleEvents) {
+                if (isForegrounded) {
+                    if (boardAccessSessions.onForegrounded()) markBoardAccessChanged()
+                } else {
+                    boardAccessSessions.onBackgrounded()
+                }
+            }
+        }
+    }
+
     fun onBackgrounded() {
-        boardAccessSessions.onBackgrounded()
+        boardAccessLifecycleEvents.trySend(false)
     }
 
     fun onForegrounded() {
-        if (boardAccessSessions.onForegrounded()) markBoardAccessChanged()
+        boardAccessLifecycleEvents.trySend(true)
     }
 
     fun markBoardAccessChanged() {
@@ -119,4 +137,44 @@ internal class TodoFeatureRuntime(
     fun rememberCompactHomePosition(position: TodoCompactHomePosition) {
         navigationState.rememberCompactHomePosition(position)
     }
+
+    /** Clears host-owned board data through MinkBoard's public ownership boundary. */
+    suspend fun clearLocalBoards(): Boolean = runCatching {
+        minkBoard.focus.currentFocusTimer()?.session?.id?.let { timerId ->
+            focusTimerCoordinator.dismiss(timerId)
+        }
+        val previousBoardIds = minkBoard.boards.observeBoardSummaries()
+            .first()
+            .map { summary -> summary.board.id }
+            .toSet()
+        val freshBoardId = minkBoard.boards.createBoard(
+            BoardDraft(name = defaultBoardName, isLocked = false),
+        )
+        val freshBoard = requireNotNull(minkBoard.boards.board(freshBoardId))
+        val intakeStatusId = freshBoard.statuses.first { status -> !status.isDoneStatus }.id
+        val generation = launcherIntegration.launcherBoardDesignation()?.generation
+        when (
+            launcherFacade.designateExistingBoard(
+                boardId = freshBoardId,
+                intakeStatusId = intakeStatusId,
+                expectedGeneration = generation,
+            )
+        ) {
+            is LauncherExistingBoardDesignationResult.Designated,
+            is LauncherExistingBoardDesignationResult.AlreadyDesignated,
+            -> Unit
+            is LauncherExistingBoardDesignationResult.BrokenExistingDesignation,
+            is LauncherExistingBoardDesignationResult.InvalidTarget,
+            is LauncherExistingBoardDesignationResult.StaleDesignation,
+            -> {
+                // The prior workspace is still intact, so discard the unbound replacement.
+                if (previousBoardIds.isNotEmpty()) minkBoard.boards.deleteBoard(freshBoardId)
+                error("Unable to designate the replacement board")
+            }
+        }
+        if (previousBoardIds.isNotEmpty()) minkBoard.boards.deleteBoards(previousBoardIds)
+        homePreferences.showAllStatuses()
+        uiPreferences.clear()
+        markBoardAccessChanged()
+    }.isSuccess
 }

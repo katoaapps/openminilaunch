@@ -133,6 +133,7 @@ internal fun MiniLaunchApp(
     var tutorialRun by rememberSaveable { mutableIntStateOf(0) }
     var repeatSetupOnly by rememberSaveable { mutableStateOf(false) }
     var quickDrawerTourRequestToken by rememberSaveable { mutableStateOf(0L) }
+    var conversationTourRequestToken by rememberSaveable { mutableStateOf(0L) }
     val homeMagicBoxSessionState = rememberMagicBoxSessionState()
     val homeTourTargetRegistry = rememberHomeTourTargetRegistry()
     val minkSpacePresentation = rememberMinkSpacePresentationState()
@@ -411,6 +412,12 @@ internal fun MiniLaunchApp(
                                     ),
                                 )
                             },
+                            onReplayConversationCenterTour = {
+                                settingsDestination = SettingsDestination.OVERVIEW
+                                conversationTourRequestToken =
+                                    android.os.SystemClock.elapsedRealtimeNanos()
+                                screen = Screen.CONVERSATIONS
+                            },
                             initialDestination = settingsDestination,
                             initialDestinationIsRoot =
                                 settingsReturnTarget == SettingsReturnTarget.TODOS,
@@ -507,6 +514,10 @@ internal fun MiniLaunchApp(
                                         ),
                                     ),
                                 )
+                            },
+                            featureTourRequestToken = conversationTourRequestToken,
+                            onFeatureTourRequestHandled = {
+                                conversationTourRequestToken = 0L
                             },
                             goBack = {
                                 if (isWorkspaceHost) closeWorkspace()

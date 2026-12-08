@@ -54,6 +54,11 @@ internal class ConversationNotificationReconciler(
         trimToCapacity(suppressedContentStates)
     }
 
+    fun clear() {
+        latestActivityByNotificationKey.clear()
+        suppressedContentStates.clear()
+    }
+
     private fun rememberLatestActivity(notificationKeyHash: String, activityAt: Long) {
         latestActivityByNotificationKey.remove(notificationKeyHash)
         latestActivityByNotificationKey[notificationKeyHash] = activityAt

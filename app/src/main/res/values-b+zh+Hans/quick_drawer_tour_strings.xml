@@ -8,6 +8,6 @@
     <string name="replay_quick_drawer_tour">重播 Quick Drawer 导览</string>
     <string name="replay_quick_drawer_tour_summary">重新查看更新、Quick Apps、游戏和应用空间</string>
     <string name="licenses_and_attribution">许可和署名</string>
-    <string name="sable_games_license_summary">最初为 SableOS 创建的 Sable Games，以及随附的第三方声明</string>
+    <string name="licenses_and_attribution_summary">开源库、图稿、提供商标识和随附声明</string>
     <string name="quick_drawer_tour_minkpad_description">将这部手机用作蓝牙键盘、触控板或遥控器。</string>
 </resources>

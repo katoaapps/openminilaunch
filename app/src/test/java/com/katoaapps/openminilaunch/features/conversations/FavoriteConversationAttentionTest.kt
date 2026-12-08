@@ -1,47 +1,46 @@
 package com.katoaapps.openminilaunch.features.conversations
 
-import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContactId
-import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
-import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
-import com.katoaapps.openminilaunch.model.ProviderAddressType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class FavoriteConversationAttentionTest {
     @Test
-    fun includesOnlyFavoritesAndKeepsFavoriteOrder() {
-        val androidFavorite = androidFavorite("amy")
-        val integratedFavorite = integratedFavorite("gary", "chat.app", "gary-thread")
-        val conversations = listOf(
-            conversation("mail.app:direct:newsletter", 300L),
-            conversation("contact:amy", 200L),
-            conversation("chat.app:direct:gary-thread", 100L),
+    fun includesOnlyExactFavoriteMessagesAndKeepsFavoriteOrder() {
+        val high = FavoriteContactId.Integrated("high")
+        val low = FavoriteContactId.Android("low")
+        val messages = listOf(
+            message("other", 300L),
+            message("low", 200L),
+            message("high", 100L),
+        )
+        val matches = mapOf(
+            "low" to FavoriteMessageMatch(low, favoriteRank = 1),
+            "high" to FavoriteMessageMatch(high, favoriteRank = 0),
         )
 
         val pending = pendingFavoriteConversationAttention(
-            conversations = conversations,
-            orderedFavorites = listOf(integratedFavorite, androidFavorite),
+            messages = messages,
+            matches = matches,
             defaultColorArgb = DEFAULT_COLOR,
             acknowledgedThrough = { 0L },
-            colorFor = { id -> if (id == androidFavorite.id) ANDROID_COLOR else null },
+            colorFor = { id -> if (id == low) ANDROID_COLOR else null },
         )
 
-        assertEquals(
-            listOf(integratedFavorite.id, androidFavorite.id),
-            pending.map(FavoriteConversationAttention::favoriteId),
-        )
+        assertEquals(listOf(high, low), pending.map(FavoriteConversationAttention::favoriteId))
         assertEquals(listOf(DEFAULT_COLOR, ANDROID_COLOR), pending.map { it.colorArgb })
     }
 
     @Test
     fun acknowledgedFavoriteStopsRequestingAttention() {
-        val favorite = androidFavorite("amy")
-        val conversation = conversation("contact:amy", 200L)
+        val favoriteId = FavoriteContactId.Android("amy")
+        val message = message("amy-message", 200L)
 
         val pending = pendingFavoriteConversationAttention(
-            conversations = listOf(conversation),
-            orderedFavorites = listOf(favorite),
+            messages = listOf(message),
+            matches = mapOf(
+                message.id to FavoriteMessageMatch(favoriteId, favoriteRank = 0),
+            ),
             defaultColorArgb = DEFAULT_COLOR,
             acknowledgedThrough = { 200L },
             colorFor = { null },
@@ -51,150 +50,47 @@ class FavoriteConversationAttentionTest {
     }
 
     @Test
-    fun matchesProviderAddressUsingOpaqueIdentityHint() {
-        val favorite = providerAddressFavorite(
-            localId = "amy-signal",
-            packageName = "chat.app",
-            address = "+1 (555) 123-4567",
-        )
-        val conversation = conversation(
-            id = "chat.app:direct:opaque-thread",
-            timestamp = 200L,
-            identityHints = setOf(
-                requireNotNull(
-                    providerAddressIdentityHint(
-                        ProviderAddressType.PHONE,
-                        "1 555 123 4567",
-                    ),
-                ),
-            ),
+    fun newestUnreadMessageWinsWhenOneFavoriteHasSeveralExactEntries() {
+        val favoriteId = FavoriteContactId.Integrated("favorite")
+        val older = message("older", 100L)
+        val newer = message("newer", 300L)
+        val matches = mapOf(
+            older.id to FavoriteMessageMatch(favoriteId, favoriteRank = 0),
+            newer.id to FavoriteMessageMatch(favoriteId, favoriteRank = 0),
         )
 
         val pending = pendingFavoriteConversationAttention(
-            conversations = listOf(conversation),
-            orderedFavorites = listOf(favorite),
+            messages = listOf(older, newer),
+            matches = matches,
             defaultColorArgb = DEFAULT_COLOR,
             acknowledgedThrough = { 0L },
             colorFor = { null },
         )
 
-        assertEquals(listOf(favorite.id), pending.map(FavoriteConversationAttention::favoriteId))
+        assertEquals(listOf(newer.id), pending.map(FavoriteConversationAttention::conversationId))
     }
 
     @Test
-    fun matchesConversationShortcutEvenWhenAndroidResolvedTheConversationId() {
-        val favorite = integratedFavorite("amy-signal", "chat.app", "amy-thread")
-        val conversation = conversation(
-            id = "contact:amy",
-            timestamp = 200L,
-            packageName = "chat.app",
-            identityHints = setOf(
-                requireNotNull(conversationShortcutIdentityHint("chat.app", "amy-thread")),
-            ),
-        )
-
-        val pending = pendingFavoriteConversationAttention(
-            conversations = listOf(conversation),
-            orderedFavorites = listOf(favorite),
-            defaultColorArgb = DEFAULT_COLOR,
-            acknowledgedThrough = { 0L },
-            colorFor = { null },
-        )
-
-        assertEquals(listOf(favorite.id), pending.map(FavoriteConversationAttention::favoriteId))
-    }
-
-    @Test
-    fun favoriteOrderClaimsConversationOnlyOnceWhenIdentitiesOverlap() {
-        val integratedFavorite = providerAddressFavorite(
-            localId = "amy-signal",
-            packageName = "chat.app",
-            address = "15551234567",
-        )
-        val androidFavorite = androidFavorite("amy")
-        val conversation = conversation(
-            id = "contact:amy",
-            timestamp = 200L,
-            packageName = "chat.app",
-            identityHints = setOf(
-                requireNotNull(
-                    providerAddressIdentityHint(
-                        ProviderAddressType.PHONE,
-                        "+1 (555) 123-4567",
-                    ),
-                ),
-            ),
-        )
-
-        val pending = pendingFavoriteConversationAttention(
-            conversations = listOf(conversation),
-            orderedFavorites = listOf(integratedFavorite, androidFavorite),
-            defaultColorArgb = DEFAULT_COLOR,
-            acknowledgedThrough = { 0L },
-            colorFor = { null },
-        )
-
+    fun unmatchedMessagesNeverRequestFavoriteAttention() {
         assertEquals(
-            listOf(integratedFavorite.id),
-            pending.map(FavoriteConversationAttention::favoriteId),
+            emptyList<FavoriteConversationAttention>(),
+            pendingFavoriteConversationAttention(
+                messages = listOf(message("unmatched", 100L)),
+                matches = emptyMap(),
+                defaultColorArgb = DEFAULT_COLOR,
+                acknowledgedThrough = { 0L },
+                colorFor = { null },
+            ),
         )
     }
 
-    private fun androidFavorite(lookupKey: String) = FavoriteAndroidContact(
-        id = FavoriteContactId.Android(lookupKey),
-        contactUri = "content://contacts/$lookupKey",
-        displayName = lookupKey,
-        photoUri = null,
-        organization = null,
-        phones = emptyList(),
-    )
-
-    private fun integratedFavorite(
-        localId: String,
-        packageName: String,
-        shortcutId: String,
-    ) = FavoriteIntegratedContact(
-        id = FavoriteContactId.Integrated(localId),
-        displayName = localId,
-        endpoints = listOf(
-            IntegratedContactEndpoint.ConversationShortcut(
-                packageName = packageName,
-                shortcutId = shortcutId,
-                userSerial = 0L,
-                label = localId,
-            ),
-        ),
-    )
-
-    private fun providerAddressFavorite(
-        localId: String,
-        packageName: String,
-        address: String,
-    ) = FavoriteIntegratedContact(
-        id = FavoriteContactId.Integrated(localId),
-        displayName = localId,
-        endpoints = listOf(
-            IntegratedContactEndpoint.ProviderAddress(
-                providerId = "signal",
-                packageName = packageName,
-                addressType = ProviderAddressType.PHONE,
-                address = address,
-            ),
-        ),
-    )
-
-    private fun conversation(
-        id: String,
-        timestamp: Long,
-        packageName: String = id.substringBefore(':'),
-        identityHints: Set<String> = emptySet(),
-    ): NotificationConversation {
+    private fun message(id: String, timestamp: Long): NotificationConversation {
         val notification = ConversationNotification(
             key = "key:$id",
             conversationId = id,
             conversationName = id,
-            packageName = packageName,
-            appName = "App",
+            packageName = "chat.app",
+            appName = "Chat",
             postedAt = timestamp,
             isDismissible = true,
             messages = listOf(
@@ -202,8 +98,8 @@ class FavoriteConversationAttentionTest {
                     id = "message:$id",
                     conversationId = id,
                     notificationKey = "key:$id",
-                    packageName = id.substringBefore(':'),
-                    appName = "App",
+                    packageName = "chat.app",
+                    appName = "Chat",
                     text = "hello",
                     timestamp = timestamp,
                     senderName = id,
@@ -212,7 +108,6 @@ class FavoriteConversationAttentionTest {
             ),
             contentIntent = null,
             replyAction = null,
-            identityHints = identityHints,
         )
         return NotificationConversation(
             id = id,
