@@ -19,6 +19,10 @@ internal class AppearancePreferenceStore(
     private val prefs: SharedPreferences,
     isFreshInstall: Boolean,
 ) {
+    private val defaultUse24HourClock = DateFormat.is24HourFormat(context)
+    private val defaultHomePanelColorArgb =
+        ContextCompat.getColor(context, R.color.home_panel_mink)
+
     var palettePreference by mutableStateOf(
         runCatching {
             PalettePreference.valueOf(
@@ -52,11 +56,11 @@ internal class AppearancePreferenceStore(
     var showBatteryPercentage by mutableStateOf(prefs.getBoolean(SHOW_BATTERY_PERCENTAGE_KEY, false))
         private set
     var use24HourClock by mutableStateOf(
-        prefs.getBoolean(USE_24_HOUR_CLOCK_KEY, DateFormat.is24HourFormat(context)),
+        prefs.getBoolean(USE_24_HOUR_CLOCK_KEY, defaultUse24HourClock),
     )
         private set
     var homePanelColorArgb by mutableIntStateOf(
-        prefs.getInt(HOME_PANEL_COLOR_KEY, ContextCompat.getColor(context, R.color.home_panel_mink)),
+        prefs.getInt(HOME_PANEL_COLOR_KEY, defaultHomePanelColorArgb),
     )
         private set
     var watermelonModeEnabled by mutableStateOf(prefs.getBoolean(WATERMELON_MODE_KEY, false))
@@ -172,6 +176,56 @@ internal class AppearancePreferenceStore(
     fun updateUse24HourClock(enabled: Boolean) {
         use24HourClock = enabled
         prefs.edit().putBoolean(USE_24_HOUR_CLOCK_KEY, enabled).apply()
+    }
+
+    /**
+     * Restores launcher appearance defaults while keeping Android's own wallpaper untouched.
+     * The retained gallery file is deleted separately by [HomeWallpaperRepository].
+     */
+    fun reset() {
+        palettePreference = PalettePreference.MINK
+        themePreference = ThemePreference.SYSTEM
+        hideStatusBar = true
+        alignHomePanelBottom = false
+        twoPanelModeForLargeDisplays = false
+        showClock = false
+        showDate = true
+        showBatteryPercentage = false
+        use24HourClock = defaultUse24HourClock
+        homePanelColorArgb = defaultHomePanelColorArgb
+        watermelonModeEnabled = false
+        homePanelTransparency = 0f
+        appBackgroundColorArgb = null
+        appBackgroundImageEnabled = false
+        appBackgroundImageAppearance = null
+        appBackgroundPresetId = null
+        appBackgroundPresetAppearance = null
+        useSystemHomeWallpaper = true
+        appBackgroundImageRevision++
+        prefs.edit()
+            .remove(PALETTE_PREFERENCE_KEY)
+            .remove(THEME_PREFERENCE_KEY)
+            .remove(HIDE_STATUS_BAR_KEY)
+            .remove(ALIGN_HOME_PANEL_BOTTOM_KEY)
+            .remove(TWO_PANEL_MODE_FOR_LARGE_DISPLAYS_KEY)
+            .remove(TWO_PANEL_AUTO_PENDING_KEY)
+            .remove(SHOW_CLOCK_KEY)
+            .remove(SHOW_DATE_KEY)
+            .remove(SHOW_BATTERY_PERCENTAGE_KEY)
+            .remove(USE_24_HOUR_CLOCK_KEY)
+            .remove(HOME_PANEL_COLOR_KEY)
+            .remove(WATERMELON_MODE_KEY)
+            .remove(HOME_PANEL_TRANSPARENCY_KEY)
+            .remove(APP_BACKGROUND_COLOR_KEY)
+            .remove(APP_BACKGROUND_IMAGE_ENABLED_KEY)
+            .remove(APP_BACKGROUND_IMAGE_AVERAGE_COLOR_KEY)
+            .remove(APP_BACKGROUND_IMAGE_HEADER_COLOR_KEY)
+            .remove(APP_BACKGROUND_PRESET_ID_KEY)
+            .remove(APP_BACKGROUND_PRESET_AVERAGE_COLOR_KEY)
+            .remove(APP_BACKGROUND_PRESET_HEADER_COLOR_KEY)
+            .remove(THEME_WALLPAPER_DECOUPLED_KEY)
+            .putBoolean(USE_SYSTEM_HOME_WALLPAPER_KEY, true)
+            .apply()
     }
 
     fun setHomePanelColor(argb: Int, watermelonMode: Boolean = false) {

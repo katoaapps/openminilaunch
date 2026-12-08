@@ -122,9 +122,11 @@ internal fun AboutSettingsPage(
         HorizontalDivider(color = Sage)
         SettingsRow(
             stringResource(R.string.licenses_and_attribution),
-            stringResource(R.string.sable_games_license_summary),
+            stringResource(R.string.licenses_and_attribution_summary),
             Icons.Default.Info,
-            onClick = { showLicenses = true },
+            onClick = {
+                if (!actions.openLicensesAndAttribution()) showLicenses = true
+            },
         )
         if (store.demoModeEnabled) {
             SettingsRow(

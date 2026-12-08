@@ -23,10 +23,21 @@ internal sealed interface SelectedMessageRecipient {
 
     data class ConversationRecipient(
         override val conversationShortcut: LauncherShortcutTarget,
+        override val recipient: CommunicationRecipient? = null,
     ) : SelectedMessageRecipient {
-        override val recipient: CommunicationRecipient? = null
         override val providerPackage: String = conversationShortcut.packageName
         override val label: String = conversationShortcut.label
+    }
+
+    /** One exact, currently visible thread selected from Mink's Conversations surface. */
+    data class ActiveConversationRecipient(
+        val conversationId: String,
+        override val label: String,
+        override val providerPackage: String,
+        val userSerial: Long? = null,
+    ) : SelectedMessageRecipient {
+        override val recipient: CommunicationRecipient? = null
+        override val conversationShortcut: LauncherShortcutTarget? = null
     }
 }
 
@@ -41,6 +52,8 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
             put("name", recipient.displayName)
             put("detail", recipient.detail)
             put("entered", recipient.userEntered)
+            put("lookupKey", recipient.contactLookupKey.orEmpty())
+            put("favoriteEndpoint", recipient.favoriteEndpointFingerprint.orEmpty())
             put("package", providerPackage.orEmpty())
             put("providerRouteOverridden", providerRouteOverridden)
         }
@@ -53,6 +66,20 @@ internal fun SelectedMessageRecipient.snapshot(): String = JSONObject().apply {
             put("work", conversationShortcut.isWorkProfile)
             put("available", conversationShortcut.isAvailable)
             put("key", conversationShortcut.selectionKey)
+            recipient?.let { fallback ->
+                put("fallbackAddress", fallback.address)
+                put("fallbackName", fallback.displayName)
+                put("fallbackDetail", fallback.detail)
+                put("fallbackLookupKey", fallback.contactLookupKey.orEmpty())
+                put("fallbackFavoriteEndpoint", fallback.favoriteEndpointFingerprint.orEmpty())
+            }
+        }
+        is SelectedMessageRecipient.ActiveConversationRecipient -> {
+            put("type", "active_conversation")
+            put("conversationId", conversationId)
+            put("label", label)
+            put("package", providerPackage)
+            userSerial?.let { put("serial", it) }
         }
     }
 }.toString()
@@ -66,12 +93,15 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                 displayName = json.getString("name"),
                 detail = json.getString("detail"),
                 userEntered = json.optBoolean("entered"),
+                contactLookupKey = json.optString("lookupKey").takeIf(String::isNotBlank),
+                favoriteEndpointFingerprint = json.optString("favoriteEndpoint")
+                    .takeIf(String::isNotBlank),
             ),
             providerPackage = json.optString("package").takeIf(String::isNotBlank),
             providerRouteOverridden = json.optBoolean("providerRouteOverridden"),
         )
         "conversation" -> SelectedMessageRecipient.ConversationRecipient(
-            LauncherShortcutTarget(
+            conversationShortcut = LauncherShortcutTarget(
                 label = json.getString("label"),
                 packageName = json.getString("package"),
                 shortcutId = json.getString("id"),
@@ -80,6 +110,27 @@ internal fun recipientFromSnapshot(snapshot: String): SelectedMessageRecipient? 
                 isAvailable = json.optBoolean("available", true),
                 selectionKey = json.getString("key"),
             ),
+            recipient = json.optString("fallbackAddress")
+                .takeIf(String::isNotBlank)
+                ?.let { address ->
+                    CommunicationRecipient(
+                        address = address,
+                        displayName = json.optString("fallbackName").ifBlank {
+                            json.getString("label")
+                        },
+                        detail = json.optString("fallbackDetail"),
+                        contactLookupKey = json.optString("fallbackLookupKey")
+                            .takeIf(String::isNotBlank),
+                        favoriteEndpointFingerprint = json.optString("fallbackFavoriteEndpoint")
+                            .takeIf(String::isNotBlank),
+                    )
+                },
+        )
+        "active_conversation" -> SelectedMessageRecipient.ActiveConversationRecipient(
+            conversationId = json.getString("conversationId"),
+            label = json.getString("label"),
+            providerPackage = json.getString("package"),
+            userSerial = if (json.has("serial")) json.getLong("serial") else null,
         )
         else -> null
     }

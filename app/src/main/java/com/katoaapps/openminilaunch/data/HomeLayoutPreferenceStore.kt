@@ -38,6 +38,15 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
         }
     }
 
+    fun reset() {
+        style = parseHomeLayoutStyle(null)
+        classicHomeSlot = null
+        prefs.edit {
+            remove(HOME_LAYOUT_STYLE_KEY)
+            remove(CLASSIC_HOME_SLOT_KEY)
+        }
+    }
+
     private companion object {
         const val HOME_LAYOUT_STYLE_KEY = "home_layout_style"
         const val CLASSIC_HOME_SLOT_KEY = "classic_home_slot"

@@ -1,10 +1,18 @@
 package com.katoaapps.openminilaunch.features.contacts
 
 import com.katoaapps.openminilaunch.model.ContactAppRoute
+import com.katoaapps.openminilaunch.model.AndroidContactPhone
+import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
 import com.katoaapps.openminilaunch.model.FavoriteContactId
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
+import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.model.favoritePhoneFingerprint
 import com.katoaapps.openminilaunch.model.resolvePackage
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreferenceTarget
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRouteProtectionSnapshot
 import java.io.ByteArrayOutputStream
 import java.io.DataOutputStream
 import java.io.IOException
@@ -35,7 +43,9 @@ class FavoriteContactRouteTest {
         val phoneNumber = "+15551234567"
         val routes = mapOf(
             contactKey to FavoriteContactActionRoutes(
-                message = ContactAppRoute.Package("com.example.messages"),
+                message = SmartComposeRoutePreference.fromLegacyPackage(
+                    "com.example.messages",
+                ),
                 call = ContactAppRoute.SystemDefault,
                 preferredPhoneFingerprint = favoritePhoneFingerprint(
                     FavoriteContactId.Android("opaque-contact-key"),
@@ -74,7 +84,7 @@ class FavoriteContactRouteTest {
         assertEquals(
             mapOf(
                 contactKey to FavoriteContactActionRoutes(
-                    message = ContactAppRoute.Package(packageName),
+                    message = SmartComposeRoutePreference.fromLegacyPackage(packageName),
                 ),
             ),
             FavoriteContactRouteCodec.decode(payload),
@@ -84,7 +94,9 @@ class FavoriteContactRouteTest {
     @Test fun identicalRouteSnapshotsProduceDifferentCiphertext() {
         val plaintext = FavoriteContactRouteCodec.encode(
             mapOf(
-                "android-contact:key" to FavoriteContactActionRoutes(ContactAppRoute.SystemDefault),
+                "android-contact:key" to FavoriteContactActionRoutes(
+                    message = SmartComposeRoutePreference.SystemMessages,
+                ),
             ),
         )
         val cipher = testCipher()
@@ -110,7 +122,9 @@ class FavoriteContactRouteTest {
         val persistence = EncryptedFavoriteContactRoutePersistence(storage, testCipher())
         val routes = mapOf(
             "android-contact:key" to FavoriteContactActionRoutes(
-                message = ContactAppRoute.Package("org.example.messages"),
+                message = SmartComposeRoutePreference.fromLegacyPackage(
+                    "org.example.messages",
+                ),
             ),
         )
         assertTrue(persistence.save(routes))
@@ -139,10 +153,380 @@ class FavoriteContactRouteTest {
             persistence.save(
                 mapOf(
                     "android-contact:key" to FavoriteContactActionRoutes(
-                        message = ContactAppRoute.SystemDefault,
+                        message = SmartComposeRoutePreference.SystemMessages,
                     ),
                 ),
             ),
+        )
+    }
+
+    @Test fun exactMessagePreferenceRoundTripsWithoutReadableAddressData() {
+        val preference = SmartComposeRoutePreference.Integration(
+            SmartComposeRoutePreferenceTarget(
+                integrationId = "whatsapp",
+                packageName = "com.whatsapp",
+                userSerial = 10L,
+                providerAccountFingerprint = "account-fingerprint",
+                providerConversationFingerprint = "conversation-fingerprint",
+                endpointFingerprint = "endpoint-fingerprint",
+            ),
+        )
+        val routes = mapOf(
+            "integrated-contact:family" to FavoriteContactActionRoutes(message = preference),
+        )
+
+        assertEquals(routes, FavoriteContactRouteCodec.decode(FavoriteContactRouteCodec.encode(routes)))
+    }
+
+    @Test fun endpointClientMappingRoundTripsInsideEncryptedRoutePayload() {
+        val shortcutTarget = SmartComposeRoutePreferenceTarget(
+            integrationId = "whatsapp",
+            packageName = "com.whatsapp",
+            userSerial = 10L,
+            providerConversationFingerprint = "conversation-fingerprint",
+        )
+        val app = FavoriteMessagingClient.App(
+            integrationId = "system_sms",
+            packageName = "com.example.messages",
+            label = "Messages",
+            userSerial = 0L,
+        )
+        val shortcut = FavoriteMessagingClient.Shortcut(
+            packageName = "com.whatsapp",
+            shortcutId = "sparda",
+            userSerial = 10L,
+            workProfile = false,
+            label = "Sparda",
+            preferenceTarget = shortcutTarget,
+        )
+        val endpointFingerprint = "endpoint-fingerprint"
+        val routes = mapOf(
+            "android-contact:desmond" to FavoriteContactActionRoutes(
+                messagingClientsByEndpoint = mapOf(
+                    endpointFingerprint to FavoriteMessagingClientMapping(
+                        linkedClients = listOf(app, shortcut),
+                        preferredClientKey = shortcut.key,
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(routes, FavoriteContactRouteCodec.decode(FavoriteContactRouteCodec.encode(routes)))
+    }
+
+    @Test fun shortcutCannotBeLinkedToTwoAndroidContacts() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val firstContact = FavoriteContactId.Android("first")
+        val secondContact = FavoriteContactId.Android("second")
+        val shortcut = shortcutClient("family")
+        val mapping = FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key)
+
+        assertTrue(store.updateMessagingClients(firstContact, "first-endpoint", mapping))
+        assertFalse(store.updateMessagingClients(secondContact, "second-endpoint", mapping))
+        assertEquals(setOf(shortcut.key), store.linkedMessagingShortcutKeys())
+        assertEquals(
+            setOf(shortcut.key),
+            store.linkedMessagingShortcutKeys(excludingContactId = secondContact),
+        )
+        assertTrue(
+            store.linkedMessagingShortcutKeys(excludingContactId = firstContact).isEmpty(),
+        )
+    }
+
+    @Test fun topLevelFavoriteReservationPreventsNewAndroidContactLink() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val shortcut = shortcutClient("already-favorite")
+        val mapping = FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key)
+
+        assertFalse(
+            store.updateMessagingClients(
+                contactId = FavoriteContactId.Android("contact"),
+                endpointFingerprint = "endpoint",
+                mapping = mapping,
+                reservedShortcutKeys = setOf(shortcut.key),
+            ),
+        )
+    }
+
+    @Test fun existingConflictingLinkRemainsRemovableForRecovery() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val contact = FavoriteContactId.Android("contact")
+        val shortcut = shortcutClient("became-favorite")
+        val mapping = FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key)
+        assertTrue(store.updateMessagingClients(contact, "endpoint", mapping))
+
+        assertTrue(
+            store.updateMessagingClients(
+                contactId = contact,
+                endpointFingerprint = "endpoint",
+                mapping = FavoriteMessagingClientMapping(),
+                reservedShortcutKeys = setOf(shortcut.key),
+            ),
+        )
+        assertTrue(store.linkedMessagingShortcutKeys().isEmpty())
+    }
+
+    @Test fun reverseShortcutLinkCreatesTheContactsPreferredClient() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val linker = FavoriteConversationShortcutLinker(store)
+        val contact = androidFavorite("contact")
+        val phone = contact.phones.single()
+        val shortcut = launcherShortcut("kelsey")
+
+        assertTrue(
+            linker.link(
+                contact = contact,
+                phone = phone,
+                shortcut = shortcut,
+                exactPreference = shortcutPreference(shortcut),
+                reservedShortcutKeys = emptySet(),
+            ) is FavoriteConversationShortcutLinkResult.Linked,
+        )
+
+        val endpoint = favoritePhoneFingerprint(contact.id, phone.normalizedNumber)
+        val mapping = store.routes(contact.id).messagingClientsByEndpoint.getValue(endpoint)
+        assertEquals(shortcut.selectionKey, mapping.preferredClientKey)
+        assertEquals(setOf(shortcut.selectionKey), mapping.linkedShortcutKeys)
+    }
+
+    @Test fun reverseShortcutLinkRequiresConfirmationBeforeReplacingTheSameAppProfile() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val linker = FavoriteConversationShortcutLinker(store)
+        val contact = androidFavorite("contact")
+        val phone = contact.phones.single()
+        val first = launcherShortcut("first")
+        val replacement = launcherShortcut("replacement")
+        assertTrue(
+            linker.link(
+                contact,
+                phone,
+                first,
+                shortcutPreference(first),
+                emptySet(),
+            ) is FavoriteConversationShortcutLinkResult.Linked,
+        )
+
+        val pending = linker.link(
+            contact,
+            phone,
+            replacement,
+            shortcutPreference(replacement),
+            emptySet(),
+        )
+        assertTrue(pending is FavoriteConversationShortcutLinkResult.NeedsReplacement)
+        assertTrue(
+            linker.link(
+                contact,
+                phone,
+                replacement,
+                shortcutPreference(replacement),
+                emptySet(),
+                replaceExistingAppShortcut = true,
+            ) is FavoriteConversationShortcutLinkResult.Linked,
+        )
+
+        val endpoint = favoritePhoneFingerprint(contact.id, phone.normalizedNumber)
+        val mapping = store.routes(contact.id).messagingClientsByEndpoint.getValue(endpoint)
+        assertEquals(setOf(replacement.selectionKey), mapping.linkedShortcutKeys)
+    }
+
+    @Test fun reverseShortcutLinkPreservesAReservedTopLevelFavorite() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val linker = FavoriteConversationShortcutLinker(store)
+        val contact = androidFavorite("contact")
+        val shortcut = launcherShortcut("existing-favorite")
+
+        assertEquals(
+            FavoriteConversationShortcutLinkResult.Unavailable,
+            linker.link(
+                contact = contact,
+                phone = contact.phones.single(),
+                shortcut = shortcut,
+                exactPreference = shortcutPreference(shortcut),
+                reservedShortcutKeys = setOf(shortcut.selectionKey),
+            ),
+        )
+        assertTrue(store.linkedMessagingShortcutKeys().isEmpty())
+    }
+
+    @Test fun clearingOneStoreInstanceIsVisibleToOtherLiveInstances() {
+        val storage = MemoryRouteStorage()
+        val cipher = testCipher()
+        val first = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(storage, cipher),
+        )
+        val second = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(storage, cipher),
+        )
+        val contactId = FavoriteContactId.Android("lookup")
+        val initialRevision = first.revision.value
+        assertTrue(first.updateMessage(contactId, SmartComposeRoutePreference.SystemMessages))
+        assertTrue(second.revision.value > initialRevision)
+        assertEquals(
+            SmartComposeRoutePreference.SystemMessages,
+            second.routes(contactId).message,
+        )
+
+        val populatedRevision = first.revision.value
+        assertTrue(second.clear())
+        assertTrue(first.revision.value > populatedRevision)
+
+        assertEquals(SmartComposeRoutePreference.Inherit, first.routes(contactId).message)
+    }
+
+    @Test fun portableSnapshotIncludesOnlyAndroidContactRoutes() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Android("android"),
+                SmartComposeRoutePreference.SystemMessages,
+            ),
+        )
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Integrated("mink"),
+                SmartComposeRoutePreference.SystemMessages,
+            ),
+        )
+
+        assertEquals(
+            setOf("android"),
+            store.androidMessagingRoutesForBackup().keys,
+        )
+    }
+
+    @Test fun importedMessagingNeverOverwritesExistingLocalChoices() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val contact = FavoriteContactId.Android("destination")
+        val existingShortcut = shortcutClient("existing")
+        val existingMapping = FavoriteMessagingClientMapping(listOf(existingShortcut))
+        assertTrue(store.updateMessagingClients(contact, "endpoint", existingMapping))
+        assertTrue(store.updateMessage(contact, SmartComposeRoutePreference.SystemMessages))
+
+        val importedShortcut = shortcutClient("imported")
+        assertTrue(
+            store.mergeImportedAndroidMessaging(
+                lookupKey = contact.lookupKey,
+                imported = FavoriteContactActionRoutes(
+                    message = SmartComposeRoutePreference.fromLegacyPackage("com.other.messages"),
+                    messagingClientsByEndpoint = mapOf(
+                        "endpoint" to FavoriteMessagingClientMapping(listOf(importedShortcut)),
+                    ),
+                ),
+            ),
+        )
+
+        val restored = store.routes(contact)
+        assertEquals(SmartComposeRoutePreference.SystemMessages, restored.message)
+        assertEquals(setOf(existingShortcut.key), restored.messagingClientsByEndpoint
+            .getValue("endpoint").linkedShortcutKeys)
+    }
+
+    @Test fun reservedImportedShortcutIsRejectedWithoutPartialContactChanges() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val importedShortcut = shortcutClient("reserved")
+
+        assertFalse(
+            store.mergeImportedAndroidMessaging(
+                lookupKey = "destination",
+                imported = FavoriteContactActionRoutes(
+                    message = SmartComposeRoutePreference.SystemMessages,
+                    messagingClientsByEndpoint = mapOf(
+                        "endpoint" to FavoriteMessagingClientMapping(listOf(importedShortcut)),
+                    ),
+                ),
+                reservedShortcutKeys = setOf(importedShortcut.key),
+            ),
+        )
+        assertEquals(
+            FavoriteContactActionRoutes(),
+            store.routes(FavoriteContactId.Android("destination")),
+        )
+    }
+
+    @Test fun routeMaintenanceProtectionIncludesOnlyExactFavoriteConversations() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val exactFavoriteTarget = SmartComposeRoutePreferenceTarget(
+            integrationId = "whatsapp",
+            packageName = "com.whatsapp",
+            userSerial = 0L,
+            providerConversationFingerprint = "favorite-conversation",
+        )
+        val linkedShortcut = shortcutClient("linked-chat")
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Integrated("favorite"),
+                SmartComposeRoutePreference.Integration(exactFavoriteTarget),
+            ),
+        )
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Android("package-only"),
+                SmartComposeRoutePreference.fromLegacyPackage("com.example.messages"),
+            ),
+        )
+        assertTrue(
+            store.updateMessagingClients(
+                contactId = FavoriteContactId.Android("linked"),
+                endpointFingerprint = "linked-endpoint",
+                mapping = FavoriteMessagingClientMapping(
+                    linkedClients = listOf(
+                        FavoriteMessagingClient.App(
+                            integrationId = "messages",
+                            packageName = "com.example.messages",
+                            label = "Messages",
+                            userSerial = 0L,
+                        ),
+                        linkedShortcut,
+                    ),
+                    preferredClientKey = linkedShortcut.key,
+                ),
+            ),
+        )
+
+        assertEquals(
+            setOf(exactFavoriteTarget, linkedShortcut.preferenceTarget),
+            (store.smartComposeRouteProtection() as
+                SmartComposeRouteProtectionSnapshot.Available).targets,
+        )
+    }
+
+    @Test fun routeMaintenanceProtectionFailsClosedWhenFavoriteStorageIsUnreadable() {
+        val storage = MemoryRouteStorage()
+        val persistence = EncryptedFavoriteContactRoutePersistence(storage, testCipher())
+        val store = FavoriteContactRouteStore(persistence)
+        assertTrue(
+            store.updateMessage(
+                FavoriteContactId.Integrated("favorite"),
+                shortcutPreference(launcherShortcut("favorite")),
+            ),
+        )
+        storage.failRead = true
+        val restartedStore = FavoriteContactRouteStore(persistence)
+
+        assertEquals(
+            SmartComposeRouteProtectionSnapshot.Unavailable,
+            restartedStore.smartComposeRouteProtection(),
         )
     }
 
@@ -157,12 +541,66 @@ class FavoriteContactRouteTest {
                 "openmink:favorite-person-action-routes:v1".toByteArray(Charsets.UTF_8),
         )
     }
+
+    private fun shortcutClient(shortcutId: String) = FavoriteMessagingClient.Shortcut(
+        packageName = "com.example.messages",
+        shortcutId = shortcutId,
+        userSerial = 0L,
+        workProfile = false,
+        label = shortcutId,
+        preferenceTarget = SmartComposeRoutePreferenceTarget(
+            integrationId = "messages",
+            packageName = "com.example.messages",
+            userSerial = 0L,
+            providerConversationFingerprint = "conversation-$shortcutId",
+        ),
+    )
+
+    private fun androidFavorite(lookupKey: String) = FavoriteAndroidContact(
+        id = FavoriteContactId.Android(lookupKey),
+        contactUri = "content://contacts/$lookupKey",
+        displayName = "Kelsey",
+        photoUri = null,
+        organization = null,
+        phones = listOf(
+            AndroidContactPhone(
+                rawNumber = "+1 (555) 123-4567",
+                normalizedNumber = "+15551234567",
+                label = "Mobile",
+                isPrimary = true,
+                isSuperPrimary = true,
+            ),
+        ),
+    )
+
+    private fun launcherShortcut(shortcutId: String) = LauncherShortcutTarget(
+        label = shortcutId,
+        packageName = "com.example.messages",
+        shortcutId = shortcutId,
+        userSerial = 0L,
+        isWorkProfile = false,
+    )
+
+    private fun shortcutPreference(
+        shortcut: LauncherShortcutTarget,
+    ) = SmartComposeRoutePreference.Integration(
+        SmartComposeRoutePreferenceTarget(
+            integrationId = "messages",
+            packageName = shortcut.packageName,
+            userSerial = shortcut.userSerial,
+            providerConversationFingerprint = "conversation-${shortcut.shortcutId}",
+        ),
+    )
 }
 
 private class MemoryRouteStorage : ContactDataBlobStorage {
     var bytes: ByteArray? = null
+    var failRead = false
 
-    override fun read(): ByteArray? = bytes?.copyOf()
+    override fun read(): ByteArray? {
+        if (failRead) error("read failure")
+        return bytes?.copyOf()
+    }
 
     override fun write(bytes: ByteArray) {
         this.bytes = bytes.copyOf()

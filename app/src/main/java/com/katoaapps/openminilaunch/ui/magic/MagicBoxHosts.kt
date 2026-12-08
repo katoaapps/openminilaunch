@@ -10,12 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.launcher.home.launcherBackgroundContentColor
 import com.katoaapps.openminilaunch.ui.magic.bubbles.MagicAppBubbleHost
 import com.katoaapps.openminilaunch.ui.minkspace.todo.AssistantTodoFlightChip
 import com.katoaapps.openminilaunch.ui.minkspace.todo.todoFlightAnimationSpec
+import com.katoaapps.openminilaunch.ui.theme.MinkWhite
 
 /** Home owns a persistent session and can present the collapsed keyboard-first entry bar. */
 @Composable
@@ -30,9 +33,11 @@ internal fun HomeMagicBox(
     keyboardDismissRequestToken: Int = 0,
     onTodoAdded: (String) -> Unit,
     onOpenTodos: () -> Unit,
+    onOpenMagicBoxSettings: () -> Unit,
     onOpenKeyboardSettings: () -> Unit,
     onOpenTotalScreen: (() -> Unit)?,
     appAccessState: MinkAppAccessState,
+    onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     collapsedModifier: Modifier = Modifier,
@@ -40,6 +45,7 @@ internal fun HomeMagicBox(
     MagicBoxContent(
         store = store,
         actions = actions,
+        favoriteRowContentColor = launcherBackgroundContentColor(store),
         sessionState = sessionState,
         modifier = modifier,
         collapsedModifier = collapsedModifier,
@@ -55,9 +61,12 @@ internal fun HomeMagicBox(
             animationFinished()
         },
         onOpenTodos = onOpenTodos,
+        onOpenMagicBoxSettings = onOpenMagicBoxSettings,
         onOpenKeyboardSettings = onOpenKeyboardSettings,
         onOpenTotalScreen = onOpenTotalScreen,
         appAccessState = appAccessState,
+        homeHotkeyBarEnabled = true,
+        onCollapsedMagicCenterChanged = onCollapsedMagicCenterChanged,
         onLauncherKeyboardVisibilityChanged = onLauncherKeyboardVisibilityChanged,
     )
 }
@@ -69,6 +78,7 @@ internal fun AssistantMagicBox(
     actions: DeviceActions,
     onSessionComplete: () -> Unit,
     onBubblePublished: () -> Unit,
+    onOpenMagicBoxSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var todoFeedback by remember { mutableStateOf<AssistantTodoFeedback?>(null) }
@@ -89,6 +99,7 @@ internal fun AssistantMagicBox(
         MagicBoxContent(
             store = store,
             actions = actions,
+            favoriteRowContentColor = MinkWhite,
             modifier = Modifier.fillMaxSize(),
             keyboardInputEnabled = true,
             initiallyExpanded = true,
@@ -98,6 +109,7 @@ internal fun AssistantMagicBox(
             },
             onSessionComplete = onSessionComplete,
             onBubblePublished = onBubblePublished,
+            onOpenMagicBoxSettings = onOpenMagicBoxSettings,
             appBubbleHost = MagicAppBubbleHost.ASSISTANT,
         )
         todoFeedback?.let { feedback ->

@@ -4,4 +4,6 @@
     <string name="tutorials_summary">重复设置和功能导览</string>
     <string name="replay_magic_box_tour">重播 Magic Box 导览</string>
     <string name="replay_magic_box_tour_summary">重新查看快捷键、应用操作和搜索目标</string>
+    <string name="replay_conversation_center_tour">重播对话中心导览</string>
+    <string name="replay_conversation_center_tour_summary">重新查看消息、收藏夹和快捷方式</string>
 </resources>

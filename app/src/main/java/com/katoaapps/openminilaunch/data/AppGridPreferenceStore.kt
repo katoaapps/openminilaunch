@@ -33,6 +33,15 @@ internal class AppGridPreferenceStore(private val prefs: SharedPreferences) {
         prefs.edit { putString(FOLDER_ANIMATION_STYLE_KEY, style.name) }
     }
 
+    fun reset() {
+        folderIndicatorStyle = appFolderIndicatorStyle(null)
+        folderAnimationStyle = appFolderAnimationStyle(null)
+        prefs.edit {
+            remove(FOLDER_INDICATOR_STYLE_KEY)
+            remove(FOLDER_ANIMATION_STYLE_KEY)
+        }
+    }
+
     private companion object {
         const val FOLDER_INDICATOR_STYLE_KEY = "app_grid_folder_indicator_style"
         const val FOLDER_ANIMATION_STYLE_KEY = "app_grid_folder_animation_style"

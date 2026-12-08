@@ -9,6 +9,7 @@ import com.katoaapps.minkboard.focus.android.MinkBoardFocusRuntimeOwner
 import com.katoaapps.minklauncher.todos.runtime.TodoFeatureRuntime
 import com.katoaapps.minklauncher.todos.runtime.TodoFeatureResources
 import com.katoaapps.openminilaunch.features.backup.TodoBoardBackupBridge
+import com.katoaapps.openminilaunch.features.messaging.smartcompose.AndroidSmartComposeRouteRuntime
 import com.katoaapps.openminilaunch.features.todos.host.createOpenMinkTodoFocusRuntime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +59,10 @@ class OpenMinkApplication : Application(), MinkBoardFocusRuntimeOwner {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    internal val smartComposeRouteRuntime by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
+        AndroidSmartComposeRouteRuntime.create(this, applicationScope)
+    }
+
     override fun onCreate() {
         super.onCreate()
         SableGames.initialize(
@@ -73,3 +78,6 @@ internal val Context.todoFeatureRuntime: TodoFeatureRuntime
 
 internal val Context.todoBoardBackupBridge: TodoBoardBackupBridge
     get() = (applicationContext as OpenMinkApplication).todoBoardBackupBridge
+
+internal val Context.smartComposeRouteRuntime: AndroidSmartComposeRouteRuntime
+    get() = (applicationContext as OpenMinkApplication).smartComposeRouteRuntime

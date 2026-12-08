@@ -49,6 +49,13 @@ internal class HomeWallpaperRepository(context: Context) {
 
     fun hasWallpaper(): Boolean = wallpaperFile.isFile && wallpaperFile.length() > 0L
 
+    /** Deletes only Mink's retained gallery copy; Android's active system wallpaper is untouched. */
+    fun clearStoredWallpaper(): Boolean {
+        val pendingFile = File(wallpaperDirectory, "home-wallpaper.pending.jpg")
+        return (!wallpaperFile.exists() || wallpaperFile.delete()) &&
+            (!pendingFile.exists() || pendingFile.delete())
+    }
+
     fun loadThumbnail(maximumSide: Int): Bitmap? = if (wallpaperFile.isFile) {
         decodeSampled(maximumSide) { options ->
             BitmapFactory.decodeFile(wallpaperFile.absolutePath, options)

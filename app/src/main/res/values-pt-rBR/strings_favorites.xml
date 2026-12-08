@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">Favoritos</string>
-    <string name="starred_contacts">CONTATOS FAVORITOS</string>
+    <string name="starred_contacts">CONTATOS E ATALHOS FAVORITOS</string>
     <string name="unnamed_contact">Contato sem nome</string>
     <string name="no_phone_numbers">Sem números de telefone</string>
     <string name="no_phone_numbers_description">Adicione um número no app Contatos antes de ligar ou enviar uma mensagem para esta pessoa.</string>

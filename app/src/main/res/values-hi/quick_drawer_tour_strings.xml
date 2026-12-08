@@ -8,6 +8,6 @@
     <string name="replay_quick_drawer_tour">Quick Drawer टूर फिर चलाएँ</string>
     <string name="replay_quick_drawer_tour_summary">अपडेट, Quick Apps, गेम और ऐप स्पेस फिर देखें</string>
     <string name="licenses_and_attribution">लाइसेंस और श्रेय</string>
-    <string name="sable_games_license_summary">Sable Games, मूल रूप से SableOS के लिए बनाया गया, और शामिल तृतीय-पक्ष सूचनाएँ</string>
+    <string name="licenses_and_attribution_summary">ओपन-सोर्स लाइब्रेरी, कलाकृति, प्रदाता चिह्न और शामिल सूचनाएँ</string>
     <string name="quick_drawer_tour_minkpad_description">इस फ़ोन को Bluetooth कीबोर्ड, ट्रैकपैड या रिमोट कंट्रोल के रूप में इस्तेमाल करें।</string>
 </resources>

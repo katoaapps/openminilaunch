@@ -2,7 +2,6 @@
 
 package com.katoaapps.openminilaunch.ui.conversations
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Close
@@ -43,12 +41,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.window.Dialog
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.contacts.CallingAppOption
-import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
 import com.katoaapps.openminilaunch.model.AndroidContactPhone
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.FavoriteAndroidContact
 import com.katoaapps.openminilaunch.model.FavoriteContactActionRoutes
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClient
+import com.katoaapps.openminilaunch.model.FavoriteMessagingClientMapping
 import com.katoaapps.openminilaunch.model.uniquePhones
+import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
 import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.theme.Dimens
@@ -57,20 +57,27 @@ import com.katoaapps.openminilaunch.ui.theme.Muted
 internal enum class FavoriteContactAction {
     MESSAGE,
     CALL,
-    OPEN_CONVERSATION,
+    OPEN_PREFERRED_CHAT,
 }
 
 @Composable
 internal fun FavoriteAndroidContactActionDialog(
     contact: FavoriteAndroidContact,
     routes: FavoriteContactActionRoutes,
-    messagingOptions: List<MessagingProviderOption>,
+    messagingClientMapping: FavoriteMessagingClientMapping,
+    messagingAppClients: List<FavoriteMessagingClient.App>,
+    messagingShortcutClients: List<FavoriteMessagingClient.Shortcut>,
+    messagingEndpointReady: Boolean,
+    inheritedMessagingAppLabel: String,
     callingOptions: List<CallingAppOption>,
+    actions: DeviceActions,
+    shortcutsRevision: Long,
     preferredPhone: AndroidContactPhone?,
     attentionColorArgb: Int?,
     onAction: (FavoriteContactAction) -> Unit,
     onPreferredPhone: (AndroidContactPhone?) -> Unit,
-    onMessageRoute: (ContactAppRoute) -> Unit,
+    onMessagingClientMapping: (FavoriteMessagingClientMapping) -> Unit,
+    onOpenMessagingShortcut: (FavoriteMessagingClient.Shortcut) -> Unit,
     onCallRoute: (ContactAppRoute) -> Unit,
     onAttentionColor: (Int?) -> Unit,
     onOpenContact: () -> Unit,
@@ -80,6 +87,9 @@ internal fun FavoriteAndroidContactActionDialog(
     showPrimaryActions: Boolean = true,
 ) {
     val availablePhones = contact.uniquePhones()
+    val preferredMessagingAppLabel = messagingClientMapping.preferredClient
+        ?.let { client -> actions.appLabel(client.packageName) }
+        ?: inheritedMessagingAppLabel
     Dialog(onDismissRequest = onDismiss, properties = MinkDialogDefaults.properties) {
         Surface(
             modifier = Modifier.minkDialogWidth(),
@@ -100,46 +110,56 @@ internal fun FavoriteAndroidContactActionDialog(
                         color = Muted,
                     )
                 }
-                if (availablePhones.size > 1) {
-                    PreferredPhonePicker(
-                        phones = availablePhones,
-                        preferredPhone = preferredPhone,
-                        onPhone = onPreferredPhone,
-                        modifier = Modifier.padding(top = Dimens.dp14),
-                    )
-                }
-                if (showContactManagement) {
-                    ManageContactRow(
-                        onClick = onOpenContact,
-                        modifier = Modifier.padding(top = Dimens.dp18),
-                    )
-                }
                 ContactActionAppsSection(
                     routes = routes,
-                    messagingOptions = messagingOptions,
+                    phones = availablePhones,
+                    preferredPhone = preferredPhone,
+                    messagingClientMapping = messagingClientMapping,
                     callingOptions = callingOptions,
                     attentionColorArgb = attentionColorArgb,
                     showActionRoutes = showActionRoutes && availablePhones.isNotEmpty(),
-                    onMessageRoute = onMessageRoute,
+                    onPreferredPhone = onPreferredPhone,
+                    onPreferredMessagingClient = { client ->
+                        onMessagingClientMapping(messagingClientMapping.prefer(client.key))
+                    },
                     onCallRoute = onCallRoute,
                     onAttentionColor = onAttentionColor,
-                    modifier = Modifier.padding(top = Dimens.dp10),
+                    modifier = Modifier.padding(top = Dimens.dp14),
+                )
+                FavoriteMessagingClientsSection(
+                    mapping = messagingClientMapping,
+                    appClients = messagingAppClients,
+                    shortcutClients = messagingShortcutClients,
+                    endpointReady = messagingEndpointReady,
+                    actions = actions,
+                    shortcutsRevision = shortcutsRevision,
+                    onMappingChange = onMessagingClientMapping,
+                    onOpenShortcut = onOpenMessagingShortcut,
+                    modifier = Modifier.padding(top = Dimens.dp14),
                 )
                 if (showPrimaryActions) {
+                    FavoriteContactOpenActions(
+                        enabled = availablePhones.isNotEmpty(),
+                        showOpenContact = showContactManagement,
+                        messagingAppLabel = preferredMessagingAppLabel,
+                        onOpenContact = onOpenContact,
+                        onOpenConversation = {
+                            onAction(FavoriteContactAction.OPEN_PREFERRED_CHAT)
+                        },
+                        modifier = Modifier.padding(top = Dimens.dp18),
+                    )
                     FavoriteContactPrimaryActions(
                         enabled = availablePhones.isNotEmpty(),
                         onCall = { onAction(FavoriteContactAction.CALL) },
                         onMessage = { onAction(FavoriteContactAction.MESSAGE) },
-                        onOpenConversation = {
-                            onAction(FavoriteContactAction.OPEN_CONVERSATION)
-                        },
-                        modifier = Modifier.padding(top = Dimens.dp18),
+                        modifier = Modifier.padding(top = Dimens.dp8),
                     )
                 }
             }
         }
     }
 }
+
 @Composable
 private fun FavoriteContactIdentityHeader(
     contact: FavoriteAndroidContact,
@@ -227,68 +247,82 @@ private fun PreferredPhonePicker(
 }
 
 @Composable
-private fun ManageContactRow(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(Dimens.dp16),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Dimens.dp14, vertical = Dimens.dp12),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Default.Contacts, null)
-            Column(Modifier.weight(1f).padding(horizontal = Dimens.dp12)) {
-                Text(stringResource(R.string.open_contact), fontWeight = FontWeight.SemiBold)
-                Text(
-                    stringResource(R.string.change_favorite_in_contacts),
-                    color = Muted,
-                    fontSize = Dimens.sp11,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-        }
-    }
-}
-
-@Composable
 private fun ContactActionAppsSection(
     routes: FavoriteContactActionRoutes,
-    messagingOptions: List<MessagingProviderOption>,
+    phones: List<AndroidContactPhone>,
+    preferredPhone: AndroidContactPhone?,
+    messagingClientMapping: FavoriteMessagingClientMapping,
     callingOptions: List<CallingAppOption>,
     attentionColorArgb: Int?,
     showActionRoutes: Boolean,
-    onMessageRoute: (ContactAppRoute) -> Unit,
+    onPreferredPhone: (AndroidContactPhone?) -> Unit,
+    onPreferredMessagingClient: (FavoriteMessagingClient) -> Unit,
     onCallRoute: (ContactAppRoute) -> Unit,
     onAttentionColor: (Int?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     FavoriteContactQuickSettings(modifier) {
+        val showPreferredPhone = showActionRoutes && phones.size > 1
+        if (showPreferredPhone) {
+            PreferredPhonePicker(
+                phones = phones,
+                preferredPhone = preferredPhone,
+                onPhone = onPreferredPhone,
+            )
+        }
+        PreferredMessagingClientPicker(
+            mapping = messagingClientMapping,
+            onPreferred = onPreferredMessagingClient,
+            modifier = Modifier.padding(top = if (showPreferredPhone) Dimens.dp10 else Dimens.dp0),
+        )
         if (showActionRoutes) {
-            Column {
-                MessageRoutePicker(
-                    route = routes.message,
-                    options = messagingOptions,
-                    onRoute = onMessageRoute,
-                )
-                CallRoutePicker(
-                    route = routes.call,
-                    options = callingOptions,
-                    onRoute = onCallRoute,
-                    modifier = Modifier.padding(top = Dimens.dp8),
-                )
-            }
+            CallRoutePicker(
+                route = routes.call,
+                options = callingOptions,
+                onRoute = onCallRoute,
+                modifier = Modifier.padding(top = Dimens.dp10),
+            )
         }
         FavoriteAttentionColorSetting(
             colorArgb = attentionColorArgb,
             onColorChange = onAttentionColor,
-            modifier = Modifier.padding(top = if (showActionRoutes) Dimens.dp10 else Dimens.dp0),
+            modifier = Modifier.padding(top = Dimens.dp10),
         )
+    }
+}
+
+@Composable
+private fun FavoriteContactOpenActions(
+    enabled: Boolean,
+    showOpenContact: Boolean,
+    messagingAppLabel: String,
+    onOpenContact: () -> Unit,
+    onOpenConversation: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.dp8),
+    ) {
+        if (showOpenContact) {
+            OutlinedButton(onClick = onOpenContact, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Default.Contacts, null)
+                Text(stringResource(R.string.open_in_contacts), Modifier.padding(start = Dimens.dp6))
+            }
+        }
+        OutlinedButton(
+            onClick = onOpenConversation,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
+            Text(
+                stringResource(R.string.open_app, messagingAppLabel),
+                Modifier.padding(start = Dimens.dp6),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -297,82 +331,27 @@ private fun FavoriteContactPrimaryActions(
     enabled: Boolean,
     onCall: () -> Unit,
     onMessage: () -> Unit,
-    onOpenConversation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth()) {
-        OutlinedButton(
-            onClick = onOpenConversation,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
-            Text(stringResource(R.string.open_conversation), Modifier.padding(start = Dimens.dp6))
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = Dimens.dp8),
-            horizontalArrangement = Arrangement.spacedBy(Dimens.dp8),
-        ) {
-            Button(
-                onClick = onMessage,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Message, null)
-                Text(stringResource(R.string.message), Modifier.padding(start = Dimens.dp6))
-            }
-            OutlinedButton(
-                onClick = onCall,
-                enabled = enabled,
-                modifier = Modifier.weight(1f),
-            ) {
-                Icon(Icons.Default.Phone, null)
-                Text(stringResource(R.string.call), Modifier.padding(start = Dimens.dp6))
-            }
-        }
-    }
-}
-
-@Composable
-private fun MessageRoutePicker(
-    route: ContactAppRoute,
-    options: List<MessagingProviderOption>,
-    onRoute: (ContactAppRoute) -> Unit,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val systemOption = options.firstOrNull(MessagingProviderOption::systemDefault)
-    val packageOptions = options.filter { !it.systemDefault && it.installedPackageName != null }
-    val currentLabel = when (route) {
-        ContactAppRoute.Inherit -> stringResource(R.string.use_messaging_setting)
-        ContactAppRoute.SystemDefault -> systemOption?.label
-            ?: stringResource(R.string.system_messages)
-        is ContactAppRoute.Package -> options.firstOrNull {
-            it.installedPackageName == route.packageName
-        }?.label ?: stringResource(R.string.app_unavailable)
-    }
-    PersonRouteDropdown(
-        label = stringResource(R.string.message_with),
-        value = currentLabel,
-        expanded = expanded,
-        onExpandedChange = { expanded = it },
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(Dimens.dp8),
     ) {
-        DropdownMenuItem(
-            text = { Text(stringResource(R.string.use_messaging_setting)) },
-            onClick = { onRoute(ContactAppRoute.Inherit); expanded = false },
-        )
-        DropdownMenuItem(
-            text = { Text(systemOption?.label ?: stringResource(R.string.system_messages)) },
-            onClick = { onRoute(ContactAppRoute.SystemDefault); expanded = false },
-        )
-        packageOptions.forEach { option ->
-            val packageName = checkNotNull(option.installedPackageName)
-            DropdownMenuItem(
-                text = { Text(option.label) },
-                onClick = {
-                    onRoute(ContactAppRoute.Package(packageName))
-                    expanded = false
-                },
-            )
+        Button(
+            onClick = onMessage,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.AutoMirrored.Filled.Message, null)
+            Text(stringResource(R.string.message), Modifier.padding(start = Dimens.dp6))
+        }
+        OutlinedButton(
+            onClick = onCall,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        ) {
+            Icon(Icons.Default.Phone, null)
+            Text(stringResource(R.string.call), Modifier.padding(start = Dimens.dp6))
         }
     }
 }

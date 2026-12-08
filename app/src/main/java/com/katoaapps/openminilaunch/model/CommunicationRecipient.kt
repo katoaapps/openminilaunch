@@ -6,6 +6,9 @@ internal data class CommunicationRecipient(
     val displayName: String,
     val detail: String,
     val userEntered: Boolean = false,
+    val contactLookupKey: String? = null,
+    /** One-way favorite endpoint identity; never contains the raw phone number. */
+    val favoriteEndpointFingerprint: String? = null,
 )
 
 internal fun ContactResult.toCommunicationRecipient(): CommunicationRecipient =
@@ -13,6 +16,12 @@ internal fun ContactResult.toCommunicationRecipient(): CommunicationRecipient =
         address = phone,
         displayName = name,
         detail = phoneLabel,
+        contactLookupKey = lookupKey,
+        favoriteEndpointFingerprint = lookupKey?.let { key ->
+            normalizedPhone?.let { number ->
+                favoritePhoneFingerprint(FavoriteContactId.Android(key), number)
+            }
+        },
     )
 
 internal fun userEnteredRecipient(identifier: String): CommunicationRecipient {

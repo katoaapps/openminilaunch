@@ -1,9 +1,11 @@
 package com.katoaapps.openminilaunch.features.backup
 
-import com.katoaapps.openminilaunch.features.contacts.isValid
+import com.katoaapps.openminilaunch.features.contacts.hasValidKindShape
 import com.katoaapps.openminilaunch.features.contacts.inferredIntegratedContactNameSource
+import com.katoaapps.openminilaunch.features.contacts.isValid
 import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactKind
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContactNameSource
 import com.katoaapps.openminilaunch.model.IntegratedContactCallEndpoint
 import com.katoaapps.openminilaunch.model.IntegratedContactEndpoint
@@ -37,6 +39,7 @@ internal object FavoriteContactBackupCodec {
                     put("id", contact.id.localId)
                     put("displayName", contact.displayName)
                     put("nameSource", contact.nameSource.name)
+                    put("kind", contact.kind.name)
                     put("messageEndpoints", JSONArray().apply {
                         contact.endpoints.take(MAX_ENDPOINTS_PER_CONTACT).forEach { endpoint ->
                             put(endpoint.toJson())
@@ -62,18 +65,23 @@ internal object FavoriteContactBackupCodec {
             val callEndpoint = saved.optJSONObject("callEndpoint")?.decodeCallEndpoint()
             if (messageEndpoints.isEmpty() && callEndpoint == null) return@repeat
 
-            add(
-                FavoriteIntegratedContact(
-                    id = FavoriteContactId.Integrated(id),
-                    displayName = displayName,
-                    endpoints = messageEndpoints,
-                    callEndpoint = callEndpoint,
-                    nameSource = saved.optString("nameSource")
-                        .takeIf(String::isNotBlank)
-                        ?.let { saved.enumValue("nameSource", FavoriteIntegratedContactNameSource.USER) }
-                        ?: inferredIntegratedContactNameSource(displayName, messageEndpoints),
-                ),
+            val contact = FavoriteIntegratedContact(
+                id = FavoriteContactId.Integrated(id),
+                displayName = displayName,
+                endpoints = messageEndpoints,
+                callEndpoint = callEndpoint,
+                nameSource = saved.optString("nameSource")
+                    .takeIf(String::isNotBlank)
+                    ?.let { saved.enumValue("nameSource", FavoriteIntegratedContactNameSource.USER) }
+                    ?: inferredIntegratedContactNameSource(displayName, messageEndpoints),
+                kind = saved.optString("kind")
+                    .takeIf(String::isNotBlank)
+                    ?.let {
+                        saved.enumValue("kind", FavoriteIntegratedContactKind.PERSON)
+                    }
+                    ?: FavoriteIntegratedContactKind.PERSON,
             )
+            if (contact.hasValidKindShape()) add(contact)
         }
     }
 

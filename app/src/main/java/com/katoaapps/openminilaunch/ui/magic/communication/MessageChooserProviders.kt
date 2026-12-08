@@ -61,6 +61,7 @@ internal fun MessageChooserProviderRail(
     options: List<MessagingProviderOption>,
     loading: Boolean,
     selectedProviderId: String?,
+    enabled: Boolean = true,
     onSelect: (MessagingProviderOption) -> Unit,
     onInstall: (MessagingProviderOption) -> Unit,
 ) {
@@ -81,6 +82,7 @@ internal fun MessageChooserProviderRail(
                 MessageChooserProviderTile(
                     option = option,
                     selected = option.id == selectedProviderId,
+                    enabled = enabled,
                     onClick = {
                         when {
                             option.installed -> onSelect(option)
@@ -133,9 +135,10 @@ private fun ProviderRailPlaceholder(content: @Composable () -> Unit) {
 private fun MessageChooserProviderTile(
     option: MessagingProviderOption,
     selected: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
-    val interactive = option.installed || option.canOpenInstallPage
+    val interactive = enabled && (option.installed || option.canOpenInstallPage)
     Surface(
         onClick = onClick,
         enabled = interactive,

@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
@@ -48,6 +50,7 @@ internal fun FavoriteIntegratedContactActionDialog(
     contact: FavoriteIntegratedContact,
     actions: DeviceActions,
     availability: FavoriteIntegratedContactAvailability,
+    alternativeMessageOptions: List<FavoriteIntegratedMessageOption>,
     callAvailability: FavoriteIntegratedCallAvailability?,
     attentionColorArgb: Int?,
     onMessage: () -> Unit,
@@ -55,6 +58,7 @@ internal fun FavoriteIntegratedContactActionDialog(
     onCall: () -> Unit,
     onInstallProvider: () -> Unit,
     onReconnect: () -> Unit,
+    onAlternativeMessage: (FavoriteIntegratedMessageOption) -> Unit,
     onRemove: () -> Unit,
     onRename: (String) -> Unit,
     onAttentionColor: (Int?) -> Unit,
@@ -70,7 +74,7 @@ internal fun FavoriteIntegratedContactActionDialog(
             shape = RoundedCornerShape(Dimens.dp24),
             tonalElevation = Dimens.dp6,
         ) {
-            Column(Modifier.padding(Dimens.dp18)) {
+            Column(Modifier.padding(Dimens.dp18).verticalScroll(rememberScrollState())) {
                 FavoriteIntegratedContactAvatar(
                     contact = contact,
                     availability = availability,
@@ -123,6 +127,8 @@ internal fun FavoriteIntegratedContactActionDialog(
                         onOpenConversation = onOpenConversation,
                         onInstallProvider = onInstallProvider,
                         onReconnect = onReconnect,
+                        alternativeMessageOptions = alternativeMessageOptions,
+                        onAlternativeMessage = onAlternativeMessage,
                     )
                 }
                 if (contact.callEndpoint != null) {
@@ -218,6 +224,8 @@ private fun AvailabilityAction(
     onOpenConversation: () -> Unit,
     onInstallProvider: () -> Unit,
     onReconnect: () -> Unit,
+    alternativeMessageOptions: List<FavoriteIntegratedMessageOption>,
+    onAlternativeMessage: (FavoriteIntegratedMessageOption) -> Unit,
 ) {
     when (availability) {
         is FavoriteIntegratedContactAvailability.Available -> {
@@ -251,9 +259,34 @@ private fun AvailabilityAction(
             } else {
                 ReconnectConversationButton(onReconnect)
             }
+            AlternativeMessageButtons(alternativeMessageOptions, onAlternativeMessage)
         }
-        is FavoriteIntegratedContactAvailability.ConversationUnavailable ->
+        is FavoriteIntegratedContactAvailability.ConversationUnavailable -> {
             ReconnectConversationButton(onReconnect)
+            AlternativeMessageButtons(alternativeMessageOptions, onAlternativeMessage)
+        }
+    }
+}
+
+@Composable
+private fun AlternativeMessageButtons(
+    options: List<FavoriteIntegratedMessageOption>,
+    onMessage: (FavoriteIntegratedMessageOption) -> Unit,
+) {
+    options.forEach { option ->
+        val routeLabel = option.shortcut?.label?.let { shortcutLabel ->
+            stringResource(R.string.two_part_label, option.providerLabel, shortcutLabel)
+        } ?: option.providerLabel
+        OutlinedButton(
+            onClick = { onMessage(option) },
+            modifier = Modifier.fillMaxWidth().padding(top = Dimens.dp8),
+        ) {
+            Icon(Icons.AutoMirrored.Filled.Message, null, Modifier.size(Dimens.dp18))
+            Text(
+                stringResource(R.string.two_part_label, stringResource(R.string.message), routeLabel),
+                Modifier.padding(start = Dimens.dp6),
+            )
+        }
     }
 }
 

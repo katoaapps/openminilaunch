@@ -4,4 +4,6 @@
     <string name="tutorials_summary">設定と機能ツアーをもう一度見る</string>
     <string name="replay_magic_box_tour">Magic Boxツアーを再生</string>
     <string name="replay_magic_box_tour_summary">ホットキー、アプリ操作、検索先を確認</string>
+    <string name="replay_conversation_center_tour">Conversation Centerツアーを再生</string>
+    <string name="replay_conversation_center_tour_summary">メッセージ、お気に入り、ショートカットを確認</string>
 </resources>

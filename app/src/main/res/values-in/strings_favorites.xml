@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">Favorit</string>
-    <string name="starred_contacts">KONTAK FAVORIT</string>
+    <string name="starred_contacts">KONTAK &amp; PINTASAN FAVORIT</string>
     <string name="unnamed_contact">Kontak tanpa nama</string>
     <string name="no_phone_numbers">Tidak ada nomor telepon</string>
     <string name="no_phone_numbers_description">Tambahkan nomor di Kontak sebelum menelepon atau mengirim pesan kepada orang ini.</string>

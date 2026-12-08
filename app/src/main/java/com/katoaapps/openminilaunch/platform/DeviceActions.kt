@@ -26,7 +26,6 @@ import com.katoaapps.openminilaunch.features.magic.normalizedWebUrl
 import com.katoaapps.openminilaunch.features.messaging.MessagingDeviceActions
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderOption
 import com.katoaapps.openminilaunch.features.messaging.MessagingProviderAvailability
-import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraftResult
 import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResult
 import com.katoaapps.openminilaunch.features.minkpad.MinkPadLauncherEntry
 import com.katoaapps.openminilaunch.features.games.SableGameLauncherCatalog
@@ -162,10 +161,15 @@ class DeviceActions(private val context: Context) {
 
     fun installedApps(): List<LauncherAppTarget> = launcherAppRepository.targets()
 
+    fun personalUserSerial(): Long = launcherAppRepository.personalUserSerial()
+
     /** Apps plus in-process game destinations that may occupy launcher-owned surfaces. */
     internal fun selectableApps(): List<LauncherTarget> = installedApps() + sableGames.targets()
 
     fun installedShortcuts(): List<LauncherShortcutTarget> = launcherShortcutRepository.targets()
+
+    /** Drops stale app-published shortcut state after a launch failure and refreshes observers. */
+    fun refreshLauncherShortcuts() = launcherShortcutRepository.invalidate()
 
     fun recentConversationShortcuts(
         sendAutomatically: Boolean,
@@ -189,27 +193,27 @@ class DeviceActions(private val context: Context) {
                 shortcutCategories = launcherShortcutRepository.categories(shortcut),
             )
 
-    /**
-     * Tries the provider's Direct Share draft contract first and preserves the existing shortcut
-     * launch as a safe fallback when the installed provider version no longer accepts it.
-     */
+    /** Tries the provider's Direct Share draft contract without discarding an unaccepted body. */
     internal fun openConversationShortcutDraft(
         shortcut: LauncherShortcutTarget,
         body: String,
-    ): ConversationShortcutDraftResult {
-        val draftOpened = !shortcut.isWorkProfile && messagingActions.openConversationShortcutDraft(
-            packageName = shortcut.packageName,
-            shortcutId = shortcut.shortcutId,
-            shortcutCategories = launcherShortcutRepository.categories(shortcut),
-            body = body,
-        )
-        return when {
-            draftOpened -> ConversationShortcutDraftResult.DRAFT_OPENED
-            launcherShortcutRepository.launch(shortcut) ->
-                ConversationShortcutDraftResult.CONVERSATION_OPENED
-            else -> ConversationShortcutDraftResult.FAILED
-        }
-    }
+    ): Boolean = !shortcut.isWorkProfile && messagingActions.openConversationShortcutDraft(
+        packageName = shortcut.packageName,
+        shortcutId = shortcut.shortcutId,
+        shortcutCategories = launcherShortcutRepository.categories(shortcut),
+        body = body,
+    )
+
+    /**
+     * Opens the selected provider's own recipient picker with the body attached. Work-profile
+     * shortcuts are excluded because a package-scoped intent from the personal profile could open
+     * the wrong copy of the app.
+     */
+    internal fun openConversationProviderPickerDraft(
+        shortcut: LauncherShortcutTarget,
+        body: String,
+    ): Boolean = !shortcut.isWorkProfile && shortcut.isAvailable &&
+        messagingActions.openProviderRecipientPickerDraft(shortcut.packageName, body)
 
     fun syncPinnedLauncherShortcuts(selectionKeys: Collection<String>) {
         // A picker can change a saved target while the launcher shortcut query is cached.
@@ -707,6 +711,9 @@ class DeviceActions(private val context: Context) {
 
     fun openTermsOfUse() = start(Intent(Intent.ACTION_VIEW, Uri.parse("https://minklauncher.com/terms")))
 
+    fun openLicensesAndAttribution() =
+        start(Intent(Intent.ACTION_VIEW, Uri.parse(OPENMINK_ATTRIBUTIONS_URL)))
+
     fun openLatestGitHubReleaseDownload(): Boolean =
         start(Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_LATEST_APK_URL)))
 
@@ -794,6 +801,7 @@ class DeviceActions(private val context: Context) {
         const val MINKLAUNCHER_BETA_URL = "https://minklauncher.com/beta"
         const val MINKLAUNCHER_SUBREDDIT_URL = "https://reddit.com/r/minklauncher"
         const val OPENMINK_DONATION_URL = "https://buymeacoffee.com/katoaapps"
+        const val OPENMINK_ATTRIBUTIONS_URL = "https://minklauncher.com/about#openmink-licenses"
         const val SAMSUNG_CLOCK_PACKAGE = "com.sec.android.app.clockpackage"
         val CLOCK_PACKAGES = listOf(
             SAMSUNG_CLOCK_PACKAGE,

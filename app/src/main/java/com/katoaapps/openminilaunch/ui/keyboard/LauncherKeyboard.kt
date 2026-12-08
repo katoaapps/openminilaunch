@@ -9,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -31,13 +30,6 @@ import com.katoaapps.openminilaunch.features.keyboard.shouldCapitalizeLauncherKe
 import com.katoaapps.openminilaunch.features.keyboard.splitLauncherKeyboardRow
 import com.katoaapps.openminilaunch.features.localization.SupportedAppLanguages
 import com.katoaapps.openminilaunch.model.LauncherKeyboardPreferences
-import com.katoaapps.openminilaunch.ui.theme.MagicAppColor
-import com.katoaapps.openminilaunch.ui.theme.MagicCallColor
-import com.katoaapps.openminilaunch.ui.theme.MagicEventColor
-import com.katoaapps.openminilaunch.ui.theme.MagicNoteColor
-import com.katoaapps.openminilaunch.ui.theme.MagicTextColor
-import com.katoaapps.openminilaunch.ui.theme.MagicTodoColor
-import com.katoaapps.openminilaunch.ui.theme.MinkWhite
 
 @Composable
 internal fun LauncherKeyboard(
@@ -84,17 +76,6 @@ internal fun LauncherKeyboard(
             languageTag = keyboardLanguageTag,
         )
     }
-    @Composable
-    fun actionColors(actionColor: Color, contentColor: Color? = null) =
-        colors.forAction(actionColor, contentColor)
-    val hotkeyColors = mapOf(
-        "@" to actionColors(MagicTextColor),
-        "#" to actionColors(MagicCallColor),
-        "-" to actionColors(MagicTodoColor, contentColor = MinkWhite),
-        "/" to actionColors(MagicNoteColor),
-        "+" to actionColors(MagicEventColor),
-        "?" to actionColors(MagicAppColor),
-    )
     val navigationBarBottom = if (extendBehindNavigationBar) {
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     } else {
@@ -191,21 +172,15 @@ internal fun LauncherKeyboard(
                 ),
                 verticalArrangement = Arrangement.spacedBy(LauncherKeyboardGeometry.verticalGap),
             ) {
-                val hotkeyKeys = launcherKeyboardHotkeys.map(::LauncherKeyboardKey)
                 val numberKeys = launcherKeyboardNumberKeys(symbols)
+                LauncherKeyboardHotkeyRow(
+                    colors = colors,
+                    style = style,
+                    haptic = preferences.hapticFeedbackEnabled,
+                    splitGeometry = splitGeometry,
+                    onKey = ::activateHotkey,
+                )
                 if (splitGeometry != null) {
-                    SplitKeyboardKeyRow(
-                        keys = hotkeyKeys,
-                        geometry = splitGeometry,
-                        uppercaseLabels = false,
-                        colors = colors,
-                        style = style,
-                        haptic = preferences.hapticFeedbackEnabled,
-                        onKey = ::activateHotkey,
-                        rowWeight = LauncherKeyboardGeometry.hotkeyRowWeight,
-                        keyColors = { key -> hotkeyColors[key.label] },
-                        solidKeysWhenFlat = true,
-                    )
                     SplitKeyboardKeyRow(
                         keys = numberKeys,
                         geometry = splitGeometry,
@@ -217,17 +192,6 @@ internal fun LauncherKeyboard(
                         rowWeight = LauncherKeyboardGeometry.numberRowWeight,
                     )
                 } else {
-                    KeyboardKeyRow(
-                        keys = hotkeyKeys,
-                        uppercaseLabels = false,
-                        colors = colors,
-                        style = style,
-                        haptic = preferences.hapticFeedbackEnabled,
-                        onKey = ::activateHotkey,
-                        rowWeight = LauncherKeyboardGeometry.hotkeyRowWeight,
-                        keyColors = { key -> hotkeyColors[key.label] },
-                        solidKeysWhenFlat = true,
-                    )
                     KeyboardKeyRow(
                         keys = numberKeys,
                         uppercaseLabels = false,
