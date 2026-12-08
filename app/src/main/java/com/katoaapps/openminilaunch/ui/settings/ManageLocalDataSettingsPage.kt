@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.katoaapps.openminilaunch.R
@@ -50,7 +51,9 @@ internal fun ManageLocalDataSettingsPage(
             todos = context.todoFeatureRuntime,
         )
     }
-    var pendingReset by remember { mutableStateOf<LocalDataOption?>(null) }
+    var pendingResetCategory by rememberSaveable {
+        mutableStateOf<LauncherLocalDataCategory?>(null)
+    }
     var clearing by remember { mutableStateOf(false) }
     var sizes by remember { mutableStateOf<Map<LauncherLocalDataCategory, Long>>(emptyMap()) }
     var expandedCategory by remember { mutableStateOf<LauncherLocalDataCategory?>(null) }
@@ -86,43 +89,47 @@ internal fun ManageLocalDataSettingsPage(
             fontSize = Dimens.sp13,
         )
         LocalDataSection(
-            R.string.contact_data,
-            contactDataOptions,
-            clearing,
-            sizes,
-            expandedCategory,
-            inspectedItems,
-            inspectingCategory,
-            ::toggleInspection,
-        ) { pendingReset = it }
+            titleRes = R.string.contact_data,
+            options = contactDataOptions,
+            clearing = clearing,
+            sizes = sizes,
+            expandedCategory = expandedCategory,
+            inspectedItems = inspectedItems,
+            inspectingCategory = inspectingCategory,
+            onToggle = ::toggleInspection,
+            onClear = { pendingResetCategory = it },
+        )
         LocalDataSection(
-            R.string.configuration_data,
-            configurationDataOptions,
-            clearing,
-            sizes,
-            expandedCategory,
-            inspectedItems,
-            inspectingCategory,
-            ::toggleInspection,
-        ) { pendingReset = it }
+            titleRes = R.string.configuration_data,
+            options = configurationDataOptions,
+            clearing = clearing,
+            sizes = sizes,
+            expandedCategory = expandedCategory,
+            inspectedItems = inspectedItems,
+            inspectingCategory = inspectingCategory,
+            onToggle = ::toggleInspection,
+            onClear = { pendingResetCategory = it },
+        )
         LocalDataSection(
-            R.string.todos_data,
-            todosDataOptions,
-            clearing,
-            sizes,
-            expandedCategory,
-            inspectedItems,
-            inspectingCategory,
-            ::toggleInspection,
-        ) { pendingReset = it }
+            titleRes = R.string.todos_data,
+            options = todosDataOptions,
+            clearing = clearing,
+            sizes = sizes,
+            expandedCategory = expandedCategory,
+            inspectedItems = inspectedItems,
+            inspectingCategory = inspectingCategory,
+            onToggle = ::toggleInspection,
+            onClear = { pendingResetCategory = it },
+        )
     }
 
-    pendingReset?.let { option ->
+    pendingResetCategory?.let { category ->
+        val option = localDataOptionsByCategory.getValue(category)
         val title = stringResource(option.titleRes)
         val clearedMessage = stringResource(R.string.local_data_cleared, title)
         val failedMessage = stringResource(R.string.local_data_clear_failed, title)
         AlertDialog(
-            onDismissRequest = { if (!clearing) pendingReset = null },
+            onDismissRequest = { if (!clearing) pendingResetCategory = null },
             title = { Text(stringResource(R.string.clear_local_data_title, title)) },
             text = { Text(stringResource(option.confirmationRes)) },
             confirmButton = {
@@ -132,17 +139,17 @@ internal fun ManageLocalDataSettingsPage(
                         clearing = true
                         scope.launch {
                             val cleared = runCatching {
-                                resetter.clear(option.category)
+                                resetter.clear(category)
                             }.getOrDefault(false)
                             if (cleared) {
                                 sizes = runCatching { inspector.sizes() }.getOrDefault(sizes)
                                 val refreshedItems = runCatching {
-                                    inspector.items(option.category)
+                                    inspector.items(category)
                                 }.getOrDefault(emptyList())
-                                inspectedItems = inspectedItems + (option.category to refreshedItems)
+                                inspectedItems = inspectedItems + (category to refreshedItems)
                             }
                             clearing = false
-                            if (cleared) pendingReset = null
+                            if (cleared) pendingResetCategory = null
                             Toast.makeText(
                                 context,
                                 if (cleared) clearedMessage else failedMessage,
@@ -160,7 +167,7 @@ internal fun ManageLocalDataSettingsPage(
             dismissButton = {
                 TextButton(
                     enabled = !clearing,
-                    onClick = { pendingReset = null },
+                    onClick = { pendingResetCategory = null },
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
