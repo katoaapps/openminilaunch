@@ -20,6 +20,7 @@ import com.katoaapps.minkboard.model.StatusId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -40,6 +41,8 @@ internal class TodoFeatureRuntime(
 ) {
     private val applicationContext = context.applicationContext
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val boardAccessLifecycleScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val boardAccessLifecycleEvents = Channel<Boolean>(Channel.UNLIMITED)
     private val graph = MinkBoardTodoBackend(
         context = applicationContext,
         applicationScope = applicationScope,
@@ -66,12 +69,24 @@ internal class TodoFeatureRuntime(
     val launcherController get() = graph.launcherController
     val focusTimerCoordinator get() = focusRuntime.coordinator
 
+    init {
+        boardAccessLifecycleScope.launch {
+            for (isForegrounded in boardAccessLifecycleEvents) {
+                if (isForegrounded) {
+                    if (boardAccessSessions.onForegrounded()) markBoardAccessChanged()
+                } else {
+                    boardAccessSessions.onBackgrounded()
+                }
+            }
+        }
+    }
+
     fun onBackgrounded() {
-        boardAccessSessions.onBackgrounded()
+        boardAccessLifecycleEvents.trySend(false)
     }
 
     fun onForegrounded() {
-        if (boardAccessSessions.onForegrounded()) markBoardAccessChanged()
+        boardAccessLifecycleEvents.trySend(true)
     }
 
     fun markBoardAccessChanged() {

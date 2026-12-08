@@ -168,6 +168,12 @@ class DeviceActions(private val context: Context) {
 
     fun installedShortcuts(): List<LauncherShortcutTarget> = launcherShortcutRepository.targets()
 
+    /** Warms target caches away from Home's first composition after a cold process start. */
+    internal fun preloadLauncherTargets() {
+        launcherAppRepository.targets()
+        launcherShortcutRepository.targets()
+    }
+
     /** Drops stale app-published shortcut state after a launch failure and refreshes observers. */
     fun refreshLauncherShortcuts() = launcherShortcutRepository.invalidate()
 
