@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.katoaapps.openminilaunch.data.LauncherStore
@@ -36,8 +37,10 @@ internal fun MinkSpaceHost(
     presentationState: MinkSpacePresentationState,
     expandedPresentation: Boolean,
     active: Boolean,
+    onPagePositionChanged: (MinkSpacePagePosition) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val currentOnPagePositionChanged = rememberUpdatedState(onPagePositionChanged)
     val dependencies = remember(
         store,
         actions,
@@ -108,6 +111,14 @@ internal fun MinkSpaceHost(
         val currentMiniApp = activeMiniApps.getOrNull(pagerState.currentPage)
         presentationState.retainOnly(currentMiniApp)
     }
+    LaunchedEffect(pagerState.currentPage, activeMiniApps) {
+        currentOnPagePositionChanged.value(
+            MinkSpacePagePosition(
+                currentPage = pagerState.currentPage,
+                pageCount = activeMiniApps.size + 1,
+            ),
+        )
+    }
 
     VerticalPager(
         state = pagerState,
@@ -147,6 +158,12 @@ internal fun MinkSpaceHost(
         }
     }
 }
+
+/** Current vertical page within MinkSpace, including its trailing management page. */
+internal data class MinkSpacePagePosition(
+    val currentPage: Int = 0,
+    val pageCount: Int = 0,
+)
 
 internal fun initialMinkSpacePage(
     settingsPage: Int,
