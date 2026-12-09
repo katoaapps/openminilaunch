@@ -2,12 +2,20 @@ package com.katoaapps.openminilaunch
 
 import com.katoaapps.openminilaunch.ui.launcher.home.HomeDateTimeParts
 import com.katoaapps.openminilaunch.ui.launcher.home.formatHomeDateTimeParts
+import com.katoaapps.openminilaunch.ui.launcher.home.millisUntilNextMinute
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDateTime
 import java.util.Locale
 
 class HomeDateTimeTextTest {
+    @Test fun minuteTickerAlignsToTheNextWallClockMinute() {
+        assertEquals(60_000L, millisUntilNextMinute(0L))
+        assertEquals(59_999L, millisUntilNextMinute(1L))
+        assertEquals(1L, millisUntilNextMinute(59_999L))
+        assertEquals(60_000L, millisUntilNextMinute(60_000L))
+    }
+
     private val dateTime = LocalDateTime.of(2026, 9, 8, 18, 30)
 
     @Test fun dateRemainsUnchangedWhenClockIsHidden() {
