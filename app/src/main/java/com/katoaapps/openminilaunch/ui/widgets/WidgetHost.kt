@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Parcelable
 import android.util.SparseArray
 import android.view.ViewGroup
+import android.widget.RemoteViews
 
 internal const val MINK_WIDGET_HOST_ID = 0x4D494E4B
 
@@ -57,19 +58,46 @@ internal class InteractiveAppWidgetHost(context: Context, hostId: Int) : AppWidg
 }
 
 private class InteractiveAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
-    private var unfocusedHierarchyState: SparseArray<Parcelable>? = null
+    private var providerContentRevision = 0L
+    private var unfocusedHierarchyState: WidgetHierarchySnapshot? = null
+
+    override fun updateAppWidget(remoteViews: RemoteViews?) {
+        providerContentRevision++
+        super.updateAppWidget(remoteViews)
+    }
 
     override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
         if (!hasWindowFocus && isAttachedToWindow) {
-            unfocusedHierarchyState = SparseArray<Parcelable>().also(::saveHierarchyState)
+            unfocusedHierarchyState = WidgetHierarchySnapshot(
+                contentRevision = providerContentRevision,
+                hierarchyState = SparseArray<Parcelable>().also(::saveHierarchyState),
+            )
         }
         super.onWindowFocusChanged(hasWindowFocus)
         if (hasWindowFocus) {
-            val savedState = unfocusedHierarchyState ?: return
+            val snapshot = unfocusedHierarchyState ?: return
             post {
-                if (isAttachedToWindow) restoreHierarchyState(savedState)
-                if (unfocusedHierarchyState === savedState) unfocusedHierarchyState = null
+                // startListening() can deliver newer RemoteViews before this posted restoration.
+                // Never let an older hierarchy snapshot overwrite that fresh provider content.
+                val providerContentIsUnchanged = shouldRestoreWidgetHierarchy(
+                    snapshotRevision = snapshot.contentRevision,
+                    providerContentRevision = providerContentRevision,
+                )
+                if (isAttachedToWindow && providerContentIsUnchanged) {
+                    restoreHierarchyState(snapshot.hierarchyState)
+                }
+                if (unfocusedHierarchyState === snapshot) unfocusedHierarchyState = null
             }
         }
     }
 }
+
+private data class WidgetHierarchySnapshot(
+    val contentRevision: Long,
+    val hierarchyState: SparseArray<Parcelable>,
+)
+
+internal fun shouldRestoreWidgetHierarchy(
+    snapshotRevision: Long,
+    providerContentRevision: Long,
+): Boolean = snapshotRevision == providerContentRevision

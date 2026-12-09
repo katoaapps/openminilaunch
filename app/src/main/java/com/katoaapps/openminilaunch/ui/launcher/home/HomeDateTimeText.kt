@@ -1,11 +1,21 @@
 package com.katoaapps.openminilaunch.ui.launcher.home
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -23,12 +33,39 @@ internal fun rememberHomeDateTimeParts(
     showClock: Boolean,
     use24HourClock: Boolean,
 ): HomeDateTimeParts {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var currentDateTime by remember { mutableStateOf(LocalDateTime.now()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(millisUntilNextMinute())
-            currentDateTime = LocalDateTime.now()
+
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                // Refresh immediately after every foreground transition, then stay aligned to the
+                // next real minute instead of resuming from a stale suspended delay.
+                currentDateTime = LocalDateTime.now()
+                delay(millisUntilNextMinute())
+            }
         }
+    }
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                currentDateTime = LocalDateTime.now()
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_LOCALE_CHANGED)
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_EXPORTED,
+        )
+        onDispose { runCatching { context.unregisterReceiver(receiver) } }
     }
     return formatHomeDateTimeParts(
         dateTime = currentDateTime,
@@ -61,6 +98,6 @@ internal fun formatHomeDateTimeParts(
     return HomeDateTimeParts(date = date, time = time)
 }
 
-private fun millisUntilNextMinute(nowMillis: Long = System.currentTimeMillis()): Long {
+internal fun millisUntilNextMinute(nowMillis: Long = System.currentTimeMillis()): Long {
     return 60_000L - (nowMillis % 60_000L)
 }
