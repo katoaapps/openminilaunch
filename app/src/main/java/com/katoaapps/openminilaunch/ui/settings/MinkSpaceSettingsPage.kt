@@ -71,6 +71,7 @@ internal fun MinkSpaceSettingsPage(
 ) {
     val context = LocalContext.current
     var showWidgetSetup by rememberSaveable { mutableStateOf(false) }
+    var showMusicAppPicker by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     var draggedMiniApp by remember { mutableStateOf<MinkSpaceMiniApp?>(null) }
     val visibleMiniApps = remember {
@@ -147,6 +148,7 @@ internal fun MinkSpaceSettingsPage(
             val onSettingsClick: (() -> Unit)? = when (spec.settingsTarget) {
                 MinkSpaceMiniAppSettingsTarget.TODOS -> openTodoSettings
                 MinkSpaceMiniAppSettingsTarget.MEDIA -> actions::openMediaLab
+                MinkSpaceMiniAppSettingsTarget.MUSIC -> ({ showMusicAppPicker = true })
                 MinkSpaceMiniAppSettingsTarget.WIDGET -> ({ showWidgetSetup = true })
                 MinkSpaceMiniAppSettingsTarget.VCARD -> ({ openVirtualContactCard(context) })
                 null -> null
@@ -188,6 +190,13 @@ internal fun MinkSpaceSettingsPage(
                         }
                     },
                     onSettingsClick = onSettingsClick,
+                    supportingText = if (miniApp == MinkSpaceMiniApp.MUSIC) {
+                        store.preferredMusicPackageName
+                            ?.let(actions::appLabel)
+                            ?: stringResource(R.string.system_default)
+                    } else {
+                        null
+                    },
                     modifier = Modifier
                         .zIndex(if (isDragging) 1f else 0f)
                         .graphicsLayer {
@@ -230,6 +239,27 @@ internal fun MinkSpaceSettingsPage(
         onDismiss = { showWidgetSetup = false },
         onComplete = { showWidgetSetup = false },
     )
+    if (showMusicAppPicker) {
+        val selectedPackage = store.preferredMusicPackageName
+        val musicApps = remember(actions, selectedPackage) {
+            actions.musicLaunchChoices(selectedPackage)
+        }
+        AppPickerDialog(
+            title = stringResource(R.string.music_player),
+            apps = musicApps,
+            selected = store.preferredMusicPackageName?.let(::setOf).orEmpty(),
+            onApp = { app ->
+                store.setPreferredMusicPackage(app.packageName)
+                showMusicAppPicker = false
+            },
+            onReset = {
+                store.setPreferredMusicPackage(null)
+                showMusicAppPicker = false
+            },
+            resetLabel = stringResource(R.string.system_default),
+            onDismiss = { showMusicAppPicker = false },
+        )
+    }
 }
 
 @Composable
@@ -238,6 +268,7 @@ private fun MinkSpaceMiniAppRow(
     shown: Boolean,
     onShownChange: (Boolean) -> Unit,
     onSettingsClick: (() -> Unit)?,
+    supportingText: String?,
     modifier: Modifier = Modifier,
     dragHandle: @Composable () -> Unit,
 ) {
@@ -258,7 +289,7 @@ private fun MinkSpaceMiniAppRow(
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = stringResource(R.string.swipe_vertically_to_switch),
+                text = supportingText ?: stringResource(R.string.swipe_vertically_to_switch),
                 color = Muted,
                 style = MaterialTheme.typography.bodySmall,
             )

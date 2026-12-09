@@ -96,6 +96,8 @@ internal data class LauncherBackupSettings(
     val enabledMinkSpaceMiniApps: Set<MinkSpaceMiniApp>?,
     /** Null wrapper means this backup predates the shortcut; a null mini-app means explicit Off. */
     val minkSpaceTotalScreenShortcut: MinkSpaceTotalScreenShortcutBackup? = null,
+    /** Null wrapper means this backup predates the choice; a null package means Android decides. */
+    val minkSpaceMusicApp: MinkSpaceMusicAppBackup? = null,
     val sendMessagesAutomatically: Boolean,
     val preferredMessagingPackage: String?,
     /** Null means this backup predates portable Conversation Center shortcut visibility. */
@@ -143,4 +145,8 @@ internal data class ClassicHomeSlotBackup(
 
 internal data class MinkSpaceTotalScreenShortcutBackup(
     val miniApp: MinkSpaceMiniApp?,
+)
+
+internal data class MinkSpaceMusicAppBackup(
+    val packageName: String?,
 )

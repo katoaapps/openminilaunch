@@ -51,6 +51,7 @@ internal fun LauncherStore.createPortableBackup(
             minkSpaceTotalScreenShortcut = MinkSpaceTotalScreenShortcutBackup(
                 minkSpaceTotalScreenShortcut,
             ),
+            minkSpaceMusicApp = MinkSpaceMusicAppBackup(preferredMusicPackageName),
             sendMessagesAutomatically = sendMessagesAutomatically,
             preferredMessagingPackage = preferredMessagingPackage,
             conversationShortcutVisibility = conversationShortcutVisibilityForBackup(),
@@ -163,6 +164,9 @@ internal fun LauncherStore.restorePortableBackup(
     }
     settings.minkSpaceTotalScreenShortcut?.let { shortcut ->
         setMinkSpaceTotalScreenShortcut(shortcut.miniApp)
+    }
+    settings.minkSpaceMusicApp?.let { musicApp ->
+        setPreferredMusicPackage(musicApp.packageName)
     }
     updateSendMessagesAutomatically(settings.sendMessagesAutomatically)
     settings.preferredMessagingPackage?.let(::setPreferredMessagingApp)

@@ -39,6 +39,7 @@ internal data class MinkSpaceMiniAppManifest(
 internal enum class MinkSpaceMiniAppSettingsTarget {
     TODOS,
     MEDIA,
+    MUSIC,
     WIDGET,
     VCARD,
 }

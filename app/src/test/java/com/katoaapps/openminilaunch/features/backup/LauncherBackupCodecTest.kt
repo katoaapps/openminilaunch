@@ -254,6 +254,7 @@ class LauncherBackupCodecTest {
                 minkSpaceTotalScreenShortcut = MinkSpaceTotalScreenShortcutBackup(
                     MinkSpaceMiniApp.MEDIA,
                 ),
+                minkSpaceMusicApp = MinkSpaceMusicAppBackup("com.example.player"),
             ),
         )
         val encoded = LauncherBackupCodec.encode(original)
@@ -276,6 +277,10 @@ class LauncherBackupCodecTest {
         assertEquals(
             MinkSpaceTotalScreenShortcutBackup(MinkSpaceMiniApp.MEDIA),
             restored.settings.minkSpaceTotalScreenShortcut,
+        )
+        assertEquals(
+            MinkSpaceMusicAppBackup("com.example.player"),
+            restored.settings.minkSpaceMusicApp,
         )
     }
 
@@ -330,6 +335,28 @@ class LauncherBackupCodecTest {
         )
     }
 
+    @Test fun systemSelectedMusicAppSurvivesPortableBackupRoundTrip() {
+        val sample = sampleBackup(twoPanelMode = true)
+        val original = sample.copy(
+            settings = sample.settings.copy(
+                minkSpaceMusicApp = MinkSpaceMusicAppBackup(null),
+            ),
+        )
+
+        val restored = LauncherBackupCodec.decode(LauncherBackupCodec.encode(original))
+
+        assertEquals(MinkSpaceMusicAppBackup(null), restored.settings.minkSpaceMusicApp)
+    }
+
+    @Test fun olderMinkSpaceBackupLeavesMusicAppPreferenceAlone() {
+        val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
+        json.getJSONObject("settings").getJSONObject("minkSpace").remove("musicAppPackage")
+
+        val restored = LauncherBackupCodec.decode(json.toString())
+
+        assertNull(restored.settings.minkSpaceMusicApp)
+    }
+
     @Test fun backupWithoutMinkSpaceLeavesCurrentPreferencesAlone() {
         val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
         json.getJSONObject("settings").remove("minkSpace")
@@ -339,6 +366,7 @@ class LauncherBackupCodecTest {
         assertNull(restored.settings.minkSpaceMiniAppOrder)
         assertNull(restored.settings.enabledMinkSpaceMiniApps)
         assertNull(restored.settings.minkSpaceTotalScreenShortcut)
+        assertNull(restored.settings.minkSpaceMusicApp)
     }
 
     @Test fun bundledWallpaperSelectionSurvivesPortableBackupRoundTrip() {

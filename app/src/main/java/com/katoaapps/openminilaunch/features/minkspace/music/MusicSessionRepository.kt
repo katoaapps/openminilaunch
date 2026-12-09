@@ -153,13 +153,14 @@ internal class MusicSessionRepository private constructor(context: Context) {
         activeController.transportControls.sendCustomAction(shuffleAction.action, null)
     }
 
-    fun openPlayerApp(): Boolean {
+    fun openPlayerApp(openPreferredPlayer: () -> Boolean): Boolean {
         val activeController = controller
         val packageLaunchIntent = activeController?.let {
             appContext.packageManager.getLaunchIntentForPackage(it.packageName)
         }
         if (start(packageLaunchIntent)) return true
         if (activeController != null && send(activeController.sessionActivity)) return true
+        if (runCatching(openPreferredPlayer).getOrDefault(false)) return true
         return start(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
     }
 
