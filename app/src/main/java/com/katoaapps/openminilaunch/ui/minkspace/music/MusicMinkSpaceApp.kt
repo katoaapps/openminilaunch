@@ -18,15 +18,21 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.katoaapps.openminilaunch.R
+import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.conversations.ConversationNotificationStore
 import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.features.minkspace.music.MusicSessionRepository
+import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceApp
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceMiniAppManifest
+import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceMiniAppSettingsTarget
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceScope
 
 /** Music implementation registered with the MinkSpace platform. */
-internal class MusicMinkSpaceApp : MinkSpaceApp {
+internal class MusicMinkSpaceApp(
+    private val store: LauncherStore,
+    private val actions: DeviceActions,
+) : MinkSpaceApp {
     override val manifest: MinkSpaceMiniAppManifest = Manifest
 
     @Composable
@@ -57,7 +63,13 @@ internal class MusicMinkSpaceApp : MinkSpaceApp {
                 expansion = scope.expansion,
                 foregroundVisible = foregroundVisible,
                 onForegroundVisibleChanged = { foregroundVisible = it },
-                onOpenPlayer = { repository.openPlayerApp() },
+                onOpenPlayer = {
+                    repository.openPlayerApp {
+                        store.preferredMusicPackageName
+                            ?.let(actions::launchPackage)
+                            ?: false
+                    }
+                },
                 onRequestAccess = {
                     try {
                         context.startActivity(ConversationNotificationStore.notificationAccessSettingsIntent())
@@ -84,6 +96,7 @@ internal class MusicMinkSpaceApp : MinkSpaceApp {
             labelRes = R.string.music_player,
             icon = Icons.Default.MusicNote,
             supportsExpansion = true,
+            settingsTarget = MinkSpaceMiniAppSettingsTarget.MUSIC,
         )
     }
 }

@@ -161,6 +161,10 @@ class DeviceActions(private val context: Context) {
 
     fun installedApps(): List<LauncherAppTarget> = launcherAppRepository.targets()
 
+    /** Every personal-profile app that can be selected as the Music mini-app fallback. */
+    internal fun musicLaunchChoices(selectedPackageName: String?): List<LaunchableApp> =
+        musicLaunchChoices(installedApps(), selectedPackageName)
+
     fun personalUserSerial(): Long = launcherAppRepository.personalUserSerial()
 
     /** Apps plus in-process game destinations that may occupy launcher-owned surfaces. */
@@ -817,3 +821,18 @@ class DeviceActions(private val context: Context) {
 
     }
 }
+
+internal fun musicLaunchChoices(
+    targets: List<LauncherAppTarget>,
+    selectedPackageName: String?,
+): List<LaunchableApp> =
+    targets.asSequence()
+    .filter { target -> !target.isWorkProfile && target.isAvailable }
+    .distinctBy(LauncherAppTarget::packageName)
+    .map { target -> LaunchableApp(target.label, target.packageName) }
+    .sortedWith(
+        compareByDescending<LaunchableApp> { app ->
+            app.packageName == selectedPackageName
+        }.thenBy(String.CASE_INSENSITIVE_ORDER, LaunchableApp::label),
+    )
+    .toList()

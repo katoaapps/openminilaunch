@@ -43,8 +43,11 @@ internal object MinkSpaceMiniAppCatalog {
             ),
             create = null,
         ),
-        MinkSpaceMiniAppRegistration(MusicMinkSpaceApp.Manifest) {
-            MusicMinkSpaceApp()
+        MinkSpaceMiniAppRegistration(MusicMinkSpaceApp.Manifest) { dependencies ->
+            MusicMinkSpaceApp(
+                store = dependencies.store,
+                actions = dependencies.actions,
+            )
         },
         MinkSpaceMiniAppRegistration(WidgetMinkSpaceApp.Manifest) { dependencies ->
             WidgetMinkSpaceApp(

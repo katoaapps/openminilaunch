@@ -196,6 +196,7 @@ class LauncherStore private constructor(context: Context) {
     internal val minkSpaceMiniAppOrder get() = minkSpacePreferences.order
     internal val enabledMinkSpaceMiniApps get() = minkSpacePreferences.enabledMiniApps
     internal val minkSpaceTotalScreenShortcut get() = minkSpacePreferences.totalScreenShortcut
+    internal val preferredMusicPackageName get() = minkSpacePreferences.preferredMusicPackageName
     internal val shouldStartMinkSpaceOnManager get() = minkSpacePreferences.shouldStartOnManager
     internal val minkSpaceWidgetId get() = minkSpaceWidgetStore.appWidgetId
     val effectiveHomePanelColorArgb: Int
@@ -607,6 +608,10 @@ class LauncherStore private constructor(context: Context) {
 
     internal fun setMinkSpaceTotalScreenShortcut(miniApp: MinkSpaceMiniApp?) {
         minkSpacePreferences.updateTotalScreenShortcut(miniApp)
+    }
+
+    internal fun setPreferredMusicPackage(packageName: String?) {
+        minkSpacePreferences.updatePreferredMusicPackage(packageName)
     }
 
     internal fun markInitialMinkSpaceManagerShown() {

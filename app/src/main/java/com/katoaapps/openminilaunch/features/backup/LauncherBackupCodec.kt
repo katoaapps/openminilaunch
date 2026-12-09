@@ -447,6 +447,9 @@ internal object LauncherBackupCodec {
                         shortcut.miniApp?.stableId ?: TOTAL_SCREEN_SHORTCUT_OFF,
                     )
                 }
+                settings.minkSpaceMusicApp?.let { musicApp ->
+                    putNullable("musicAppPackage", musicApp.packageName)
+                }
             })
         }
         put("messaging", JSONObject().apply {
@@ -538,6 +541,13 @@ internal object LauncherBackupCodec {
                         ?.let(::MinkSpaceTotalScreenShortcutBackup)
                 }
             }
+        val minkSpaceMusicApp = minkSpace
+            ?.takeIf { it.has("musicAppPackage") }
+            ?.let { musicApp ->
+                MinkSpaceMusicAppBackup(
+                    musicApp.optNullableString("musicAppPackage")?.safePackage(),
+                )
+            }
 
         return LauncherBackupSettings(
             themePreference = appearance.enumValue("theme", ThemePreference.SYSTEM),
@@ -599,6 +609,7 @@ internal object LauncherBackupCodec {
             minkSpaceMiniAppOrder = minkSpaceOrder,
             enabledMinkSpaceMiniApps = enabledMinkSpaceMiniApps,
             minkSpaceTotalScreenShortcut = minkSpaceTotalScreenShortcut,
+            minkSpaceMusicApp = minkSpaceMusicApp,
             // Automatic messaging is the product default. Backups created before this
             // preference existed must inherit that default instead of silently opting out.
             sendMessagesAutomatically = messaging.optBoolean("sendMessagesAutomatically", true),
