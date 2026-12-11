@@ -32,7 +32,7 @@ import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.magic.communication.MessagingShortcutIcon
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 
-/** Shared action menu for a provider chat shown in Messages or Shortcuts. */
+/** Shared action menu for a provider chat or notification-backed Messages thread. */
 @Composable
 internal fun ConversationShortcutActionDialog(
     title: String,

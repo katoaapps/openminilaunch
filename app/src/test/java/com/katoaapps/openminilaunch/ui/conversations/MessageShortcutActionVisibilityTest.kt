@@ -9,6 +9,7 @@ class MessageShortcutActionVisibilityTest {
         assertEquals(
             MessageShortcutActionVisibility(addToFavorites = true, linkToContact = true),
             messageShortcutActionVisibility(
+                hasShortcut = true,
                 isFavorite = false,
                 isLinkedToFavorite = false,
             ),
@@ -20,6 +21,7 @@ class MessageShortcutActionVisibilityTest {
         assertEquals(
             MessageShortcutActionVisibility(addToFavorites = false, linkToContact = true),
             messageShortcutActionVisibility(
+                hasShortcut = true,
                 isFavorite = true,
                 isLinkedToFavorite = false,
             ),
@@ -31,6 +33,7 @@ class MessageShortcutActionVisibilityTest {
         assertEquals(
             MessageShortcutActionVisibility(addToFavorites = false, linkToContact = false),
             messageShortcutActionVisibility(
+                hasShortcut = true,
                 isFavorite = true,
                 isLinkedToFavorite = true,
             ),
@@ -42,8 +45,21 @@ class MessageShortcutActionVisibilityTest {
         assertEquals(
             MessageShortcutActionVisibility(addToFavorites = false, linkToContact = false),
             messageShortcutActionVisibility(
+                hasShortcut = true,
                 isFavorite = false,
                 isLinkedToFavorite = true,
+            ),
+        )
+    }
+
+    @Test
+    fun messageWithoutShortcutOffersNoOwnershipActions() {
+        assertEquals(
+            MessageShortcutActionVisibility(addToFavorites = false, linkToContact = false),
+            messageShortcutActionVisibility(
+                hasShortcut = false,
+                isFavorite = false,
+                isLinkedToFavorite = false,
             ),
         )
     }
