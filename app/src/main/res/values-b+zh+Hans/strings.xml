@@ -446,7 +446,7 @@
     <string name="keyboard_first">键盘优先</string>
     <string name="keyboard_first_description">通过任何应用程序调用它并立即开始输入。相同的热键、本地文件搜索、Web 和 AI 切换仍然可用。</string>
     <string name="deliberate_choice">经过深思熟虑的选择</string>
-    <string name="deliberate_choice_description">这将取代 Gemini、Bixby 或您当前的默认助手，直到您在 Android 设置中将其更改回来。</string>
+    <string name="deliberate_choice_description">这将取代 Gemini、Bixby 或您当前的默认助手，直到您在 Android 设置中将其更改回来。在某些设备上，您可能还需要将电源按钮或助理手势设置为打开数字助理。</string>
     <string name="no_screen_inspection">无屏幕检查</string>
     <string name="no_screen_inspection_description">Mink Assistant 会忽略辅助上下文，并且不会请求麦克风、通话记录、屏幕阅读或屏幕上下文访问。</string>
     <string name="direct_sms">直销SMS</string>

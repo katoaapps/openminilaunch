@@ -158,7 +158,7 @@ internal fun MagicBoxContent(
     onBubblePublished: () -> Unit = {},
     appBubbleHost: MagicAppBubbleHost = MagicAppBubbleHost.HOME,
     appAccessState: MinkAppAccessState? = null,
-    homeHotkeyBarEnabled: Boolean = false,
+    companionHotkeyBarEnabled: Boolean = false,
     onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
 ) {
@@ -1358,7 +1358,7 @@ internal fun MagicBoxContent(
         !minkKeyboardMinimized &&
         !todoCompletionPending &&
         (expanded || showDockedLauncherKeyboard)
-    val showHomeHotkeyBar = homeHotkeyBarEnabled &&
+    val showCompanionHotkeyBar = companionHotkeyBarEnabled &&
         keyboardInputEnabled &&
         !showLauncherKeyboard &&
         !featureTourActive &&
@@ -1413,7 +1413,7 @@ internal fun MagicBoxContent(
         return shouldActivateRoute
     }
 
-    fun handleHomeHotkey(trigger: Char) {
+    fun handleCompanionHotkey(trigger: Char) {
         if (activateFreshHotkeyRoute(trigger, showSoftwareKeyboard = !useMinkKeyboard)) return
 
         // Once a command is in progress these keys are punctuation, matching Mink Keyboard.
@@ -1702,12 +1702,12 @@ internal fun MagicBoxContent(
                 ),
             )
 
-                if (expanded && showHomeHotkeyBar) {
+                if (expanded && showCompanionHotkeyBar) {
                     LauncherKeyboardHotkeyBar(
                         preferences = launcherKeyboardPreferences,
                         themePrimaryArgb = store.effectiveHomePanelColorArgb,
                         themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
-                        onHotkey = ::handleHomeHotkey,
+                        onHotkey = ::handleCompanionHotkey,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -1779,12 +1779,12 @@ internal fun MagicBoxContent(
                     settingsEnabled = !featureTourActive,
                     onOpenTotalScreen = onOpenTotalScreen,
                 )
-                if (showHomeHotkeyBar) {
+                if (showCompanionHotkeyBar) {
                     LauncherKeyboardHotkeyBar(
                         preferences = launcherKeyboardPreferences,
                         themePrimaryArgb = store.effectiveHomePanelColorArgb,
                         themeSecondaryArgb = store.effectiveThemeSecondaryColorArgb,
-                        onHotkey = ::handleHomeHotkey,
+                        onHotkey = ::handleCompanionHotkey,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

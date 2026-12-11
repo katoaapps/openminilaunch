@@ -62,12 +62,27 @@ class AssistantActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         onSessionComplete = ::finish,
                         onBubblePublished = ::finishAfterBubbleHandoff,
+                        onOpenTodos = {
+                            startActivity(
+                                MinkWorkspaceActivity.todosIntent(this@AssistantActivity),
+                            )
+                        },
                         onOpenMagicBoxSettings = {
                             startActivity(
                                 MinkWorkspaceActivity.intent(
                                     this@AssistantActivity,
                                     Screen.SETTINGS,
                                     SettingsDestination.MAGIC_BOX,
+                                ),
+                            )
+                            finish()
+                        },
+                        onOpenKeyboardSettings = {
+                            startActivity(
+                                MinkWorkspaceActivity.intent(
+                                    this@AssistantActivity,
+                                    Screen.SETTINGS,
+                                    SettingsDestination.KEYBOARD,
                                 ),
                             )
                             finish()

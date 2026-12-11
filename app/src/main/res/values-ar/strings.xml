@@ -446,7 +446,7 @@
     <string name="keyboard_first">لوحة المفاتيح أولا</string>
     <string name="keyboard_first_description">قم باستدعائه على أي تطبيق وابدأ في الكتابة على الفور. تظل نفس مفاتيح التشغيل السريع والبحث عن الملفات المحلية وعمليات تسليم الويب والذكاء الاصطناعي متاحة.</string>
     <string name="deliberate_choice">اختيار متعمد</string>
-    <string name="deliberate_choice_description">يحل هذا محل Gemini أو Bixby أو مساعدك الافتراضي الحالي حتى تقوم بتغييره مرة أخرى في إعدادات Android.</string>
+    <string name="deliberate_choice_description">يحل هذا محل Gemini أو Bixby أو مساعدك الافتراضي الحالي حتى تقوم بتغييره مرة أخرى في إعدادات Android. على بعض الأجهزة، قد تحتاج أيضًا إلى ضبط زر التشغيل أو إيماءة المساعد لفتح المساعد الرقمي.</string>
     <string name="no_screen_inspection">لا يوجد فحص الشاشة</string>
     <string name="no_screen_inspection_description">يتجاهل مساعد Mink سياق المساعدة ولا يطلب الوصول إلى الميكروفون أو سجل المكالمات أو قراءة الشاشة أو الوصول إلى سياق الشاشة.</string>
     <string name="direct_sms">مباشر SMS</string>

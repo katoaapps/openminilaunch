@@ -65,7 +65,7 @@ internal fun HomeMagicBox(
         onOpenKeyboardSettings = onOpenKeyboardSettings,
         onOpenTotalScreen = onOpenTotalScreen,
         appAccessState = appAccessState,
-        homeHotkeyBarEnabled = true,
+        companionHotkeyBarEnabled = true,
         onCollapsedMagicCenterChanged = onCollapsedMagicCenterChanged,
         onLauncherKeyboardVisibilityChanged = onLauncherKeyboardVisibilityChanged,
     )
@@ -78,7 +78,9 @@ internal fun AssistantMagicBox(
     actions: DeviceActions,
     onSessionComplete: () -> Unit,
     onBubblePublished: () -> Unit,
+    onOpenTodos: () -> Unit,
     onOpenMagicBoxSettings: () -> Unit,
+    onOpenKeyboardSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var todoFeedback by remember { mutableStateOf<AssistantTodoFeedback?>(null) }
@@ -109,8 +111,11 @@ internal fun AssistantMagicBox(
             },
             onSessionComplete = onSessionComplete,
             onBubblePublished = onBubblePublished,
+            onOpenTodos = onOpenTodos,
             onOpenMagicBoxSettings = onOpenMagicBoxSettings,
+            onOpenKeyboardSettings = onOpenKeyboardSettings,
             appBubbleHost = MagicAppBubbleHost.ASSISTANT,
+            companionHotkeyBarEnabled = true,
         )
         todoFeedback?.let { feedback ->
             AssistantTodoFlightChip(
