@@ -446,7 +446,7 @@
     <string name="keyboard_first">Le clavier d\'abord</string>
     <string name="keyboard_first_description">Invoquez-le sur n\'importe quelle application et commencez à taper immédiatement. Les mêmes raccourcis clavier, recherche de fichiers locaux, transferts Web et IA restent disponibles.</string>
     <string name="deliberate_choice">Un choix délibéré</string>
-    <string name="deliberate_choice_description">Cela remplace Gemini, Bixby ou votre assistant par défaut actuel jusqu\'à ce que vous le modifiiez à nouveau dans les paramètres Android.</string>
+    <string name="deliberate_choice_description">Cela remplace Gemini, Bixby ou votre assistant par défaut actuel jusqu\'à ce que vous le modifiiez à nouveau dans les paramètres Android. Sur certains appareils, vous devrez peut-être aussi configurer le bouton d’alimentation ou le geste d’assistant pour ouvrir l’assistant numérique.</string>
     <string name="no_screen_inspection">Aucune inspection de l\'écran</string>
     <string name="no_screen_inspection_description">L\'assistant Mink ignore le contexte d\'assistance et ne demande pas d\'accès au microphone, au journal des appels, à la lecture d\'écran ou au contexte de l\'écran.</string>
     <string name="direct_sms">Direct SMS</string>

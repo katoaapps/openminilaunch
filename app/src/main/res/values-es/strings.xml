@@ -446,7 +446,7 @@
     <string name="keyboard_first">Teclado primero</string>
     <string name="keyboard_first_description">Invócalo sobre cualquier aplicación y comienza a escribir inmediatamente. Las mismas teclas de acceso rápido, búsqueda de archivos locales, transferencias web y de IA siguen estando disponibles.</string>
     <string name="deliberate_choice">Una elección deliberada</string>
-    <string name="deliberate_choice_description">Esto reemplaza a Gemini, Bixby o su asistente predeterminado actual hasta que lo vuelva a cambiar en la configuración de Android.</string>
+    <string name="deliberate_choice_description">Esto reemplaza a Gemini, Bixby o su asistente predeterminado actual hasta que lo vuelva a cambiar en la configuración de Android. En algunos dispositivos, también puede que deba configurar el botón de encendido o el gesto del asistente para abrir el asistente digital.</string>
     <string name="no_screen_inspection">Sin inspección de pantalla</string>
     <string name="no_screen_inspection_description">Mink El Asistente ignora el contexto de asistencia y no solicita acceso al micrófono, al registro de llamadas, a la lectura de pantalla ni al contexto de la pantalla.</string>
     <string name="direct_sms">Directo SMS</string>

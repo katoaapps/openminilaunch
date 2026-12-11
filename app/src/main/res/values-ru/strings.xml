@@ -446,7 +446,7 @@
     <string name="keyboard_first">Клавиатура сначала</string>
     <string name="keyboard_first_description">Вызовите его в любом приложении и сразу же начните печатать. Те же горячие клавиши, локальный поиск файлов, Интернет и передача управления AI остаются доступными.</string>
     <string name="deliberate_choice">Сознательный выбор</string>
-    <string name="deliberate_choice_description">Он заменит Gemini, Bixby или вашего текущего помощника по умолчанию, пока вы не измените его обратно в настройках Android.</string>
+    <string name="deliberate_choice_description">Он заменит Gemini, Bixby или вашего текущего помощника по умолчанию, пока вы не измените его обратно в настройках Android. На некоторых устройствах также может потребоваться настроить кнопку питания или жест помощника для запуска цифрового помощника.</string>
     <string name="no_screen_inspection">Нет проверки экрана</string>
     <string name="no_screen_inspection_description">Mink Ассистент игнорирует вспомогательный контекст и не запрашивает доступ к микрофону, журналу вызовов, чтению с экрана или контексту экрана.</string>
     <string name="direct_sms">Прямой SMS</string>

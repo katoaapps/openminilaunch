@@ -446,7 +446,7 @@
     <string name="keyboard_first">鍵盤先</string>
     <string name="keyboard_first_description">喺任何應用程式上面調用佢，然後即刻開始打字。同樣嘅熱鍵、本地檔案搜尋、網絡同埋 AI 交接仍然可以使用。</string>
     <string name="deliberate_choice">一個刻意嘅選擇</string>
-    <string name="deliberate_choice_description">呢個操作會取代 Gemini 、 Bixby 或者你而家嘅預設助理，直至你喺 Android 設定入面改返佢。</string>
+    <string name="deliberate_choice_description">呢個操作會取代 Gemini 、 Bixby 或者你而家嘅預設助理，直至你喺 Android 設定入面改返佢。部分裝置可能仲需要將電源鍵或者助理手勢設定為開啟數碼助理。</string>
     <string name="no_screen_inspection">冇屏幕檢查</string>
     <string name="no_screen_inspection_description">Mink 助理會忽略輔助上下文，並且唔會要求麥克風、通話記錄、螢幕閱讀或者螢幕上下文存取。</string>
     <string name="direct_sms">直接 SMS</string>

@@ -27,7 +27,7 @@ import com.katoaapps.openminilaunch.ui.theme.MinkWhite
 internal val LauncherKeyboardHotkeyBarHeight = 56.dp
 
 /**
- * The keyboard's six colored Magic Box actions, reused by both the keyboard and Home.
+ * The keyboard's six colored Magic Box actions, reused by the keyboard and companion bar.
  * Keeping one row implementation prevents the companion bar from drifting from keyboard behavior.
  */
 @Composable
@@ -69,7 +69,7 @@ internal fun ColumnScope.LauncherKeyboardHotkeyRow(
 }
 
 /**
- * Home's unsplit companion surface. The keyboard preference still owns its colors, style,
+ * Magic Box's unsplit companion surface. The keyboard preference still owns its colors, style,
  * and haptics; only the geometry is intentionally kept as one continuous six-key row.
  */
 @Composable
@@ -113,7 +113,7 @@ internal fun LauncherKeyboardHotkeyBar(
                     colors = colors,
                     style = style,
                     haptic = preferences.hapticFeedbackEnabled,
-                    // The Home bar never inherits the keyboard's two-panel split.
+                    // The companion bar never inherits the keyboard's two-panel split.
                     splitGeometry = null,
                     onKey = { key -> key.label.singleOrNull()?.let(onHotkey) },
                 )

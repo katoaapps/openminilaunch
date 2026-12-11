@@ -446,7 +446,7 @@
     <string name="keyboard_first">Papan ketik dulu</string>
     <string name="keyboard_first_description">Aktifkan melalui aplikasi apa pun dan segera mulai mengetik. Tombol pintas yang sama, pencarian file lokal, Web, dan handoff AI tetap tersedia.</string>
     <string name="deliberate_choice">Sebuah pilihan yang disengaja</string>
-    <string name="deliberate_choice_description">Ini menggantikan Gemini, Bixby, atau asisten default Anda saat ini hingga Anda mengubahnya kembali di pengaturan Android.</string>
+    <string name="deliberate_choice_description">Ini menggantikan Gemini, Bixby, atau asisten default Anda saat ini hingga Anda mengubahnya kembali di pengaturan Android. Di beberapa perangkat, Anda mungkin juga perlu mengatur tombol daya atau gestur asisten untuk membuka asisten digital.</string>
     <string name="no_screen_inspection">Tidak ada pemeriksaan layar</string>
     <string name="no_screen_inspection_description">Mink Asisten mengabaikan konteks bantuan dan tidak meminta akses mikrofon, log panggilan, pembacaan layar, atau konteks layar.</string>
     <string name="direct_sms">SMS langsung</string>

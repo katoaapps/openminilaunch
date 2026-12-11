@@ -446,7 +446,7 @@
     <string name="keyboard_first">पहले कीबोर्ड</string>
     <string name="keyboard_first_description">इसे किसी भी ऐप पर लागू करें और तुरंत टाइप करना शुरू करें। वही हॉटकी, स्थानीय फ़ाइल खोज, वेब और एआई हैंडऑफ़ उपलब्ध रहते हैं।</string>
     <string name="deliberate_choice">एक जानबूझकर किया गया चुनाव</string>
-    <string name="deliberate_choice_description">यह जेमिनी, बिक्सबी, या आपके वर्तमान डिफ़ॉल्ट सहायक को तब तक प्रतिस्थापित करता है जब तक आप इसे Android सेटिंग्स में वापस नहीं बदलते।</string>
+    <string name="deliberate_choice_description">यह जेमिनी, बिक्सबी, या आपके वर्तमान डिफ़ॉल्ट सहायक को तब तक प्रतिस्थापित करता है जब तक आप इसे Android सेटिंग्स में वापस नहीं बदलते। कुछ डिवाइस पर, डिजिटल सहायक खोलने के लिए आपको पावर बटन या सहायक जेस्चर भी सेट करना पड़ सकता है।</string>
     <string name="no_screen_inspection">कोई स्क्रीन निरीक्षण नहीं</string>
     <string name="no_screen_inspection_description">Mink सहायक सहायक संदर्भ को अनदेखा करता है और माइक्रोफ़ोन, कॉल-लॉग, स्क्रीन-रीडिंग, या स्क्रीन-संदर्भ पहुंच का अनुरोध नहीं करता है।</string>
     <string name="direct_sms">प्रत्यक्ष SMS</string>

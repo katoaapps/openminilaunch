@@ -446,7 +446,7 @@
     <string name="keyboard_first">پہلے کی بورڈ</string>
     <string name="keyboard_first_description">اسے کسی بھی ایپ پر لگائیں اور فوری طور پر ٹائپ کرنا شروع کریں۔ وہی ہاٹکیز، مقامی فائل سرچ، ویب، اور اے آئی ہینڈ آف دستیاب ہیں۔</string>
     <string name="deliberate_choice">ایک جان بوجھ کر انتخاب</string>
-    <string name="deliberate_choice_description">یہ Gemini، Bixby، یا آپ کے موجودہ ڈیفالٹ اسسٹنٹ کی جگہ لے لیتا ہے جب تک کہ آپ اسے Android سیٹنگز میں واپس تبدیل نہیں کرتے ہیں۔</string>
+    <string name="deliberate_choice_description">یہ Gemini، Bixby، یا آپ کے موجودہ ڈیفالٹ اسسٹنٹ کی جگہ لے لیتا ہے جب تک کہ آپ اسے Android سیٹنگز میں واپس تبدیل نہیں کرتے ہیں۔ کچھ ڈیوائسز پر ڈیجیٹل اسسٹنٹ کھولنے کے لیے آپ کو پاور بٹن یا اسسٹنٹ جیسچر بھی سیٹ کرنا پڑ سکتا ہے۔</string>
     <string name="no_screen_inspection">کوئی اسکرین معائنہ نہیں ہے۔</string>
     <string name="no_screen_inspection_description">Mink اسسٹنٹ معاون سیاق و سباق کو نظر انداز کرتا ہے اور مائیکروفون، کال لاگ، اسکرین ریڈنگ، یا اسکرین سیاق و سباق تک رسائی کی درخواست نہیں کرتا ہے۔</string>
     <string name="direct_sms">براہ راست SMS</string>

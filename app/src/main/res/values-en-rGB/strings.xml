@@ -446,7 +446,7 @@
     <string name="keyboard_first">Keyboard first</string>
     <string name="keyboard_first_description">Invoke it over any app and start typing immediately. The same hotkeys, local file search, Web, and AI handoffs remain available.</string>
     <string name="deliberate_choice">A deliberate choice</string>
-    <string name="deliberate_choice_description">This replaces Gemini, Bixby, or your current default assistant until you change it back in Android settings.</string>
+    <string name="deliberate_choice_description">This replaces Gemini, Bixby, or your current default assistant until you change it back in Android settings. On some devices, you may also need to set the power button or assistant gesture to open the digital assistant.</string>
     <string name="no_screen_inspection">No screen inspection</string>
     <string name="no_screen_inspection_description">Mink Assistant ignores assist context and does not request microphone, call-log, screen-reading, or screen-context access.</string>
     <string name="direct_sms">Direct SMS</string>
