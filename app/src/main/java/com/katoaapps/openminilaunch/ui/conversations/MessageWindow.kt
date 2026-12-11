@@ -89,6 +89,7 @@ internal fun MessageWindow(
     val keyboardVisible = WindowInsets.isImeVisible || launcherKeyboardVisible
     val currentOnKeyboardVisibilityChanged by rememberUpdatedState(onKeyboardVisibilityChanged)
     val shortcutActionVisibility = messageShortcutActionVisibility(
+        hasShortcut = messageShortcut != null,
         isFavorite = favoriteContact != null,
         isLinkedToFavorite = linkedToFavorite,
     )
@@ -162,7 +163,6 @@ internal fun MessageWindow(
             message = message,
             favoriteContact = favoriteContact,
             actions = actions,
-            actionsAvailable = messageShortcut != null,
             onActions = { center ->
                 actionSourceCenter = center
                 showActions = true
@@ -214,14 +214,15 @@ internal fun MessageWindow(
         )
     }
 
-    if (showActions && messageShortcut != null) {
+    if (showActions) {
         ConversationShortcutActionDialog(
             title = displayName,
             shortcut = messageShortcut,
             actions = actions,
             shortcutsRevision = shortcutsRevision,
             showAddToFavorites = shortcutActionVisibility.addToFavorites,
-            addToFavoritesPending = messageShortcut.selectionKey in pendingFavoriteShortcutKeys,
+            addToFavoritesPending = messageShortcut?.selectionKey
+                ?.let(pendingFavoriteShortcutKeys::contains) == true,
             showLinkToContact = shortcutActionVisibility.linkToContact,
             onOpenChat = {
                 showActions = false
@@ -229,11 +230,13 @@ internal fun MessageWindow(
             },
             onAddToFavorites = {
                 showActions = false
-                onAddToFavorites(messageShortcut, actionSourceCenter)
+                messageShortcut?.let { shortcut ->
+                    onAddToFavorites(shortcut, actionSourceCenter)
+                }
             },
             onLinkToContact = {
                 showActions = false
-                onLinkToFavorite()
+                if (messageShortcut != null) onLinkToFavorite()
             },
             onDismiss = { showActions = false },
         )
@@ -246,11 +249,12 @@ internal data class MessageShortcutActionVisibility(
 )
 
 internal fun messageShortcutActionVisibility(
+    hasShortcut: Boolean,
     isFavorite: Boolean,
     isLinkedToFavorite: Boolean,
 ): MessageShortcutActionVisibility = MessageShortcutActionVisibility(
-    addToFavorites = !isFavorite && !isLinkedToFavorite,
-    linkToContact = !isLinkedToFavorite,
+    addToFavorites = hasShortcut && !isFavorite && !isLinkedToFavorite,
+    linkToContact = hasShortcut && !isLinkedToFavorite,
 )
 
 @Composable
@@ -258,7 +262,6 @@ private fun MessageWindowHeader(
     message: NotificationConversation,
     favoriteContact: FavoriteContact?,
     actions: DeviceActions,
-    actionsAvailable: Boolean,
     onActions: (Offset) -> Unit,
 ) {
     var actionCenter by remember { mutableStateOf(Offset.Zero) }
@@ -279,19 +282,17 @@ private fun MessageWindowHeader(
             fontSize = Dimens.sp12,
             maxLines = 2,
         )
-        if (actionsAvailable) {
-            IconButton(
-                onClick = { onActions(actionCenter) },
-                modifier = Modifier.onGloballyPositioned { coordinates ->
-                    val position = coordinates.positionInRoot()
-                    actionCenter = position + Offset(
-                        coordinates.size.width / 2f,
-                        coordinates.size.height / 2f,
-                    )
-                },
-            ) {
-                Icon(Icons.Default.MoreVert, stringResource(R.string.chat_actions))
-            }
+        IconButton(
+            onClick = { onActions(actionCenter) },
+            modifier = Modifier.onGloballyPositioned { coordinates ->
+                val position = coordinates.positionInRoot()
+                actionCenter = position + Offset(
+                    coordinates.size.width / 2f,
+                    coordinates.size.height / 2f,
+                )
+            },
+        ) {
+            Icon(Icons.Default.MoreVert, stringResource(R.string.chat_actions))
         }
     }
 }
