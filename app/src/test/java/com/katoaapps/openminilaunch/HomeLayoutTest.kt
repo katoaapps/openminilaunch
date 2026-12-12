@@ -283,10 +283,31 @@ class HomeLayoutTest {
         val reply = root.copy(conversationReplyActive = true)
 
         assertTrue(root.homeKeyboardInputAllowed)
-        assertFalse(root.shouldShowHomeMagicBox(magicExpanded = false))
-        assertTrue(root.shouldShowHomeMagicBox(magicExpanded = true))
+        assertFalse(
+            root.shouldShowHomeMagicBox(
+                magicExpanded = false,
+                messageHandoffConfirmationVisible = false,
+            ),
+        )
+        assertTrue(
+            root.shouldShowHomeMagicBox(
+                magicExpanded = true,
+                messageHandoffConfirmationVisible = false,
+            ),
+        )
+        assertTrue(
+            root.shouldShowHomeMagicBox(
+                magicExpanded = false,
+                messageHandoffConfirmationVisible = true,
+            ),
+        )
         assertFalse(reply.homeKeyboardInputAllowed)
-        assertFalse(reply.shouldShowHomeMagicBox(magicExpanded = true))
+        assertFalse(
+            reply.shouldShowHomeMagicBox(
+                magicExpanded = true,
+                messageHandoffConfirmationVisible = true,
+            ),
+        )
     }
 
     @Test fun classicUiStateSeparatesWidgetAndFolderInputRules() {

@@ -221,6 +221,13 @@ internal fun MagicBoxContent(
     val localAppAccessState = if (appAccessState == null) rememberMinkAppAccessState(store) else null
     val effectiveAppAccessState = appAccessState ?: checkNotNull(localAppAccessState).value
     val editorSession = sessionState ?: rememberMagicBoxSessionState(initiallyExpanded)
+    DisposableEffect(editorSession) {
+        onDispose {
+            // A confirmation is intentionally ephemeral. If this host leaves composition while the
+            // card is visible, do not let its Home-level visibility lease outlive the card itself.
+            editorSession.dismissMessageHandoffConfirmation()
+        }
+    }
     val magicBoxTourRegistry = rememberMagicBoxTourTargetRegistry()
     var text by editorSession.textState
     val initialInputCorrection = remember { InitialMagicInputCorrection() }
@@ -578,6 +585,7 @@ internal fun MagicBoxContent(
         sourceNotificationKey: String? = null,
         sentAsSms: Boolean,
     ) {
+        editorSession.showMessageHandoffConfirmation()
         messageComposeCoordinator.confirmHandoff(
             providerLabel = providerLabel,
             destinationLabel = destinationLabel,
@@ -590,6 +598,7 @@ internal fun MagicBoxContent(
 
     fun finishHandoffConfirmation(openProvider: Boolean) {
         messageComposeCoordinator.finishHandoff(openProvider, onSessionComplete)
+        editorSession.dismissMessageHandoffConfirmation()
     }
 
     val smsFlow = rememberMagicSmsFlow(

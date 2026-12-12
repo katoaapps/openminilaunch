@@ -48,8 +48,12 @@ internal data class ClassicLauncherUiState(
     val homeKeyboardInputAllowed: Boolean
         get() = !widgetsActive && !replyEditorOwnsInput
 
-    fun shouldShowHomeMagicBox(magicExpanded: Boolean): Boolean =
-        !conversationsActive || (magicExpanded && !replyEditorOwnsInput)
+    fun shouldShowHomeMagicBox(
+        magicExpanded: Boolean,
+        messageHandoffConfirmationVisible: Boolean,
+    ): Boolean = !conversationsActive || (
+        (magicExpanded || messageHandoffConfirmationVisible) && !replyEditorOwnsInput
+    )
 }
 
 internal fun classicLauncherPages(slots: List<AppGridSlot>): List<ClassicLauncherPage> = buildList {
