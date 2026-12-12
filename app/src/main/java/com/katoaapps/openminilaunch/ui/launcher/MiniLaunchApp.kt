@@ -303,7 +303,6 @@ internal fun MiniLaunchApp(
                                 homePageRequestToken++
                                 showHomeFeatureTour = true
                             }
-                            if (!actions.isHomeRoleHeld()) requestHomeRole()
                         },
                     )
                 }

@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">통화 설정 사용</string>
     <string name="onboarding_home_setup_description">%1$s은(는) 현재 홈 화면을 대체하도록 만들어졌습니다.</string>
     <string name="onboarding_home_setup_active">%1$s이(가) 기본 홈 앱입니다.</string>
-    <string name="onboarding_home_setup_inactive">Android에 홈 앱 목록이 표시되면 Mink Launcher를 선택하세요.</string>
+    <string name="onboarding_home_setup_inactive">선택 사항: Android에 홈 앱 목록이 표시되면 Mink Launcher를 선택하거나 변경하지 않고 설정을 마치세요.</string>
     <string name="onboarding_choose_home_title">홈 선택</string>
     <string name="onboarding_choose_home_description">원하는 홈 구조를 선택하세요. 나중에 전환해도 앱과 폴더는 그대로 유지됩니다.</string>
     <string name="onboarding_make_it_yours_title">나만의 스타일로</string>

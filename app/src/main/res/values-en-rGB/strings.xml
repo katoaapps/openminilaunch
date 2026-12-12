@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">Use calling setting</string>
     <string name="onboarding_home_setup_description">%1$s is built to replace your current Home screen.</string>
     <string name="onboarding_home_setup_active">%1$s is your default Home app.</string>
-    <string name="onboarding_home_setup_inactive">Choose Mink Launcher when Android shows the Home app list.</string>
+    <string name="onboarding_home_setup_inactive">Optional: choose Mink Launcher when Android shows the Home app list, or finish setup without changing it.</string>
     <string name="onboarding_choose_home_title">Choose your Home</string>
     <string name="onboarding_choose_home_description">Choose the Home structure that feels right. Your apps and folders stay with you if you switch later.</string>
     <string name="onboarding_make_it_yours_title">Make it yours</string>

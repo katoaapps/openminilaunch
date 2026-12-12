@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">Usar configuração de chamadas</string>
     <string name="onboarding_home_setup_description">O %1$s foi criado para substituir sua tela inicial atual.</string>
     <string name="onboarding_home_setup_active">O %1$s é seu app de tela inicial padrão.</string>
-    <string name="onboarding_home_setup_inactive">Escolha o Mink Launcher quando o Android mostrar a lista de apps de tela inicial.</string>
+    <string name="onboarding_home_setup_inactive">Opcional: escolha o Mink Launcher quando o Android mostrar a lista de apps de tela inicial ou conclua a configuração sem alterá-la.</string>
     <string name="onboarding_choose_home_title">Escolha sua tela inicial</string>
     <string name="onboarding_choose_home_description">Escolha a estrutura de tela inicial que combina com você. Seus apps e pastas permanecem se você mudar depois.</string>
     <string name="onboarding_make_it_yours_title">Deixe do seu jeito</string>

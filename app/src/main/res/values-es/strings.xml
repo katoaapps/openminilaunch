@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">Usar ajuste de llamadas</string>
     <string name="onboarding_home_setup_description">%1$s está diseñado para reemplazar tu pantalla de inicio actual.</string>
     <string name="onboarding_home_setup_active">%1$s es tu aplicación de inicio predeterminada.</string>
-    <string name="onboarding_home_setup_inactive">Elige Mink Launcher cuando Android muestre la lista de aplicaciones de inicio.</string>
+    <string name="onboarding_home_setup_inactive">Opcional: elige Mink Launcher cuando Android muestre la lista de aplicaciones de inicio, o termina la configuración sin cambiarla.</string>
     <string name="onboarding_choose_home_title">Elige tu Inicio</string>
     <string name="onboarding_choose_home_description">Elige la estructura de Inicio que prefieras. Tus apps y carpetas se conservarán si cambias después.</string>
     <string name="onboarding_make_it_yours_title">Hazlo tuyo</string>

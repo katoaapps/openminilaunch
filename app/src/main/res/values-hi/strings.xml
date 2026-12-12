@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">कॉलिंग सेटिंग उपयोग करें</string>
     <string name="onboarding_home_setup_description">%1$s को आपकी मौजूदा होम स्क्रीन की जगह लेने के लिए बनाया गया है।</string>
     <string name="onboarding_home_setup_active">%1$s आपका डिफ़ॉल्ट होम ऐप है।</string>
-    <string name="onboarding_home_setup_inactive">Android जब होम ऐप की सूची दिखाए, तब Mink Launcher चुनें।</string>
+    <string name="onboarding_home_setup_inactive">वैकल्पिक: Android जब होम ऐप की सूची दिखाए, तब Mink Launcher चुनें, या इसे बदले बिना सेटअप पूरा करें।</string>
     <string name="onboarding_choose_home_title">अपना होम चुनें</string>
     <string name="onboarding_choose_home_description">अपनी पसंद का होम ढाँचा चुनें। बाद में बदलने पर आपके ऐप और फ़ोल्डर बने रहेंगे।</string>
     <string name="onboarding_make_it_yours_title">इसे अपना बनाएँ</string>

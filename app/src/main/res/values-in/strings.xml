@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">Gunakan setelan panggilan</string>
     <string name="onboarding_home_setup_description">%1$s dibuat untuk menggantikan layar Utama Anda saat ini.</string>
     <string name="onboarding_home_setup_active">%1$s adalah aplikasi Utama default Anda.</string>
-    <string name="onboarding_home_setup_inactive">Pilih Mink Launcher saat Android menampilkan daftar aplikasi Utama.</string>
+    <string name="onboarding_home_setup_inactive">Opsional: pilih Mink Launcher saat Android menampilkan daftar aplikasi Utama, atau selesaikan penyiapan tanpa mengubahnya.</string>
     <string name="onboarding_choose_home_title">Pilih Beranda Anda</string>
     <string name="onboarding_choose_home_description">Pilih struktur Beranda yang terasa tepat. Aplikasi dan folder Anda tetap ada jika nanti beralih.</string>
     <string name="onboarding_make_it_yours_title">Jadikan milik Anda</string>

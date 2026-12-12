@@ -1088,7 +1088,7 @@
     <string name="use_calling_setting">استخدام إعداد المكالمات</string>
     <string name="onboarding_home_setup_description">تم تصميم %1$s ليحل محل الشاشة الرئيسية الحالية.</string>
     <string name="onboarding_home_setup_active">%1$s هو تطبيق الشاشة الرئيسية الافتراضي.</string>
-    <string name="onboarding_home_setup_inactive">اختر Mink Launcher عندما يعرض Android قائمة تطبيقات الشاشة الرئيسية.</string>
+    <string name="onboarding_home_setup_inactive">اختياري: اختر Mink Launcher عندما يعرض Android قائمة تطبيقات الشاشة الرئيسية، أو أنهِ الإعداد من دون تغييرها.</string>
     <string name="onboarding_choose_home_title">اختر شاشتك الرئيسية</string>
     <string name="onboarding_choose_home_description">اختر بنية الشاشة الرئيسية التي تناسبك. تبقى تطبيقاتك ومجلداتك إذا بدّلت لاحقًا.</string>
     <string name="onboarding_make_it_yours_title">اجعلها تناسبك</string>

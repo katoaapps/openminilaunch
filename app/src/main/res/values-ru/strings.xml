@@ -1070,7 +1070,7 @@
     <string name="use_calling_setting">Использовать настройку звонков</string>
     <string name="onboarding_home_setup_description">%1$s создан для замены текущего главного экрана.</string>
     <string name="onboarding_home_setup_active">%1$s используется как главный экран по умолчанию.</string>
-    <string name="onboarding_home_setup_inactive">Выберите Mink Launcher, когда Android покажет список приложений главного экрана.</string>
+    <string name="onboarding_home_setup_inactive">Необязательно: выберите Mink Launcher, когда Android покажет список приложений главного экрана, или завершите настройку без изменений.</string>
     <string name="onboarding_choose_home_title">Выберите главный экран</string>
     <string name="onboarding_choose_home_description">Выберите подходящую структуру главного экрана. Приложения и папки сохранятся, если вы переключитесь позже.</string>
     <string name="onboarding_make_it_yours_title">Настройте под себя</string>
