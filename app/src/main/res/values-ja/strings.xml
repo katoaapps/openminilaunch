@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">通話設定を使用</string>
     <string name="onboarding_home_setup_description">%1$s は現在のホーム画面を置き換えるために作られています。</string>
     <string name="onboarding_home_setup_active">%1$s は既定のホームアプリです。</string>
-    <string name="onboarding_home_setup_inactive">Android がホームアプリの一覧を表示したら Mink Launcher を選んでください。</string>
+    <string name="onboarding_home_setup_inactive">任意：Android がホームアプリの一覧を表示したら Mink Launcher を選ぶか、変更せずにセットアップを完了できます。</string>
     <string name="onboarding_choose_home_title">ホームを選択</string>
     <string name="onboarding_choose_home_description">自分に合うホームの構成を選びます。後から切り替えてもアプリとフォルダは引き継がれます。</string>
     <string name="onboarding_make_it_yours_title">自分らしく設定</string>

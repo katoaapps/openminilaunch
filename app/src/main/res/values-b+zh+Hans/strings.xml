@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">使用通话设置</string>
     <string name="onboarding_home_setup_description">%1$s 旨在替代您当前的主屏幕。</string>
     <string name="onboarding_home_setup_active">%1$s 是您的默认主屏幕应用。</string>
-    <string name="onboarding_home_setup_inactive">当 Android 显示主屏幕应用列表时，请选择 Mink Launcher。</string>
+    <string name="onboarding_home_setup_inactive">可选：Android 显示主屏幕应用列表时选择 Mink Launcher，或不作更改直接完成设置。</string>
     <string name="onboarding_choose_home_title">选择主页</string>
     <string name="onboarding_choose_home_description">选择适合你的主页结构。以后切换时，应用和文件夹会保留。</string>
     <string name="onboarding_make_it_yours_title">打造你的风格</string>

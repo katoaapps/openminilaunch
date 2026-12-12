@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">使用打電話設定</string>
     <string name="onboarding_home_setup_description">%1$s 係用嚟取代你而家嘅主畫面。</string>
     <string name="onboarding_home_setup_active">%1$s 係你預設嘅主畫面應用程式。</string>
-    <string name="onboarding_home_setup_inactive">Android 顯示主畫面應用程式清單時，請揀 Mink Launcher。</string>
+    <string name="onboarding_home_setup_inactive">可選：Android 顯示主畫面應用程式清單時揀 Mink Launcher，或者唔更改直接完成設定。</string>
     <string name="onboarding_choose_home_title">揀你嘅主畫面</string>
     <string name="onboarding_choose_home_description">揀一個啱你嘅主畫面結構。之後轉換時，應用程式同資料夾都會保留。</string>
     <string name="onboarding_make_it_yours_title">整成你嘅風格</string>

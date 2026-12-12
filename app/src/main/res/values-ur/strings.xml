@@ -1052,7 +1052,7 @@
     <string name="use_calling_setting">کالنگ ترتیب استعمال کریں</string>
     <string name="onboarding_home_setup_description">%1$s آپ کی موجودہ ہوم اسکرین کی جگہ لینے کے لیے بنایا گیا ہے۔</string>
     <string name="onboarding_home_setup_active">%1$s آپ کی ڈیفالٹ ہوم ایپ ہے۔</string>
-    <string name="onboarding_home_setup_inactive">جب Android ہوم ایپس کی فہرست دکھائے تو Mink Launcher منتخب کریں۔</string>
+    <string name="onboarding_home_setup_inactive">اختیاری: جب Android ہوم ایپس کی فہرست دکھائے تو Mink Launcher منتخب کریں، یا اسے بدلے بغیر سیٹ اپ مکمل کریں۔</string>
     <string name="onboarding_choose_home_title">اپنا ہوم منتخب کریں</string>
     <string name="onboarding_choose_home_description">اپنی پسند کا ہوم ڈھانچہ منتخب کریں۔ بعد میں تبدیل کرنے پر آپ کی ایپس اور فولڈرز برقرار رہیں گے۔</string>
     <string name="onboarding_make_it_yours_title">اسے اپنا بنائیں</string>

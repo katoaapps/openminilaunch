@@ -102,6 +102,11 @@ internal fun onboardingStepOrder(showKeyboardSetup: Boolean): List<OnboardingSte
     add(OnboardingStep.HOME)
 }
 
+internal fun onboardingCanAdvance(
+    step: OnboardingStep,
+    isThemeApplying: Boolean,
+): Boolean = step != OnboardingStep.THEME || !isThemeApplying
+
 @Composable
 internal fun OnboardingScreen(
     store: LauncherStore,
@@ -202,11 +207,10 @@ internal fun OnboardingScreen(
     OnboardingFrame(
         pages = pages,
         page = page,
-        nextEnabled = when (pages[page].step) {
-            OnboardingStep.HOME -> homeRoleHeld
-            OnboardingStep.THEME -> applyingThemeId == null
-            else -> true
-        },
+        nextEnabled = onboardingCanAdvance(
+            step = pages[page].step,
+            isThemeApplying = applyingThemeId != null,
+        ),
         onBack = { page-- },
         onNext = { if (page < pages.lastIndex) page++ else onFinish() },
     ) {
