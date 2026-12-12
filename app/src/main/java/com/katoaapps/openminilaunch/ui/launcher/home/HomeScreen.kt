@@ -106,7 +106,11 @@ internal fun HomeScreen(
     val homeKeyboardInputEnabled = keyboardInputEnabled &&
         (!classicLayout || classicUiState.homeKeyboardInputAllowed)
     val showHomeMagicBox = !classicLayout ||
-        classicUiState.shouldShowHomeMagicBox(magicExpanded)
+        classicUiState.shouldShowHomeMagicBox(
+            magicExpanded = magicExpanded,
+            messageHandoffConfirmationVisible =
+                magicBoxSessionState.messageHandoffConfirmationVisible,
+        )
     val appAccessState by rememberMinkAppAccessState(store, minkStatusActive)
     val todoSnackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
