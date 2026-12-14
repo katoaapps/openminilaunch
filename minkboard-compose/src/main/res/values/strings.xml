@@ -27,6 +27,7 @@
     <string name="edit_card">Edit card</string>
     <string name="card_options">Card options</string>
     <string name="major_card">Mark as important</string>
+    <string name="mark_as_not_important">Mark as not important</string>
     <string name="save">Save</string>
     <string name="create">Create</string>
     <string name="cancel">Cancel</string>
