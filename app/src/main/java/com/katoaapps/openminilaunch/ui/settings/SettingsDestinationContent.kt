@@ -21,6 +21,7 @@ internal fun SettingsDestinationContent(
     onReplayHomeTour: () -> Unit,
     onReplayMagicBoxTour: () -> Unit,
     onReplayQuickDrawerTour: () -> Unit,
+    onReplayConversationCenterTour: () -> Unit,
     onNavigate: (SettingsDestination) -> Unit,
     onOverviewNavigate: (SettingsDestination) -> Unit,
     onNavigateBack: () -> Unit,
@@ -105,6 +106,20 @@ internal fun SettingsDestinationContent(
             onPickGateway = onPickPrivateContainerGateway,
             goBack = onNavigateBack,
         )
+        SettingsDestination.MAGIC_BOX -> MagicBoxSettingsPage(
+            store = store,
+            actions = actions,
+            mediaGranted = permissionState.mediaGranted,
+            onPickWeb = onPickWeb,
+            onPickAi = onPickAi,
+            onOpenMinkAssistant = { onNavigate(SettingsDestination.MINK_ASSISTANT) },
+            onOpenMessaging = { onNavigate(SettingsDestination.MESSAGING) },
+            onOpenCalling = { onNavigate(SettingsDestination.CALLING) },
+            onOpenKeyboard = { onNavigate(SettingsDestination.KEYBOARD) },
+            onOpenFileSearch = { onNavigate(SettingsDestination.FILE_SEARCH) },
+            onOpenAppBubbles = { onNavigate(SettingsDestination.APP_BUBBLES) },
+            goBack = onNavigateBack,
+        )
         SettingsDestination.APP_BUBBLES -> AppBubbleSettingsPage(
             store = store,
             actions = actions,
@@ -153,6 +168,10 @@ internal fun SettingsDestinationContent(
             store = store,
             goBack = onNavigateBack,
         )
+        SettingsDestination.MANAGE_LOCAL_DATA -> ManageLocalDataSettingsPage(
+            store = store,
+            goBack = onNavigateBack,
+        )
         SettingsDestination.PERMISSIONS -> PermissionsSettingsPage(
             state = permissionState,
             actions = permissionActions,
@@ -170,6 +189,7 @@ internal fun SettingsDestinationContent(
             onReplayHomeTour = onReplayHomeTour,
             onReplayMagicBoxTour = onReplayMagicBoxTour,
             onReplayQuickDrawerTour = onReplayQuickDrawerTour,
+            onReplayConversationCenterTour = onReplayConversationCenterTour,
             goBack = onNavigateBack,
         )
         SettingsDestination.DEMO_STUDIO -> DemoStudioSettingsPage(

@@ -33,6 +33,13 @@ internal data class FavoriteIntegratedCallAvailability(
     val available: Boolean,
 )
 
+/** An explicitly saved favorite route that is still available from its original provider/profile. */
+internal data class FavoriteIntegratedMessageOption(
+    val endpoint: IntegratedContactEndpoint,
+    val providerLabel: String,
+    val shortcut: LauncherShortcutTarget? = null,
+)
+
 internal fun DeviceActions.resolveIntegratedContact(
     endpoint: IntegratedContactEndpoint.ConversationShortcut,
 ): LauncherShortcutTarget? =
@@ -62,15 +69,16 @@ internal fun DeviceActions.presentedIntegratedContact(
 
 internal fun DeviceActions.integratedContactAvailability(
     contact: FavoriteIntegratedContact,
+    endpoint: IntegratedContactEndpoint? = contact.endpoints.firstOrNull(),
 ): FavoriteIntegratedContactAvailability {
-    val endpoint = contact.endpoints.firstOrNull()
+    val selectedEndpoint = endpoint
         ?: return FavoriteIntegratedContactAvailability.ConversationUnavailable(
             providerLabel = contact.displayName,
         )
-    val provider = messagingProviderAvailability(endpoint.packageName)
-    return when (endpoint) {
+    val provider = messagingProviderAvailability(selectedEndpoint.packageName)
+    return when (selectedEndpoint) {
         is IntegratedContactEndpoint.ConversationShortcut -> when (
-            val shortcut = resolveIntegratedContact(endpoint)
+            val shortcut = resolveIntegratedContact(selectedEndpoint)
         ) {
             null -> if (!provider.installed) {
                 FavoriteIntegratedContactAvailability.AppNotInstalled(
@@ -90,6 +98,30 @@ internal fun DeviceActions.integratedContactAvailability(
                 installAvailable = provider.installUrl != null,
             )
         }
+    }
+}
+
+internal fun DeviceActions.availableIntegratedMessageOptions(
+    contact: FavoriteIntegratedContact,
+): List<FavoriteIntegratedMessageOption> = contact.endpoints.mapNotNull { endpoint ->
+    val provider = messagingProviderAvailability(endpoint.packageName)
+    when (endpoint) {
+        is IntegratedContactEndpoint.ConversationShortcut -> resolveIntegratedContact(endpoint)
+            ?.let { shortcut ->
+                FavoriteIntegratedMessageOption(
+                    endpoint = endpoint,
+                    providerLabel = provider.label,
+                    shortcut = shortcut,
+                )
+            }
+        is IntegratedContactEndpoint.ProviderAddress -> endpoint
+            .takeIf { provider.installed }
+            ?.let {
+                FavoriteIntegratedMessageOption(
+                    endpoint = endpoint,
+                    providerLabel = provider.label,
+                )
+            }
     }
 }
 

@@ -7,6 +7,7 @@ import com.katoaapps.openminilaunch.features.messaging.ConversationShortcutDraft
 import com.katoaapps.openminilaunch.features.messaging.MessagingSendRoute
 import com.katoaapps.openminilaunch.features.messaging.messagingSendRoute
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 
 /** Executes a parsed Magic Box command while the composable owns UI handoff state. */
 internal fun dispatchMagicCommand(
@@ -18,6 +19,10 @@ internal fun dispatchMagicCommand(
     onExternalDraftOpened: () -> Unit,
     onMessage: (MessageDraft, MessagingSendRoute) -> Unit,
     onConversationShortcutMessage: (ConversationShortcutDraft) -> Unit = {},
+    onActiveConversationMessage: (
+        SelectedMessageRecipient.ActiveConversationRecipient,
+        String,
+    ) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
 ) {
     val payload = rawText.trim()
@@ -36,7 +41,11 @@ internal fun dispatchMagicCommand(
                 when (val recipient = checkNotNull(selectedRecipient)) {
                     is SelectedMessageRecipient.ConversationRecipient -> {
                         onConversationShortcutMessage(
-                            ConversationShortcutDraft(recipient.conversationShortcut, payload),
+                            ConversationShortcutDraft(
+                                shortcut = recipient.conversationShortcut,
+                                body = payload,
+                                fallbackRecipient = recipient.recipient,
+                            ),
                         )
                     }
                     is SelectedMessageRecipient.AddressRecipient -> {
@@ -61,6 +70,8 @@ internal fun dispatchMagicCommand(
                             },
                         )
                     }
+                    is SelectedMessageRecipient.ActiveConversationRecipient ->
+                        onActiveConversationMessage(recipient, payload)
                 }
             }
         }

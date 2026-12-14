@@ -82,6 +82,11 @@ internal fun TodoPager(
                 color = mutedContentColor,
                 fontSize = Dimens.sp12,
             )
+            TodoOpenBoardButton(
+                onClick = openTodos,
+                contentColor = contentColor,
+                modifier = Modifier.padding(start = Dimens.dp4),
+            )
         }
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxWidth().weight(1f)) { page ->
             val pageItems = items

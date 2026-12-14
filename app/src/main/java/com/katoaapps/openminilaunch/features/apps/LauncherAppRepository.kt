@@ -74,6 +74,8 @@ internal class LauncherAppRepository private constructor(context: Context) {
             .getOrDefault(false)
     }
 
+    fun personalUserSerial(): Long = personalSerial
+
     fun targets(): List<LauncherAppTarget> {
         targetsCache?.let { return it }
         return synchronized(cacheLock) {

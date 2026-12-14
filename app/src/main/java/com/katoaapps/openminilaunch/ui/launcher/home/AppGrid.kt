@@ -71,6 +71,7 @@ internal fun AppGrid(
     itemContainerColor: Color = MinkTransparent,
     modifier: Modifier = Modifier,
     openDrawer: () -> Unit,
+    onSwipeUp: () -> Unit,
 ) {
     val launcherAppsRevision by actions.launcherAppsRevision.collectAsState()
     val launcherShortcutsRevision by actions.launcherShortcutsRevision.collectAsState()
@@ -164,6 +165,7 @@ internal fun AppGrid(
                                 )
                                 .clip(RoundedCornerShape(if (compact) Dimens.dp14 else Dimens.dp18))
                                 .background(if (folder != null) Color.Transparent else itemContainerColor)
+                                .minkAppGridSwipeUp(onSwipeUp)
                                 .then(interactionModifier)
                                 .padding(if (hasAssignedTarget || hasFolder) Dimens.dp0 else Dimens.dp6),
                             contentAlignment = Alignment.Center,

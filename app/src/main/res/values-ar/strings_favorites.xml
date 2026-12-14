@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">المفضلة</string>
-    <string name="starred_contacts">جهات الاتصال المفضلة</string>
+    <string name="starred_contacts">جهات الاتصال والاختصارات المفضلة</string>
     <string name="unnamed_contact">جهة اتصال بلا اسم</string>
     <string name="no_phone_numbers">لا توجد أرقام هاتف</string>
     <string name="no_phone_numbers_description">أضف رقم هاتف في جهات الاتصال قبل الاتصال بهذا الشخص أو مراسلته.</string>

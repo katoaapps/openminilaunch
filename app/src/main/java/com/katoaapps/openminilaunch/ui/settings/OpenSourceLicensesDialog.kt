@@ -29,7 +29,10 @@ import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
 import com.katoaapps.openminilaunch.ui.components.minkDialogWidth
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 
-private val SABLE_LICENSE_ASSETS = listOf(
+private val OFFLINE_ATTRIBUTION_ASSETS = listOf(
+    "licenses/OpenMink-NOTICE.txt",
+    "licenses/OpenMink-THIRD-PARTY-NOTICES.txt",
+    "licenses/Geist-OFL.txt",
     "licenses/sable-games/NOTICE.txt",
     "licenses/sable-games/THIRD_PARTY_NOTICES.txt",
     "licenses/sable-games/LICENSE.txt",
@@ -39,7 +42,7 @@ private val SABLE_LICENSE_ASSETS = listOf(
 internal fun OpenSourceLicensesDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val licenseText = remember(context) {
-        SABLE_LICENSE_ASSETS.joinToString(separator = "\n\n────────────────────\n\n") { path ->
+        OFFLINE_ATTRIBUTION_ASSETS.joinToString(separator = "\n\n────────────────────\n\n") { path ->
             context.assets.open(path).bufferedReader().use { it.readText() }.trim()
         }
     }

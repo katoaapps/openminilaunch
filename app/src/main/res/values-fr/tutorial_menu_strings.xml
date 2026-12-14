@@ -4,4 +4,6 @@
     <string name="tutorials_summary">Revoir la configuration et les visites guidées</string>
     <string name="replay_magic_box_tour">Revoir la visite de Magic Box</string>
     <string name="replay_magic_box_tour_summary">Revoir les raccourcis, les actions d’apps et les destinations de recherche</string>
+    <string name="replay_conversation_center_tour">Revoir la visite du Centre de conversations</string>
+    <string name="replay_conversation_center_tour_summary">Revoir Messages, Favoris et Raccourcis</string>
 </resources>

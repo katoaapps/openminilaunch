@@ -182,13 +182,25 @@ internal object GameCatalog {
                     HowToPage(
                         "Break the wall",
                         listOf(
-                            "Move the paddle to bounce the ball into the wall of bricks. The further from the paddle's centre it lands, the wider it goes.",
-                            "Each brick breaks on the first hit. Clear the wall for the next, faster level.",
-                            "Miss the ball and you lose a life. You have three.",
-                            "Launch the ball to start, and again after a miss. You can drag the paddle too.",
+                            "Move the paddle to bounce the ball into the wall. The further from the paddle's centre it lands, the wider it goes.",
+                            "Clear every brick but steel to finish the level. Lose every ball and you lose a life.",
+                            "Four worlds of five walls. A level opens when you clear the one before it.",
+                            "Stars: one for clearing a wall, one for losing no life on it, one for beating its par time.",
+                            "Difficulty on the title menu sets the paddle, speed and lives. Easy has 5 lives, Hard 2.",
+                        ),
+                    ),
+                    HowToPage(
+                        "Bricks and capsules",
+                        listOf(
+                            "Gold bricks take 2 hits and orange ones 3; the number shows what's left. Grey steel never breaks.",
+                            "A red brick with a dashed edge explodes and clears the bricks around it.",
+                            "Teal capsules help: W wide paddle, M multi-ball, S slow ball, +1 extra life, C catch, L laser (Space fires).",
+                            "Coral capsules hurt: N narrow paddle, F fast ball. Let them fall past.",
+                            "In World 4 rows slide and the ceiling drops. If the wall reaches the paddle you lose a life.",
                         ),
                     ),
                 ),
+            option = GameOption("Difficulty", listOf("Easy", "Normal", "Hard"), 1),
             controls =
                 listOf(
                     GameControls(
@@ -202,6 +214,153 @@ internal object GameCatalog {
                         ),
                         listOf(
                             FixedKey("Move") { if (it.letterMoves) "J L (set above)" else "Trackpad, arrows" },
+                            menuKey,
+                        ),
+                    ),
+                ),
+            timed = true,
+        )
+
+    val melons =
+        GameSpec(
+            id = "melons",
+            title = "Bitter Melons",
+            tagline = "Fling angry melons. Topple the AI Slop.",
+            palette = GamePalette(Color(0xFF1C2331), Color(0xFF141A26), Color(0xFFFFD400)),
+            howTo =
+                listOf(
+                    HowToPage(
+                        "Fling the melon",
+                        listOf(
+                            "Up and down set the angle, left and right the power. The dots show the start of the flight.",
+                            "Space fires. Press Space again in the air for a Seed Burst: three fast seeds in a spread.",
+                            "V or Tab looks ahead at the structure while you aim. R starts the level again.",
+                            "Break every piece of AI Slop to clear the level. Each melon left over is worth 500.",
+                        ),
+                    ),
+                    HowToPage(
+                        "Slop, blocks and seeds",
+                        listOf(
+                            "Slop App 50, AI Bot 100, gold Premium Ad-Slop 300. Breaking the gold one doubles block points for a few seconds.",
+                            "Glass breaks easily, wood takes a solid hit and stone takes a heavy one. Bolted blocks never break.",
+                            "A red battery blows up when hit, and the blast breaks what is near it.",
+                            "Score enough for one, two or three seeds. Clearing a level opens the next.",
+                        ),
+                    ),
+                    HowToPage(
+                        "World 2: Slop Mall",
+                        listOf(
+                            "The Split Cantaloupe: press Space in the air and it splits into three smaller melons.",
+                            "Gold AD banners are springy: a melon that hits one comes off faster than it went in.",
+                            "The melons waiting their turn sit at the bottom left, in the order they load.",
+                        ),
+                    ),
+                    HowToPage(
+                        "World 3: Server Foundry",
+                        listOf(
+                            "The Heavy Honeydew is slow but heavy. Press Space in the air to slam it straight down.",
+                            "Steel is the toughest block. The orange Prompt Bot is worth 150.",
+                            "Cooling fans blow a melon upward while it is over them: ride the updraft over a wall.",
+                            "A beam hanging on cables drops when you hit it, and crushes what is under it.",
+                        ),
+                    ),
+                    HowToPage(
+                        "World 4: Storm Citadel",
+                        listOf(
+                            "The Overripe Melon bursts in a juice shockwave when you press Space, or when it hits hard.",
+                            "Firewall shields ring the structures and stop melons. Some break; others turn, so wait for the gap.",
+                            "Drone platforms hold Slop up in the air. Hit one hard to break its thrusters and drop it.",
+                        ),
+                    ),
+                ),
+            controls =
+                listOf(
+                    GameControls(
+                        "melons",
+                        listOf(
+                            ControlAction("up", "Aim up", UP, byProfile(listOf(K_W), listOf(K_I, K_W))),
+                            ControlAction("down", "Aim down", DOWN, byProfile(listOf(K_S), listOf(K_K, K_S))),
+                            ControlAction("right", "More power", RIGHT, byProfile(listOf(K_D), listOf(K_L, K_D))),
+                            ControlAction("left", "Less power", LEFT, byProfile(listOf(K_A), listOf(K_J, K_A))),
+                            action("launch", "Fire, then burst, split or slam", GameCommand.Primary, K_SPACE),
+                            action("peek", "Look ahead", GameCommand.Hint, KeyEvent.KEYCODE_V, KeyEvent.KEYCODE_TAB),
+                            action("restart", "Restart level", GameCommand.Undo, KeyEvent.KEYCODE_R),
+                            pause,
+                            newGame,
+                        ),
+                        listOf(
+                            FixedKey("Aim") { if (it.letterMoves) "I J K L (set above)" else "Trackpad, arrows" },
+                            menuKey,
+                        ),
+                    ),
+                ),
+            timed = true,
+        )
+
+    val gravelGears =
+        GameSpec(
+            id = "gravelgears",
+            title = "Gravel & Gears",
+            tagline = "Ride the trail nonstop, fire your cards, hit the gates.",
+            palette = GamePalette(Color(0xFF0E3A3F), Color(0xFF0A2A2E), Color(0xFFFFB347)),
+            howTo =
+                listOf(
+                    HowToPage(
+                        "Ride and steer",
+                        listOf(
+                            "The bike rolls downhill on its own and gets faster with every gate. Every ride lays a new trail. Steer it across the trail.",
+                            "Steer with the trackpad, the arrow keys or I J K L (hold J or L to keep turning), or by tilting the phone. T turns tilt on and off.",
+                            "Up pedals harder, down brakes. Ride through the two-tile gates for 100 points. Each gate in a row raises your combo, up to x8.",
+                            "A missed gate resets the combo. Pines and the trail edge are a crash.",
+                        ),
+                    ),
+                    HowToPage(
+                        "Cards are moves",
+                        listOf(
+                            "Your four cards are moves. A S D F fire one at once: a carve swings you across, a hop takes you over a boulder or a log (+75).",
+                            "The dashed line shows where the move takes you. A played card's slot fills again after about a second.",
+                            "Space hops with the first air card in your hand. R spends a Redraw to swap all four cards.",
+                            "Every third gate lets you add a card to your deck. Escape skips it.",
+                        ),
+                    ),
+                    HowToPage(
+                        "The trail",
+                        listOf(
+                            "Stumps and small rocks bounce you aside and cost your combo. Ramps throw you over what is behind them.",
+                            "Berms sling you inward. Mud slows you and shortens your next card. Loose gravel slides you sideways.",
+                            "Passing close to a boulder or a pine is a Close call, +25.",
+                        ),
+                    ),
+                    HowToPage(
+                        "Riders and wildlife",
+                        listOf(
+                            "Gravel the goat keeps his combo when he bounces off a stump. Spokes the fox gets a free Redraw every three gates in a row.",
+                            "Knobby the badger smashes small rocks for +50. All three can be picked from the start; Night Ride opens at gate 18.",
+                            "Marmots trot across the trail: a bump costs your combo. A deer freezes when it sees you (its row flashes red), then bolts across: hop it or steer clear.",
+                            "Night Ride shows only a cone ahead of the rider, and scores 1.5 times.",
+                            "At night raccoons scurry like marmots and stags bolt like deer. An owl swoops low across the trail: it only catches you in the air.",
+                            "Brush past a skunk and it sprays: slowed and combo lost (hop it for style). Ride through a swirl of fireflies for +150 and a lit trail.",
+                        ),
+                    ),
+                ),
+            controls =
+                listOf(
+                    GameControls(
+                        "gravelgears",
+                        listOf(
+                            action("slot1", "Card 1", GameCommand.Digit(1), K_A),
+                            action("slot2", "Card 2", GameCommand.Digit(2), K_S),
+                            action("slot3", "Card 3", GameCommand.Digit(3), K_D),
+                            action("slot4", "Card 4", GameCommand.Digit(4), KeyEvent.KEYCODE_F),
+                            action("hop", "Hop", GameCommand.Select, K_SPACE),
+                            action("redraw", "Redraw the hand", GameCommand.Draw, KeyEvent.KEYCODE_R),
+                            action("tilt", "Tilt steering on or off", GameCommand.Hint, KeyEvent.KEYCODE_T),
+                            pause,
+                            newGame,
+                        ),
+                        listOf(
+                            FixedKey("Steer") { if (it.letterMoves) "J L, tilt" else "Trackpad, J L, tilt" },
+                            FixedKey("Pedal, brake") { if (it.letterMoves) "I K" else "Trackpad up, down, I K" },
                             menuKey,
                         ),
                     ),
@@ -514,6 +673,8 @@ internal object GameCatalog {
             GameKind.Solitaire -> solitaire
             GameKind.Mahjong -> mahjong
             GameKind.Words -> words
+            GameKind.Melons -> melons
+            GameKind.GravelGears -> gravelGears
             GameKind.Indian -> null
         }?.controls?.firstOrNull()
 
@@ -532,6 +693,8 @@ internal object GameCatalog {
             snakesLadders,
             ludo,
             cards,
+            melons,
+            gravelGears,
         )
 }
 
@@ -606,7 +769,9 @@ internal object CardRules {
                     letter("stock", "Draw from stock", 'Z'),
                     letter("open", "Draw open card", 'X'),
                     letter("declare", "Declare", 'M'),
-                    letter("group", "Group", 'G'),
+                    letter("group", "Group for me", 'G'),
+                    letter("split", "Split or join a group", 'V'),
+                    letter("hint", "Hint", 'H'),
                     letter("sort", "Sort", 'O'),
                     newGame,
                 ),
@@ -666,7 +831,9 @@ internal object CardRules {
                     "You hold 13 cards against two phone players. Draw from the stock or the open pile, then throw one card.",
                     "A random rank is the wild joker for the round, along with two printed jokers.",
                     "Win with two or more sequences, one of them pure (no joker), and every other card in sets or sequences.",
-                    "Group arranges your hand into melds; declare when it is complete. Filmi Rummy plays the same with film-set cards.",
+                    "Make your own groups: pick a card up with Space and move it, and V splits or joins groups. Each group shows if it is a pure sequence, a sequence or a set.",
+                    "Stuck? Hint tells you which pile to draw from and which card to throw; Group arranges the best melds for you.",
+                    "Declare when it is complete. Filmi Rummy plays the same with film-set cards.",
                 ),
             ),
             HowToPage(

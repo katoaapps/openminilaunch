@@ -103,7 +103,8 @@ object GamesText {
                 "over.",
             "undo" to "Undo",
             "erase" to "Erase",
-            // Tilt Games
+            // Sable Games Console
+            // OpenMink exposes the console as the intentionally named Tilt Games collection.
             "console_title" to "Tilt Games",
             "console_tab_all" to "all",
             "console_tab_motion" to "motion",

@@ -6,6 +6,7 @@ import com.katoaapps.openminilaunch.ui.settings.SettingsRoute
 import com.katoaapps.openminilaunch.ui.settings.popSettingsRoute
 import com.katoaapps.openminilaunch.ui.settings.openSettingsDestinationFromOverview
 import com.katoaapps.openminilaunch.ui.settings.pushSettingsRoute
+import com.katoaapps.openminilaunch.ui.settings.settingsEntryRoutes
 import com.katoaapps.openminilaunch.ui.settings.settingsPathTo
 import com.katoaapps.openminilaunch.ui.settings.settingsSectionFor
 import com.katoaapps.openminilaunch.ui.settings.settingsRoutesTo
@@ -15,6 +16,28 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SettingsNavigationTest {
+    @Test fun featureOwnedSettingsCanUseTheirDestinationAsTheEntryRoot() {
+        assertEquals(
+            listOf(
+                SettingsRoute(SettingsSection.MINI_APPS, SettingsDestination.TODOS_HOME),
+            ),
+            settingsEntryRoutes(
+                destination = SettingsDestination.TODOS_HOME,
+                destinationIsRoot = true,
+            ),
+        )
+    }
+
+    @Test fun ordinarySettingsEntryKeepsItsBreadcrumbPath() {
+        assertEquals(
+            settingsRoutesTo(SettingsDestination.TODOS_HOME),
+            settingsEntryRoutes(
+                destination = SettingsDestination.TODOS_HOME,
+                destinationIsRoot = false,
+            ),
+        )
+    }
+
     @Test fun repeatedOverviewTapDoesNotStackDuplicateDestination() {
         val home = SettingsRoute(SettingsSection.HOME, SettingsDestination.OVERVIEW)
         val appGrid = SettingsRoute(SettingsSection.HOME, SettingsDestination.APP_GRID)
@@ -134,14 +157,29 @@ class SettingsNavigationTest {
     }
 
     @Test fun destinationsBelongToTheExpectedPrimarySection() {
-        assertEquals(SettingsSection.HOME, settingsSectionFor(SettingsDestination.MESSAGING))
-        assertEquals(SettingsSection.HOME, settingsSectionFor(SettingsDestination.CALLING))
+        assertEquals(SettingsSection.MAGIC_BOX, settingsSectionFor(SettingsDestination.MESSAGING))
+        assertEquals(SettingsSection.MAGIC_BOX, settingsSectionFor(SettingsDestination.CALLING))
         assertEquals(SettingsSection.HOME, settingsSectionFor(SettingsDestination.QUICK_DRAWER))
         assertEquals(SettingsSection.MINI_APPS, settingsSectionFor(SettingsDestination.MINK_SPACE))
         assertEquals(SettingsSection.MAGIC_BOX, settingsSectionFor(SettingsDestination.FILE_SEARCH))
         assertEquals(SettingsSection.MAGIC_BOX, settingsSectionFor(SettingsDestination.KEYBOARD))
         assertEquals(SettingsSection.ADVANCED, settingsSectionFor(SettingsDestination.MINK_DAY))
         assertEquals(SettingsSection.MORE, settingsSectionFor(SettingsDestination.PERMISSIONS))
+    }
+
+    @Test fun magicBoxSettingsOpenAtTheMagicBoxSectionRoot() {
+        assertEquals(
+            listOf(SettingsDestination.OVERVIEW),
+            settingsPathTo(SettingsDestination.MAGIC_BOX),
+        )
+        assertEquals(
+            listOf(SettingsRoute(SettingsSection.MAGIC_BOX, SettingsDestination.OVERVIEW)),
+            settingsRoutesTo(SettingsDestination.MAGIC_BOX),
+        )
+        assertEquals(
+            SettingsSection.ADVANCED,
+            settingsSectionFor(SettingsDestination.MINK_ASSISTANT),
+        )
     }
 
     @Test fun minkSpaceSettingsOpenAtTheMiniAppsSectionRoot() {

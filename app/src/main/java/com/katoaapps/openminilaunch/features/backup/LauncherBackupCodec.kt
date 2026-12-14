@@ -102,6 +102,9 @@ internal object LauncherBackupCodec {
             ?.let { transfer ->
                 put("androidFavoriteAttention", encodeAndroidFavoriteAttention(transfer))
             }
+        backup.androidFavoriteMessaging?.let { transfer ->
+            put("androidFavoriteMessaging", FavoriteMessagingBackupCodec.encode(transfer))
+        }
         backup.profile?.let { put("profile", ProfileBackupCodec.encode(it, backup.profileLinks)) }
         put("notIncluded", PORTABILITY_EXCLUSIONS.stringsJsonArray())
     }.toString(2)
@@ -172,6 +175,9 @@ internal object LauncherBackupCodec {
             } else null,
             androidFavoriteAttention = decodeAndroidFavoriteAttention(
                 root.optJSONObject("androidFavoriteAttention"),
+            ),
+            androidFavoriteMessaging = FavoriteMessagingBackupCodec.decode(
+                root.optJSONObject("androidFavoriteMessaging"),
             ),
         )
     }
@@ -441,11 +447,28 @@ internal object LauncherBackupCodec {
                         shortcut.miniApp?.stableId ?: TOTAL_SCREEN_SHORTCUT_OFF,
                     )
                 }
+                settings.minkSpaceMusicApp?.let { musicApp ->
+                    putNullable("musicAppPackage", musicApp.packageName)
+                }
             })
         }
         put("messaging", JSONObject().apply {
             put("sendMessagesAutomatically", settings.sendMessagesAutomatically)
             putNullable("preferredMessagingPackage", settings.preferredMessagingPackage)
+            settings.conversationShortcutVisibility?.let { visibility ->
+                put("shortcutVisibility", JSONObject().apply {
+                    put("usesAllProviders", visibility.usesAllProviders)
+                    put("providers", JSONArray().apply {
+                        visibility.providers.distinct().take(MAX_SHORTCUT_VISIBILITY_PROVIDERS)
+                            .forEach { provider ->
+                                put(JSONObject().apply {
+                                    put("packageName", provider.packageName)
+                                    put("workProfile", provider.workProfile)
+                                })
+                            }
+                    })
+                })
+            }
         })
         put("calling", JSONObject().apply {
             put("callAutomatically", settings.callAutomatically)
@@ -518,6 +541,13 @@ internal object LauncherBackupCodec {
                         ?.let(::MinkSpaceTotalScreenShortcutBackup)
                 }
             }
+        val minkSpaceMusicApp = minkSpace
+            ?.takeIf { it.has("musicAppPackage") }
+            ?.let { musicApp ->
+                MinkSpaceMusicAppBackup(
+                    musicApp.optNullableString("musicAppPackage")?.safePackage(),
+                )
+            }
 
         return LauncherBackupSettings(
             themePreference = appearance.enumValue("theme", ThemePreference.SYSTEM),
@@ -579,10 +609,33 @@ internal object LauncherBackupCodec {
             minkSpaceMiniAppOrder = minkSpaceOrder,
             enabledMinkSpaceMiniApps = enabledMinkSpaceMiniApps,
             minkSpaceTotalScreenShortcut = minkSpaceTotalScreenShortcut,
+            minkSpaceMusicApp = minkSpaceMusicApp,
             // Automatic messaging is the product default. Backups created before this
             // preference existed must inherit that default instead of silently opting out.
             sendMessagesAutomatically = messaging.optBoolean("sendMessagesAutomatically", true),
             preferredMessagingPackage = messaging.optNullableString("preferredMessagingPackage")?.safePackage(),
+            conversationShortcutVisibility = messaging.optJSONObject("shortcutVisibility")
+                ?.let { visibility ->
+                    val providers = buildList {
+                        val source = visibility.optJSONArray("providers")
+                        repeat(minOf(source?.length() ?: 0, MAX_SHORTCUT_VISIBILITY_PROVIDERS)) { index ->
+                            val provider = source?.optJSONObject(index) ?: return@repeat
+                            val packageName = provider.optString("packageName").safePackage()
+                            if (packageName != null) {
+                                add(
+                                    PortableConversationShortcutProvider(
+                                        packageName = packageName,
+                                        workProfile = provider.optBoolean("workProfile", false),
+                                    ),
+                                )
+                            }
+                        }
+                    }.distinct()
+                    ConversationShortcutVisibilityBackup(
+                        usesAllProviders = visibility.optBoolean("usesAllProviders", true),
+                        providers = providers,
+                    )
+                },
             callAutomatically = calling?.optBoolean("callAutomatically", false) ?: false,
             preferredCallingPackage = calling?.optNullableString("preferredCallingPackage")?.safePackage(),
             quickDrawer = quickDrawer?.let { drawer ->
@@ -781,8 +834,12 @@ internal object LauncherBackupCodec {
         "activeBubbleNotifications",
         "updateCacheAndReminders",
         "minkPadHostsAndSession",
+        "smartComposeLearnedRouteLedger",
+        "smartComposeLiveReplyHandles",
+        "activeConversationNotificationContent",
     )
 
     private const val MAX_ENUM_VALUES = 100
+    private const val MAX_SHORTCUT_VISIBILITY_PROVIDERS = 128
     private const val OPAQUE_ALPHA = 0xFF000000.toInt()
 }

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">最愛</string>
-    <string name="starred_contacts">已加星號嘅聯絡人</string>
+    <string name="starred_contacts">已加星號嘅聯絡人同捷徑</string>
     <string name="unnamed_contact">未命名聯絡人</string>
     <string name="no_phone_numbers">冇電話號碼</string>
     <string name="no_phone_numbers_description">打電話或者傳訊息畀呢位聯絡人之前，請先喺通訊錄加入電話號碼。</string>

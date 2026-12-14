@@ -25,6 +25,8 @@ internal class LauncherIconOverrideStore(private val prefs: SharedPreferences) {
         save()
     }
 
+    fun clear() = replace(emptyMap())
+
     fun prune(shouldRemove: (String) -> Boolean): Boolean {
         val removed = overrides.keys.removeAll(shouldRemove)
         if (removed) save()

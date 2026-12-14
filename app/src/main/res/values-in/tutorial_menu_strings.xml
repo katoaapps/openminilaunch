@@ -4,4 +4,6 @@
     <string name="tutorials_summary">Ulangi penyiapan dan tur fitur</string>
     <string name="replay_magic_box_tour">Ulangi tur Magic Box</string>
     <string name="replay_magic_box_tour_summary">Tinjau hotkey, tindakan aplikasi, dan tujuan pencarian</string>
+    <string name="replay_conversation_center_tour">Ulangi tur Conversation Center</string>
+    <string name="replay_conversation_center_tour_summary">Tinjau Pesan, Favorit, dan Pintasan</string>
 </resources>

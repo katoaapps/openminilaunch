@@ -19,9 +19,14 @@ import com.katoaapps.openminilaunch.features.demo.DemoSearchData
 import com.katoaapps.openminilaunch.features.conversations.ConversationNotificationStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAttentionColorStore
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionReconciler
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingPendingStore
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingReconciler
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactOrderStore
+import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteIntegratedContactStore
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionPendingStore
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
+import com.katoaapps.openminilaunch.features.apps.LauncherAppRepository
 import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.features.profile.ProfileRepository
 import com.katoaapps.openminilaunch.model.*
@@ -46,6 +51,7 @@ class LauncherStore private constructor(context: Context) {
     private val messagingPreferences = MessagingPreferenceStore(prefs)
     private val callingPreferences = CallingPreferenceStore(prefs)
     private val conversationAttentionPreferences = ConversationAttentionPreferenceStore(prefs)
+    private val conversationShortcutPreferences = ConversationShortcutPreferenceStore(prefs)
     private val minkDayPreferences = MinkDayPreferenceStore(prefs)
     private val updatePreferences = UpdatePreferenceStore(prefs)
     private val appDiscoveryPreferences = AppDiscoveryPreferenceStore(prefs)
@@ -64,9 +70,15 @@ class LauncherStore private constructor(context: Context) {
     internal val favoriteIntegratedContactStore = FavoriteIntegratedContactStore(appContext)
     internal val favoriteContactOrderStore = FavoriteContactOrderStore(appContext)
     internal val favoriteAttentionColorStore = FavoriteAttentionColorStore(appContext)
+    private val favoriteContactRouteStore = FavoriteContactRouteStore(appContext)
     internal val favoriteAndroidAttentionReconciler = AndroidFavoriteAttentionReconciler(
         appContext,
         favoriteAttentionColorStore,
+    )
+    internal val favoriteAndroidMessagingReconciler = AndroidFavoriteMessagingReconciler(
+        appContext,
+        favoriteContactRouteStore,
+        favoriteIntegratedContactStore,
     )
     internal val minkPadPreferences = com.katoaapps.openminilaunch.features.minkpad.minkPadRepository(appContext).preferences
     private val demoModeStore: DemoModeStore = DemoModeStore(appContext, prefs)
@@ -151,6 +163,13 @@ class LauncherStore private constructor(context: Context) {
     val socialGoalMinutes get() = minkDayPreferences.socialGoalMinutes
     val socialGoalHours get() = minkDayPreferences.socialGoalHours
     val showMinkDayTab get() = minkDayPreferences.showTab
+    internal val visibleConversationShortcutProviderKeys
+        get() = conversationShortcutPreferences.visibleProviderKeys
+    internal val usesAllConversationShortcutProviders
+        get() = conversationShortcutPreferences.usesAllProviders.value
+    internal val personalLauncherUserSerial: Long
+        get() = LauncherAppRepository.get(appContext).personalUserSerial()
+    internal fun launcherAppTargetsForRestore() = LauncherAppRepository.get(appContext).targets()
     val minkAppPauseMode get() = minkDayPreferences.pauseMode
     val demoModeEnabled get() = demoModeStore.enabled
     val githubUpdateChecksEnabled get() = updatePreferences.checksEnabled
@@ -177,6 +196,7 @@ class LauncherStore private constructor(context: Context) {
     internal val minkSpaceMiniAppOrder get() = minkSpacePreferences.order
     internal val enabledMinkSpaceMiniApps get() = minkSpacePreferences.enabledMiniApps
     internal val minkSpaceTotalScreenShortcut get() = minkSpacePreferences.totalScreenShortcut
+    internal val preferredMusicPackageName get() = minkSpacePreferences.preferredMusicPackageName
     internal val shouldStartMinkSpaceOnManager get() = minkSpacePreferences.shouldStartOnManager
     internal val minkSpaceWidgetId get() = minkSpaceWidgetStore.appWidgetId
     val effectiveHomePanelColorArgb: Int
@@ -590,6 +610,10 @@ class LauncherStore private constructor(context: Context) {
         minkSpacePreferences.updateTotalScreenShortcut(miniApp)
     }
 
+    internal fun setPreferredMusicPackage(packageName: String?) {
+        minkSpacePreferences.updatePreferredMusicPackage(packageName)
+    }
+
     internal fun markInitialMinkSpaceManagerShown() {
         minkSpacePreferences.markInitialManagerShown()
     }
@@ -607,6 +631,79 @@ class LauncherStore private constructor(context: Context) {
 
     internal fun clearMinkSpaceWidget() {
         minkSpaceWidgetStore.clear()
+    }
+
+    internal fun clearFavoriteData(): Boolean {
+        val results = listOf(
+            favoriteIntegratedContactStore.clear(),
+            favoriteContactOrderStore.clear(),
+            favoriteAttentionColorStore.clear(),
+            favoriteContactRouteStore.clear(),
+            AndroidFavoriteAttentionPendingStore(appContext).replace(emptyList()),
+            AndroidFavoriteMessagingPendingStore(appContext).replace(emptyList()),
+        )
+        return results.all { it }
+    }
+
+    /** Logical sizes for data that shares the launcher's preferences file with unrelated settings. */
+    internal fun estimatedWidgetDataSizeBytes(): Long = estimatedUtf8Bytes(
+        widgetEntries.toList(),
+        minkSpaceWidgetId,
+    )
+
+    internal fun estimatedFolderDataSizeBytes(): Long = estimatedUtf8Bytes(
+        appGridAssignments.toMap(),
+        appFolders.toList(),
+        appGridOrder.toList(),
+        confirmedAppGridChoices.toList(),
+        drawerTargets.toList(),
+    )
+
+    internal fun estimatedAppearanceDataSizeBytes(): Long = estimatedUtf8Bytes(
+        themePreference,
+        palettePreference,
+        hideStatusBar,
+        alignHomePanelBottom,
+        twoPanelModeForLargeDisplays,
+        showClock,
+        showDate,
+        showBatteryPercentage,
+        use24HourClock,
+        homePanelColorArgb,
+        homePanelTransparency,
+        appBackgroundColorArgb,
+        useSystemHomeWallpaper,
+        iconAppearance,
+        appIconOverrides,
+        fontAppearance,
+        homeLayoutStyle,
+        classicHomeSlot,
+        folderIndicatorStyle,
+        folderAnimationStyle,
+    )
+
+    internal fun clearFolderData() {
+        launcherSelections.clearFolderData()
+    }
+
+    internal fun clearWidgetData(): List<Int> = buildList {
+        widgetStore.clear().forEach { entry ->
+            if (entry is WidgetEntry.Bound) add(entry.appWidgetId)
+        }
+        minkSpaceWidgetStore.clear()?.let(::add)
+    }.distinct()
+
+    internal fun resetAppearanceData(): Boolean {
+        appearancePreferences.reset()
+        iconAppearancePreferences.reset()
+        launcherIconOverrides.clear()
+        fontAppearancePreferences.reset()
+        homeLayoutPreferences.reset()
+        appGridPreferences.reset()
+        val wallpaperCleared = homeWallpaperRepository.clearStoredWallpaper()
+        val fontCleared = customFontRepository.clear()
+        customFontRevision++
+        return wallpaperCleared && fontCleared
     }
 
     fun setHomePanelColor(argb: Int) {
@@ -731,6 +828,19 @@ class LauncherStore private constructor(context: Context) {
 
     fun clearSocialApps() {
         minkDayPreferences.clearApps()
+    }
+
+    internal fun isConversationShortcutProviderVisible(packageName: String, userSerial: Long): Boolean =
+        conversationShortcutPreferences.isVisible(
+            conversationShortcutProviderKey(packageName, userSerial),
+        )
+
+    internal fun replaceVisibleConversationShortcutProviders(providerKeys: Set<String>) {
+        conversationShortcutPreferences.replaceVisibleProviders(providerKeys)
+    }
+
+    internal fun useAllConversationShortcutProviders() {
+        conversationShortcutPreferences.useAllProviders()
     }
 
     fun updateSendMessagesAutomatically(enabled: Boolean) {
@@ -866,3 +976,7 @@ internal fun selectVisibleDeviceWallpaperAppearance(
 ): HomeWallpaperAppearance? = retainedAppearance
     ?.takeIf { retainedWallpaperAvailable }
     ?: systemAppearance
+
+private fun estimatedUtf8Bytes(vararg values: Any?): Long = values.sumOf { value ->
+    value.toString().toByteArray(Charsets.UTF_8).size.toLong()
+}

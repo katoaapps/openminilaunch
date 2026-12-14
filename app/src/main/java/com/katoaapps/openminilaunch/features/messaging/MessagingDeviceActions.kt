@@ -155,6 +155,31 @@ internal class MessagingDeviceActions(
         return startActivity(intent, false)
     }
 
+    /**
+     * Keeps the message body when an app-published shortcut cannot accept an exact draft.
+     *
+     * Android launchers can open a shortcut, but the shortcut contract does not let them attach
+     * arbitrary message text. A package-scoped share is therefore the safe final provider fallback:
+     * the chosen app receives the body and owns the recipient picker. It must never be presented as
+     * an exact-conversation handoff.
+     */
+    fun openProviderRecipientPickerDraft(
+        packageName: String,
+        body: String,
+    ): Boolean {
+        val provider = MessagingProviderCatalog.providerForPackage(packageName) ?: return false
+        val pickerRoute = messageIntents.routes(
+            provider = provider,
+            recipient = "",
+            body = body,
+            packageName = packageName,
+            forcedRecipient = true,
+        ).firstOrNull { route ->
+            !route.carriesRecipient && canResolve(route.intent)
+        } ?: return false
+        return startActivity(pickerRoute.intent, false)
+    }
+
     private fun resolvedConversationShortcutIntent(
         packageName: String,
         shortcutId: String,

@@ -17,6 +17,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.applyLargeDisplayOrientation
+import com.katoaapps.openminilaunch.model.Screen
+import com.katoaapps.openminilaunch.ui.launcher.MinkWorkspaceActivity
+import com.katoaapps.openminilaunch.ui.settings.SettingsDestination
 import com.katoaapps.openminilaunch.ui.theme.MinkLauncherTheme
 import com.katoaapps.openminilaunch.ui.theme.MinkTransparent
 
@@ -59,6 +62,31 @@ class AssistantActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         onSessionComplete = ::finish,
                         onBubblePublished = ::finishAfterBubbleHandoff,
+                        onOpenTodos = {
+                            startActivity(
+                                MinkWorkspaceActivity.todosIntent(this@AssistantActivity),
+                            )
+                        },
+                        onOpenMagicBoxSettings = {
+                            startActivity(
+                                MinkWorkspaceActivity.intent(
+                                    this@AssistantActivity,
+                                    Screen.SETTINGS,
+                                    SettingsDestination.MAGIC_BOX,
+                                ),
+                            )
+                            finish()
+                        },
+                        onOpenKeyboardSettings = {
+                            startActivity(
+                                MinkWorkspaceActivity.intent(
+                                    this@AssistantActivity,
+                                    Screen.SETTINGS,
+                                    SettingsDestination.KEYBOARD,
+                                ),
+                            )
+                            finish()
+                        },
                     )
                 }
             }

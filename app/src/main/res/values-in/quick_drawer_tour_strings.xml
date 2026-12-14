@@ -8,6 +8,6 @@
     <string name="replay_quick_drawer_tour">Ulangi tur Quick Drawer</string>
     <string name="replay_quick_drawer_tour_summary">Tinjau pembaruan, Quick Apps, game, dan ruang aplikasi</string>
     <string name="licenses_and_attribution">Lisensi &amp; atribusi</string>
-    <string name="sable_games_license_summary">Sable Games, awalnya dibuat untuk SableOS, dan pemberitahuan pihak ketiga yang disertakan</string>
+    <string name="licenses_and_attribution_summary">Pustaka sumber terbuka, karya seni, merek penyedia, dan pemberitahuan yang disertakan</string>
     <string name="quick_drawer_tour_minkpad_description">Gunakan ponsel ini sebagai keyboard Bluetooth, trackpad, atau remote control.</string>
 </resources>

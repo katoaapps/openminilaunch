@@ -11,6 +11,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import com.katoaapps.openminilaunch.features.magic.MagicBoxRoute
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
+import com.katoaapps.openminilaunch.ui.magic.communication.recipientFromSnapshot
+import com.katoaapps.openminilaunch.ui.magic.communication.snapshot
 
 /**
  * The editable part of a Magic Box session.
@@ -31,9 +34,21 @@ internal class MagicBoxSessionState private constructor(
     val routeState: MutableState<MagicBoxRoute> = mutableStateOf(route)
     val expandedState: MutableState<Boolean> = mutableStateOf(expanded)
     val featureTourRequestState: MutableState<Boolean> = mutableStateOf(false)
+    val messageHandoffConfirmationVisibleState: MutableState<Boolean> = mutableStateOf(false)
 
     val expanded: Boolean
         get() = expandedState.value
+
+    val messageHandoffConfirmationVisible: Boolean
+        get() = messageHandoffConfirmationVisibleState.value
+
+    fun showMessageHandoffConfirmation() {
+        messageHandoffConfirmationVisibleState.value = true
+    }
+
+    fun dismissMessageHandoffConfirmation() {
+        messageHandoffConfirmationVisibleState.value = false
+    }
 
     /** Starts a message draft with the person already selected by another Mink surface. */
     fun prepareMessage(
@@ -57,6 +72,7 @@ internal class MagicBoxSessionState private constructor(
 
     /** Restores a recipient handed back to the real Home task from another Mink workspace. */
     fun prepareMessageRecipient(recipient: SelectedMessageRecipient) {
+        dismissMessageHandoffConfirmation()
         textState.value = TextFieldValue()
         selectedRecipientState.value = recipient
         routeState.value = MagicBoxRoute.MESSAGE
@@ -65,6 +81,7 @@ internal class MagicBoxSessionState private constructor(
 
     /** Prepares a fictional search without passing content to another app. */
     fun prepareDemoSearch(query: String) {
+        dismissMessageHandoffConfirmation()
         textState.value = TextFieldValue(query, selection = TextRange(query.length))
         selectedRecipientState.value = null
         routeState.value = MagicBoxRoute.SEARCH
@@ -73,6 +90,7 @@ internal class MagicBoxSessionState private constructor(
 
     /** Clears pending input and opens Home so a requested Magic Box lesson owns the editor. */
     fun prepareFeatureTour() {
+        dismissMessageHandoffConfirmation()
         textState.value = TextFieldValue()
         selectedRecipientState.value = null
         routeState.value = MagicBoxRoute.SEARCH
@@ -87,6 +105,7 @@ internal class MagicBoxSessionState private constructor(
 
     /** Returns the persistent Home editor to its clean opening frame. */
     fun resetForDemoHome() {
+        dismissMessageHandoffConfirmation()
         textState.value = TextFieldValue()
         selectedRecipientState.value = null
         routeState.value = MagicBoxRoute.SEARCH

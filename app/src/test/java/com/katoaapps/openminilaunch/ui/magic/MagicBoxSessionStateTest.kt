@@ -2,6 +2,7 @@ package com.katoaapps.openminilaunch.ui.magic
 
 import com.katoaapps.openminilaunch.features.magic.MagicBoxRoute
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -37,5 +38,17 @@ class MagicBoxSessionStateTest {
             state.selectedRecipientState.value,
         )
         assertTrue(state.expanded)
+    }
+
+    @Test fun messageHandoffConfirmationVisibilityIsTransientSessionState() {
+        val state = MagicBoxSessionState.empty()
+
+        assertFalse(state.messageHandoffConfirmationVisible)
+
+        state.showMessageHandoffConfirmation()
+        assertTrue(state.messageHandoffConfirmationVisible)
+
+        state.dismissMessageHandoffConfirmation()
+        assertFalse(state.messageHandoffConfirmationVisible)
     }
 }

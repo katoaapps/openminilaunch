@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -41,8 +42,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -67,6 +70,7 @@ internal fun RowScope.KeyboardTextActionKey(
     solidWhenFlat: Boolean = false,
     weight: Float = 1f,
     onLongClick: (() -> Unit)? = null,
+    onTapFraction: ((Float) -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     KeyboardKeyCap(
@@ -80,6 +84,7 @@ internal fun RowScope.KeyboardTextActionKey(
         weight = weight,
         modifier = modifier,
         onLongClick = onLongClick,
+        onTapFraction = onTapFraction,
         onClick = onClick,
     ) {
         Text(
@@ -100,6 +105,7 @@ internal fun RowScope.KeyboardActionKey(
     haptic: Boolean,
     selected: Boolean = false,
     solidWhenFlat: Boolean = false,
+    iconSize: Dp = 19.dp,
     weight: Float = 1f,
     repeatOnHold: Boolean = false,
     onClick: () -> Unit,
@@ -125,7 +131,7 @@ internal fun RowScope.KeyboardActionKey(
                 Icon(
                     imageVector = it,
                     contentDescription = null,
-                    modifier = Modifier.size(19.dp),
+                    modifier = Modifier.size(iconSize),
                 )
             }
         }
@@ -145,6 +151,7 @@ private fun RowScope.KeyboardKeyCap(
     modifier: Modifier = Modifier,
     secondaryLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
+    onTapFraction: ((Float) -> Unit)? = null,
     repeatOnHold: Boolean = false,
     onClick: () -> Unit,
     content: @Composable () -> Unit,
@@ -154,6 +161,7 @@ private fun RowScope.KeyboardKeyCap(
     val indication = LocalIndication.current
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
+    val currentOnTapFraction by rememberUpdatedState(onTapFraction)
     val hapticFeedback = LocalHapticFeedback.current
 
     LaunchedEffect(pressed) {
@@ -206,6 +214,48 @@ private fun RowScope.KeyboardKeyCap(
                 onClick {
                     currentOnClick()
                     true
+                }
+            }
+
+        onTapFraction != null -> Modifier
+            .pointerInput(interactionSource) {
+                detectTapGestures(
+                    onPress = { position ->
+                        val press = PressInteraction.Press(position)
+                        interactionSource.emit(press)
+                        if (tryAwaitRelease()) {
+                            interactionSource.emit(PressInteraction.Release(press))
+                        } else {
+                            interactionSource.emit(PressInteraction.Cancel(press))
+                        }
+                    },
+                    onLongPress = if (onLongClick != null) {
+                        { currentOnLongClick?.invoke() }
+                    } else {
+                        null
+                    },
+                    onTap = { position ->
+                        val width = size.width.toFloat()
+                        if (width > 0f) {
+                            currentOnTapFraction?.invoke((position.x / width).coerceIn(0f, 1f))
+                        } else {
+                            currentOnClick()
+                        }
+                    },
+                )
+            }
+            .semantics {
+                // Accessibility activation remains tied to the key the user explicitly focused;
+                // adaptive targeting is only for ambiguous physical touch coordinates.
+                onClick {
+                    currentOnClick()
+                    true
+                }
+                currentOnLongClick?.let { longClick ->
+                    onLongClick {
+                        longClick()
+                        true
+                    }
                 }
             }
 

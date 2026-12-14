@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -13,12 +14,14 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.messaging.MessageDraft
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
@@ -111,13 +114,14 @@ internal fun CallConfirmationDialog(
 internal fun DirectSmsConfirmationDialog(
     draft: MessageDraft,
     assistantActive: Boolean,
+    sending: Boolean,
     onSend: () -> Unit,
     onChooseMessagingApp: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         modifier = Modifier.minkDialogWidth(),
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!sending) onDismiss() },
         properties = MinkDialogDefaults.properties,
         icon = { Icon(Icons.AutoMirrored.Filled.Send, null, tint = MagicTextColor) },
         title = { Text(stringResource(R.string.send_message_to_recipient, draft.recipient.displayName)) },
@@ -143,18 +147,35 @@ internal fun DirectSmsConfirmationDialog(
         confirmButton = {
             Button(
                 onClick = onSend,
+                enabled = !sending,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MagicTextColor,
                     contentColor = MinkWhite,
                 ),
             ) {
-                Text(stringResource(if (assistantActive) R.string.send_sms_now else R.string.choose_assistant))
+                if (sending) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(Dimens.dp20),
+                        strokeWidth = 2.dp,
+                    )
+                }
+                Text(
+                    stringResource(
+                        when {
+                            sending -> R.string.smart_compose_sending
+                            assistantActive -> R.string.send_sms_now
+                            else -> R.string.choose_assistant
+                        },
+                    ),
+                )
             }
         },
         dismissButton = {
             Row {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-                TextButton(onClick = onChooseMessagingApp) {
+                TextButton(onClick = onDismiss, enabled = !sending) {
+                    Text(stringResource(R.string.cancel))
+                }
+                TextButton(onClick = onChooseMessagingApp, enabled = !sending) {
                     Text(stringResource(R.string.choose_messaging_app))
                 }
             }

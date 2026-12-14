@@ -79,6 +79,8 @@ internal fun SettingsRow(
     subtitle: String,
     icon: ImageVector,
     enabled: Boolean = true,
+    trailingText: String? = null,
+    trailingIcon: ImageVector? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -93,7 +95,23 @@ internal fun SettingsRow(
             Text(title, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = Muted, fontSize = Dimens.sp12, maxLines = 1)
         }
+        trailingText?.let {
+            Text(
+                text = it,
+                color = Muted,
+                fontSize = Dimens.sp12,
+                modifier = Modifier.padding(horizontal = Dimens.dp10),
+            )
+        }
         Icon(icon, null, tint = Muted)
+        trailingIcon?.let { secondaryIcon ->
+            Icon(
+                imageVector = secondaryIcon,
+                contentDescription = null,
+                tint = Muted,
+                modifier = Modifier.padding(start = Dimens.dp6),
+            )
+        }
     }
 }
 

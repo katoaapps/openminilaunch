@@ -21,6 +21,8 @@ internal class ContactSearch(private val context: Context) {
             ContactsContract.CommonDataKinds.Phone.NUMBER,
             ContactsContract.CommonDataKinds.Phone.TYPE,
             ContactsContract.CommonDataKinds.Phone.LABEL,
+            ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
+            ContactsContract.CommonDataKinds.Phone.NORMALIZED_NUMBER,
         )
         val selection = "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME_PRIMARY} LIKE ?"
         context.contentResolver.query(
@@ -35,9 +37,13 @@ internal class ContactSearch(private val context: Context) {
             val phoneIndex = cursor.getColumnIndexOrThrow(projection[2])
             val typeIndex = cursor.getColumnIndexOrThrow(projection[3])
             val labelIndex = cursor.getColumnIndexOrThrow(projection[4])
+            val lookupKeyIndex = cursor.getColumnIndexOrThrow(projection[5])
+            val normalizedIndex = cursor.getColumnIndexOrThrow(projection[6])
             while (cursor.moveToNext() && results.size < MAX_CONTACT_RESULTS) {
                 val phone = cursor.getString(phoneIndex)
-                val normalizedPhone = PhoneNumberUtils.normalizeNumber(phone).ifBlank { phone }
+                val normalizedPhone = cursor.getString(normalizedIndex)
+                    ?.takeIf(String::isNotBlank)
+                    ?: PhoneNumberUtils.normalizeNumber(phone).ifBlank { phone }
                 val uniqueNumber = "${cursor.getLong(contactIdIndex)}:$normalizedPhone"
                 if (seenNumbers.add(uniqueNumber)) {
                     val phoneLabel = ContactsContract.CommonDataKinds.Phone.getTypeLabel(
@@ -49,7 +55,14 @@ internal class ContactSearch(private val context: Context) {
                         ContactsContract.Contacts.CONTENT_URI,
                         cursor.getLong(contactIdIndex),
                     ).toString()
-                    results += ContactResult(contactUri, cursor.getString(nameIndex), phone, phoneLabel)
+                    results += ContactResult(
+                        contactUri = contactUri,
+                        name = cursor.getString(nameIndex),
+                        phone = phone,
+                        phoneLabel = phoneLabel,
+                        lookupKey = cursor.getString(lookupKeyIndex),
+                        normalizedPhone = normalizedPhone,
+                    )
                 }
             }
         }

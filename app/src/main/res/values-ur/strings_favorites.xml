@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="favorites">پسندیدہ</string>
-    <string name="starred_contacts">پسندیدہ رابطے</string>
+    <string name="starred_contacts">پسندیدہ رابطے اور شارٹ کٹس</string>
     <string name="unnamed_contact">بے نام رابطہ</string>
     <string name="no_phone_numbers">کوئی فون نمبر نہیں</string>
     <string name="no_phone_numbers_description">اس شخص کو کال یا پیغام بھیجنے سے پہلے رابطوں میں فون نمبر شامل کریں۔</string>

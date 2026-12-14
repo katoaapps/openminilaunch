@@ -36,7 +36,14 @@ internal data class FavoriteIntegratedContact(
     val endpoints: List<IntegratedContactEndpoint>,
     val callEndpoint: IntegratedContactCallEndpoint? = null,
     val nameSource: FavoriteIntegratedContactNameSource = FavoriteIntegratedContactNameSource.USER,
+    val kind: FavoriteIntegratedContactKind = FavoriteIntegratedContactKind.PERSON,
 ) : FavoriteContact
+
+/** Groups stay exact provider conversations and never masquerade as Android people. */
+internal enum class FavoriteIntegratedContactKind {
+    PERSON,
+    CONVERSATION_GROUP,
+}
 
 /** Whether the provider may refresh the favorite's visible name or the user owns the alias. */
 internal enum class FavoriteIntegratedContactNameSource {

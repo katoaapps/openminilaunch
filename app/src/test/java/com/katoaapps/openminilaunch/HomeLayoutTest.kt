@@ -76,6 +76,52 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun bottomAlignedMinkPanelReservesExpandedSystemKeyboardHeight() {
+        assertEquals(
+            280.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = true,
+                bottomAlignedMinkPanel = true,
+                systemKeyboardHeight = 280.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 0.dp,
+            ),
+        )
+        assertEquals(
+            0.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = true,
+                bottomAlignedMinkPanel = false,
+                systemKeyboardHeight = 280.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 0.dp,
+            ),
+        )
+    }
+
+    @Test fun bottomAlignedMinkPanelReservesExpandedMinkKeyboardHeight() {
+        assertEquals(
+            320.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = true,
+                bottomAlignedMinkPanel = true,
+                systemKeyboardHeight = 0.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 320.dp,
+            ),
+        )
+        assertEquals(
+            320.dp,
+            homeSoftInputReservationHeight(
+                magicExpanded = false,
+                bottomAlignedMinkPanel = true,
+                systemKeyboardHeight = 0.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+                visibleMinkKeyboardHeight = 320.dp,
+            ),
+        )
+    }
+
     @Test fun largeDisplayTodoTextUsesAvailableRoomAndFontScale() {
         val normalFont = homeTodoTextMetrics(
             largeDisplay = true,
@@ -158,6 +204,13 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun minkAppGridOnlyHandsClearlyUpwardSwipesToHome() {
+        assertTrue(isMinkAppGridSwipeUp(8f, -80f, 48f))
+        assertFalse(isMinkAppGridSwipeUp(8f, -40f, 48f))
+        assertFalse(isMinkAppGridSwipeUp(90f, -80f, 48f))
+        assertFalse(isMinkAppGridSwipeUp(8f, 80f, 48f))
+    }
+
     @Test fun classicHomeDefaultsToConnectUntilAFolderIsSelected() {
         val pages = classicLauncherPages(configurableAppGridSlots)
 
@@ -230,10 +283,31 @@ class HomeLayoutTest {
         val reply = root.copy(conversationReplyActive = true)
 
         assertTrue(root.homeKeyboardInputAllowed)
-        assertFalse(root.shouldShowHomeMagicBox(magicExpanded = false))
-        assertTrue(root.shouldShowHomeMagicBox(magicExpanded = true))
+        assertFalse(
+            root.shouldShowHomeMagicBox(
+                magicExpanded = false,
+                messageHandoffConfirmationVisible = false,
+            ),
+        )
+        assertTrue(
+            root.shouldShowHomeMagicBox(
+                magicExpanded = true,
+                messageHandoffConfirmationVisible = false,
+            ),
+        )
+        assertTrue(
+            root.shouldShowHomeMagicBox(
+                magicExpanded = false,
+                messageHandoffConfirmationVisible = true,
+            ),
+        )
         assertFalse(reply.homeKeyboardInputAllowed)
-        assertFalse(reply.shouldShowHomeMagicBox(magicExpanded = true))
+        assertFalse(
+            reply.shouldShowHomeMagicBox(
+                magicExpanded = true,
+                messageHandoffConfirmationVisible = true,
+            ),
+        )
     }
 
     @Test fun classicUiStateSeparatesWidgetAndFolderInputRules() {

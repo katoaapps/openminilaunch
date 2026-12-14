@@ -4,6 +4,7 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.data.WidgetRecipeImportResult
 import com.katoaapps.openminilaunch.features.appearance.BundledHomeThemeCatalog
 import com.katoaapps.openminilaunch.features.profile.ProfileState
+import com.katoaapps.openminilaunch.data.conversationShortcutProviderKey
 import com.katoaapps.openminilaunch.model.FontSource
 import com.katoaapps.openminilaunch.model.IconSource
 
@@ -50,8 +51,10 @@ internal fun LauncherStore.createPortableBackup(
             minkSpaceTotalScreenShortcut = MinkSpaceTotalScreenShortcutBackup(
                 minkSpaceTotalScreenShortcut,
             ),
+            minkSpaceMusicApp = MinkSpaceMusicAppBackup(preferredMusicPackageName),
             sendMessagesAutomatically = sendMessagesAutomatically,
             preferredMessagingPackage = preferredMessagingPackage,
+            conversationShortcutVisibility = conversationShortcutVisibilityForBackup(),
             callAutomatically = callAutomatically,
             preferredCallingPackage = preferredCallingPackage,
             quickDrawer = quickDrawerConfig,
@@ -85,6 +88,7 @@ internal fun LauncherStore.createPortableBackup(
             .let(favoriteContactOrderStore::portableIntegratedOrder),
         favoriteAttentionColors = favoriteAttentionColorStore.colorsForBackup(),
         androidFavoriteAttention = favoriteAndroidAttentionReconciler.createTransfer(),
+        androidFavoriteMessaging = favoriteAndroidMessagingReconciler.createTransfer(),
     )
 }
 
@@ -161,9 +165,35 @@ internal fun LauncherStore.restorePortableBackup(
     settings.minkSpaceTotalScreenShortcut?.let { shortcut ->
         setMinkSpaceTotalScreenShortcut(shortcut.miniApp)
     }
+    settings.minkSpaceMusicApp?.let { musicApp ->
+        setPreferredMusicPackage(musicApp.packageName)
+    }
     updateSendMessagesAutomatically(settings.sendMessagesAutomatically)
     settings.preferredMessagingPackage?.let(::setPreferredMessagingApp)
         ?: resetPreferredMessagingApp()
+    settings.conversationShortcutVisibility?.let { visibility ->
+        if (visibility.usesAllProviders) {
+            useAllConversationShortcutProviders()
+        } else {
+            val personalSerial = personalLauncherUserSerial
+            val appTargets = launcherAppTargetsForRestore()
+            val providerKeys = visibility.providers.mapNotNull { provider ->
+                val serial = if (!provider.workProfile) {
+                    personalSerial
+                } else {
+                    appTargets.asSequence()
+                        .filter { target ->
+                            target.packageName == provider.packageName && target.isWorkProfile
+                        }
+                        .map { it.userSerial }
+                        .distinct()
+                        .singleOrNull()
+                } ?: return@mapNotNull null
+                conversationShortcutProviderKey(provider.packageName, serial)
+            }.toSet()
+            replaceVisibleConversationShortcutProviders(providerKeys)
+        }
+    }
     updateCallAutomatically(settings.callAutomatically)
     settings.preferredCallingPackage?.let(::setPreferredCallingApp)
         ?: resetPreferredCallingApp()
@@ -197,6 +227,7 @@ internal fun LauncherStore.restorePortableBackup(
     }
     backup.favoriteAttentionColors?.let(favoriteAttentionColorStore::mergeFromBackup)
     favoriteAndroidAttentionReconciler.restore(backup.androidFavoriteAttention)
+    favoriteAndroidMessagingReconciler.restore(backup.androidFavoriteMessaging)
 
     return if (restoreWidgetPlaceholders) {
         importWidgetRestoreRecipes(backup.widgetRecipes)
@@ -207,4 +238,27 @@ internal fun LauncherStore.restorePortableBackup(
             skippedAtLimit = 0,
         )
     }
+}
+
+private fun LauncherStore.conversationShortcutVisibilityForBackup():
+    ConversationShortcutVisibilityBackup {
+    if (usesAllConversationShortcutProviders) {
+        return ConversationShortcutVisibilityBackup(usesAllProviders = true)
+    }
+    val personalSerial = personalLauncherUserSerial
+    return ConversationShortcutVisibilityBackup(
+        usesAllProviders = false,
+        providers = visibleConversationShortcutProviderKeys.mapNotNull { providerKey ->
+            val separator = providerKey.indexOf(':')
+            if (separator <= 0 || separator == providerKey.lastIndex) return@mapNotNull null
+            val serial = providerKey.substring(0, separator).toLongOrNull()
+                ?: return@mapNotNull null
+            val packageName = providerKey.substring(separator + 1).takeIf(String::isNotBlank)
+                ?: return@mapNotNull null
+            PortableConversationShortcutProvider(
+                packageName = packageName,
+                workProfile = serial != personalSerial,
+            )
+        }.distinct(),
+    )
 }

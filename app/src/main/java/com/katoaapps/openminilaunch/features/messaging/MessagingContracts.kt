@@ -96,10 +96,11 @@ internal enum class PreferredMessageDraftResult {
     FAILED,
 }
 
-internal enum class ConversationShortcutDraftResult {
-    DRAFT_OPENED,
-    CONVERSATION_OPENED,
-    FAILED,
+internal enum class ConversationShortcutDraftHandoffResult {
+    EXACT_DRAFT_OPENED,
+    ADDRESS_DRAFT_REQUIRED,
+    RECIPIENT_PICKER_OPENED,
+    UNAVAILABLE,
 }
 
 /** Recipient and body retained by Magic Mode until a direct send or provider draft is complete. */
@@ -110,10 +111,14 @@ internal data class MessageDraft(
     val conversationPackage: String? = null,
     /** Distinguishes an explicit System Messages route from inherited launcher settings. */
     val providerRouteOverridden: Boolean = false,
+    /** Exact Android profile for a linked app client; null retains legacy personal-profile flow. */
+    val conversationUserSerial: Long? = null,
 )
 
 /** A provider-published conversation selected before the user types the message body. */
 internal data class ConversationShortcutDraft(
     val shortcut: LauncherShortcutTarget,
     val body: String,
+    /** Exact Android contact match used only if the shortcut can no longer accept a draft. */
+    val fallbackRecipient: CommunicationRecipient? = null,
 )

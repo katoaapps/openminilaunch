@@ -10,6 +10,8 @@
     <string name="task_label_card_games" translatable="false">Card Games</string>
     <string name="task_label_snakes_and_ladders" translatable="false">Snakes &amp; Ladders</string>
     <string name="task_label_ludo" translatable="false">Ludo</string>
+    <string name="task_label_melons" translatable="false">Bitter Melons</string>
+    <string name="task_label_gravel_gears" translatable="false">Gravel &amp; Gears</string>
     <string name="task_label_scaffold" translatable="false">Scaffold</string>
     <string name="game_over_space_plays_again">Game over · Space plays again</string>
     <string name="paused_p_resumes">Paused · P resumes</string>

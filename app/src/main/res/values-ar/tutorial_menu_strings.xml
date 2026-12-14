@@ -4,4 +4,6 @@
     <string name="tutorials_summary">أعد الإعداد وجولات الميزات</string>
     <string name="replay_magic_box_tour">إعادة جولة Magic Box</string>
     <string name="replay_magic_box_tour_summary">راجع مفاتيح الاختصار وإجراءات التطبيقات ووجهات البحث</string>
+    <string name="replay_conversation_center_tour">إعادة جولة مركز المحادثات</string>
+    <string name="replay_conversation_center_tour_summary">راجع الرسائل والمفضلة والاختصارات</string>
 </resources>

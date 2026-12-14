@@ -18,7 +18,7 @@ internal class MinkSpaceWidgetStore(private val prefs: SharedPreferences) {
         prefs.edit { putInt(KEY_APP_WIDGET_ID, appWidgetId) }
     }
 
-    fun clear() {
+    fun clear(): Int? = appWidgetId.also {
         appWidgetId = null
         prefs.edit { remove(KEY_APP_WIDGET_ID) }
     }

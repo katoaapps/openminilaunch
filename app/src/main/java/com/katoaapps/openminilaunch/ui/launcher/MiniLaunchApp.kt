@@ -51,7 +51,7 @@ import com.katoaapps.openminilaunch.ui.launcher.layout.pairForFocusedPage
 import com.katoaapps.openminilaunch.ui.launcher.layout.visibleLauncherPages
 import com.katoaapps.openminilaunch.ui.magic.rememberMagicBoxSessionState
 import com.katoaapps.openminilaunch.ui.magic.AssistantActivity
-import com.katoaapps.openminilaunch.ui.magic.SelectedMessageRecipient
+import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import com.katoaapps.minklauncher.todos.presentation.TodoBoardRoute
 import com.katoaapps.openminilaunch.ui.minkspace.core.rememberMinkSpacePresentationState
 import com.katoaapps.openminilaunch.ui.onboarding.FeatureUpdateDialog
@@ -72,10 +72,15 @@ import com.katoaapps.openminilaunch.ui.wellbeing.MinkDayScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 
-private const val FEATURE_UPDATE_ID = "v320_whats_new_v1"
+private const val FEATURE_UPDATE_ID = "v402_whats_new_v1"
 private const val HOME_FEATURE_TOUR_ID = "home_spotlight_tour_v2"
 private const val GOOGLE_PLAY_BETA_NOTICE_ID = "google_play_beta_v1"
 private const val PACKAGE_REMOVAL_CONFIRMATION_MS = 750L
+
+private enum class SettingsReturnTarget {
+    CLOSE_WORKSPACE,
+    TODOS,
+}
 
 @Composable
 internal fun MiniLaunchApp(
@@ -98,6 +103,9 @@ internal fun MiniLaunchApp(
         mutableStateOf(
             workspaceRequest?.settingsDestination ?: SettingsDestination.OVERVIEW,
         )
+    }
+    var settingsReturnTarget by rememberSaveable {
+        mutableStateOf(SettingsReturnTarget.CLOSE_WORKSPACE)
     }
     var showTutorial by rememberSaveable {
         mutableStateOf(!isWorkspaceHost && !store.onboardingComplete)
@@ -125,6 +133,7 @@ internal fun MiniLaunchApp(
     var tutorialRun by rememberSaveable { mutableIntStateOf(0) }
     var repeatSetupOnly by rememberSaveable { mutableStateOf(false) }
     var quickDrawerTourRequestToken by rememberSaveable { mutableStateOf(0L) }
+    var conversationTourRequestToken by rememberSaveable { mutableStateOf(0L) }
     val homeMagicBoxSessionState = rememberMagicBoxSessionState()
     val homeTourTargetRegistry = rememberHomeTourTargetRegistry()
     val minkSpacePresentation = rememberMinkSpacePresentationState()
@@ -145,6 +154,7 @@ internal fun MiniLaunchApp(
         workspaceRequest?.let { request ->
             screen = request.screen
             settingsDestination = request.settingsDestination
+            settingsReturnTarget = SettingsReturnTarget.CLOSE_WORKSPACE
         }
     }
     LaunchedEffect(homeRequest?.token) {
@@ -293,7 +303,6 @@ internal fun MiniLaunchApp(
                                 homePageRequestToken++
                                 showHomeFeatureTour = true
                             }
-                            if (!actions.isHomeRoleHeld()) requestHomeRole()
                         },
                     )
                 }
@@ -402,7 +411,15 @@ internal fun MiniLaunchApp(
                                     ),
                                 )
                             },
+                            onReplayConversationCenterTour = {
+                                settingsDestination = SettingsDestination.OVERVIEW
+                                conversationTourRequestToken =
+                                    android.os.SystemClock.elapsedRealtimeNanos()
+                                screen = Screen.CONVERSATIONS
+                            },
                             initialDestination = settingsDestination,
+                            initialDestinationIsRoot =
+                                settingsReturnTarget == SettingsReturnTarget.TODOS,
                             onIconStyleApplied = {
                                 settingsDestination = SettingsDestination.OVERVIEW
                                 animateHomeEntrance = true
@@ -445,8 +462,16 @@ internal fun MiniLaunchApp(
                             },
                             goBack = {
                                 settingsDestination = SettingsDestination.OVERVIEW
-                                if (isWorkspaceHost) closeWorkspace()
-                                else screen = Screen.HOME
+                                when (settingsReturnTarget) {
+                                    SettingsReturnTarget.TODOS -> {
+                                        settingsReturnTarget = SettingsReturnTarget.CLOSE_WORKSPACE
+                                        screen = Screen.TODOS
+                                    }
+                                    SettingsReturnTarget.CLOSE_WORKSPACE -> {
+                                        if (isWorkspaceHost) closeWorkspace()
+                                        else screen = Screen.HOME
+                                    }
+                                }
                             },
                         )
                     }
@@ -455,6 +480,7 @@ internal fun MiniLaunchApp(
                         modifier = Modifier.fillMaxSize(),
                         onOpenSettings = {
                             settingsDestination = SettingsDestination.TODOS_HOME
+                            settingsReturnTarget = SettingsReturnTarget.TODOS
                             screen = Screen.SETTINGS
                         },
                     )
@@ -488,6 +514,10 @@ internal fun MiniLaunchApp(
                                     ),
                                 )
                             },
+                            featureTourRequestToken = conversationTourRequestToken,
+                            onFeatureTourRequestHandled = {
+                                conversationTourRequestToken = 0L
+                            },
                             goBack = {
                                 if (isWorkspaceHost) closeWorkspace()
                                 else screen = Screen.HOME
@@ -510,10 +540,10 @@ internal fun MiniLaunchApp(
 
         if (showUpdateNotice && !showTutorial) {
             FeatureUpdateDialog(
-                onOpenSettings = {
+                onOpenConversationCenter = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)
                     showUpdateNotice = false
-                    openWorkspace(Screen.SETTINGS, SettingsDestination.OVERVIEW)
+                    openWorkspace(Screen.CONVERSATIONS, SettingsDestination.OVERVIEW)
                 },
                 onReviewTutorial = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)

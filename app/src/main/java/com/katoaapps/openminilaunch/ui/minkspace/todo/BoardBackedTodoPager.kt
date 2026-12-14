@@ -306,6 +306,11 @@ internal fun BoardBackedTodoPager(
                         color = mutedContentColor,
                         fontSize = Dimens.sp12,
                     )
+                    TodoOpenBoardButton(
+                        onClick = openBoard,
+                        contentColor = contentColor,
+                        modifier = Modifier.padding(start = Dimens.dp4),
+                    )
                     focusPageIndex?.let { destination ->
                         IconButton(
                             onClick = {

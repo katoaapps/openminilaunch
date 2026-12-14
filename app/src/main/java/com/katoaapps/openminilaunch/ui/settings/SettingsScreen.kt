@@ -32,7 +32,9 @@ internal fun SettingsScreen(
     onReplayHomeTour: () -> Unit,
     onReplayMagicBoxTour: () -> Unit,
     onReplayQuickDrawerTour: () -> Unit,
+    onReplayConversationCenterTour: () -> Unit,
     initialDestination: SettingsDestination = SettingsDestination.OVERVIEW,
+    initialDestinationIsRoot: Boolean = false,
     onIconStyleApplied: () -> Unit,
     onHomeLayoutApplied: () -> Unit,
     onDemoCaptureMoment: (DemoCaptureMoment) -> Unit,
@@ -208,8 +210,13 @@ internal fun SettingsScreen(
             store.resetPreferredCallingApp()
         }
     }
-    var settingsStack by remember(initialDestination) {
-        mutableStateOf(settingsRoutesTo(initialDestination))
+    var settingsStack by remember(initialDestination, initialDestinationIsRoot) {
+        mutableStateOf(
+            settingsEntryRoutes(
+                destination = initialDestination,
+                destinationIsRoot = initialDestinationIsRoot,
+            ),
+        )
     }
     var navigatingBack by remember { mutableStateOf(false) }
     val settingsScrollStates = remember {
@@ -274,6 +281,7 @@ internal fun SettingsScreen(
                 onReplayHomeTour = onReplayHomeTour,
                 onReplayMagicBoxTour = onReplayMagicBoxTour,
                 onReplayQuickDrawerTour = onReplayQuickDrawerTour,
+                onReplayConversationCenterTour = onReplayConversationCenterTour,
                 onNavigate = ::navigateTo,
                 onOverviewNavigate = ::navigateFromOverview,
                 onNavigateBack = ::navigateBack,

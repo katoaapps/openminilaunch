@@ -280,6 +280,8 @@
             android:launchMode="standard"
             android:taskAffinity="${applicationId}.vcard"
             android:windowSoftInputMode="adjustResize" />
+        <!-- Home owns a restartable task separate from Mink's Recents-visible workspaces. Keep
+             these lifecycle attributes aligned with Android's launcher activity contract. -->
         <activity
             android:name=".ui.launcher.MainActivity"
             android:clearTaskOnLaunch="true"
@@ -287,6 +289,9 @@
             android:excludeFromRecents="true"
             android:exported="true"
             android:launchMode="singleTask"
+            android:resumeWhilePausing="true"
+            android:stateNotNeeded="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.MiniLaunch.Home"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

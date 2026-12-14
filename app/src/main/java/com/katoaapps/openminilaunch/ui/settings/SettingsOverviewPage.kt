@@ -3,7 +3,6 @@ package com.katoaapps.openminilaunch.ui.settings
 import com.katoaapps.minkpad.core.R as MinkPadR
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Assistant
 import androidx.compose.material.icons.filled.Apps
@@ -12,8 +11,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.ImportExport
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -40,7 +39,7 @@ internal fun SettingsOverviewPage(
     goBack: () -> Unit,
 ) {
     when (section) {
-        SettingsSection.HOME -> HomeSettingsSection(store, actions, onNavigate, goBack)
+        SettingsSection.HOME -> HomeSettingsSection(store, onNavigate, goBack)
         SettingsSection.MINI_APPS -> MinkSpaceSettingsPage(
             store = store,
             actions = actions,
@@ -53,6 +52,9 @@ internal fun SettingsOverviewPage(
             mediaGranted = permissionState.mediaGranted,
             onPickWeb = onPickWeb,
             onPickAi = onPickAi,
+            onOpenMinkAssistant = { onNavigate(SettingsDestination.MINK_ASSISTANT) },
+            onOpenMessaging = { onNavigate(SettingsDestination.MESSAGING) },
+            onOpenCalling = { onNavigate(SettingsDestination.CALLING) },
             onOpenKeyboard = { onNavigate(SettingsDestination.KEYBOARD) },
             onOpenFileSearch = { onNavigate(SettingsDestination.FILE_SEARCH) },
             onOpenAppBubbles = { onNavigate(SettingsDestination.APP_BUBBLES) },
@@ -71,7 +73,6 @@ internal fun SettingsOverviewPage(
 @Composable
 private fun HomeSettingsSection(
     store: LauncherStore,
-    actions: DeviceActions,
     onNavigate: (SettingsDestination) -> Unit,
     goBack: () -> Unit,
 ) {
@@ -87,20 +88,6 @@ private fun HomeSettingsSection(
             subtitle = stringResource(R.string.home_shortcuts_description_v2),
             icon = Icons.Default.Apps,
         ) { onNavigate(SettingsDestination.APP_GRID) }
-        SettingsCategoryRow(
-            title = stringResource(R.string.messaging),
-            subtitle = stringResource(R.string.settings_messaging_summary),
-            status = store.preferredMessagingPackage?.let(actions::appLabel)
-                ?: actions.defaultMessagingAppLabel(),
-            icon = Icons.AutoMirrored.Filled.Chat,
-        ) { onNavigate(SettingsDestination.MESSAGING) }
-        SettingsCategoryRow(
-            title = stringResource(R.string.calling),
-            subtitle = stringResource(R.string.settings_calling_summary),
-            status = store.preferredCallingPackage?.let(actions::appLabel)
-                ?: actions.defaultCallingAppLabel(),
-            icon = Icons.Default.Phone,
-        ) { onNavigate(SettingsDestination.CALLING) }
     }
 }
 
@@ -169,6 +156,11 @@ private fun MoreSettingsSection(
             status = stringResource(R.string.backup_local_file),
             icon = Icons.Default.ImportExport,
         ) { onNavigate(SettingsDestination.BACKUP_RESTORE) }
+        SettingsCategoryRow(
+            title = stringResource(R.string.manage_local_data),
+            subtitle = stringResource(R.string.manage_local_data_summary),
+            icon = Icons.Default.DeleteSweep,
+        ) { onNavigate(SettingsDestination.MANAGE_LOCAL_DATA) }
         SettingsCategoryRow(
             title = stringResource(R.string.system_settings),
             subtitle = stringResource(R.string.settings_system_summary),

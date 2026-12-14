@@ -12,6 +12,7 @@ internal enum class SettingsDestination {
     APPEARANCE_ICONS,
     APPEARANCE_LAYOUT_CLOCK,
     MINK_SPACE,
+    MAGIC_BOX,
     TODOS_HOME,
     APP_GRID,
     QUICK_DRAWER,
@@ -24,6 +25,7 @@ internal enum class SettingsDestination {
     FILE_SEARCH,
     MINK_DAY,
     BACKUP_RESTORE,
+    MANAGE_LOCAL_DATA,
     PERMISSIONS,
     ABOUT,
     TUTORIALS,
@@ -41,6 +43,22 @@ internal val LocalSettingsShowBackButton = staticCompositionLocalOf { true }
 internal fun settingsRoutesTo(destination: SettingsDestination): List<SettingsRoute> {
     val section = settingsSectionFor(destination)
     return settingsPathTo(destination).map { SettingsRoute(section, it) }
+}
+
+/**
+ * Builds the initial stack for Settings.
+ *
+ * Most Settings launches preserve the normal breadcrumb path back to the section overview. A
+ * feature-owned launch can instead make its destination the entry root so Back returns directly
+ * to that feature rather than detouring through Settings Home.
+ */
+internal fun settingsEntryRoutes(
+    destination: SettingsDestination,
+    destinationIsRoot: Boolean,
+): List<SettingsRoute> = if (destinationIsRoot) {
+    listOf(SettingsRoute(settingsSectionFor(destination), destination))
+} else {
+    settingsRoutesTo(destination)
 }
 
 internal fun pushSettingsRoute(
@@ -105,7 +123,8 @@ internal fun settingsPathTo(destination: SettingsDestination): List<SettingsDest
         SettingsDestination.LAUNCHER,
         destination,
     )
-    SettingsDestination.MINK_SPACE -> listOf(SettingsDestination.OVERVIEW)
+    SettingsDestination.MINK_SPACE,
+    SettingsDestination.MAGIC_BOX -> listOf(SettingsDestination.OVERVIEW)
     SettingsDestination.TODOS_HOME -> listOf(
         SettingsDestination.OVERVIEW,
         SettingsDestination.TODOS_HOME,
@@ -139,6 +158,7 @@ internal fun settingsPathTo(destination: SettingsDestination): List<SettingsDest
     SettingsDestination.CALLING,
     SettingsDestination.MINK_DAY,
     SettingsDestination.BACKUP_RESTORE,
+    SettingsDestination.MANAGE_LOCAL_DATA,
     SettingsDestination.PERMISSIONS,
     SettingsDestination.ABOUT,
     SettingsDestination.TUTORIALS -> listOf(SettingsDestination.OVERVIEW, destination)

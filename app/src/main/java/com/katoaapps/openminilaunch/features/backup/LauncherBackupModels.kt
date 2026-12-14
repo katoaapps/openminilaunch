@@ -2,6 +2,7 @@ package com.katoaapps.openminilaunch.features.backup
 
 import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteAttentionTransfer
+import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingTransfer
 import com.katoaapps.openminilaunch.features.minkspace.todo.TodoItem
 import com.katoaapps.openminilaunch.features.profile.ProfileCard
 import com.katoaapps.openminilaunch.features.profile.ProfileLink
@@ -23,11 +24,11 @@ import com.katoaapps.openminilaunch.model.ThemePreference
 import com.katoaapps.openminilaunch.model.WidgetRestoreRecipe
 
 internal const val LAUNCHER_BACKUP_FORMAT = "minklauncher-open-backup"
-// Schema 5 introduces authoritative rich MinkBoard data. Older launchers must reject it instead
-// of partially restoring launcher settings while silently dropping boards.
-internal const val LAUNCHER_BACKUP_SCHEMA_VERSION = 5
+// Schema 6 adds opaque Android-Favorite messaging configuration. Older launchers must reject it
+// instead of claiming to restore linked chats while silently dropping that user-authored state.
+internal const val LAUNCHER_BACKUP_SCHEMA_VERSION = 6
 // Interim 2.0 development builds wrote schema 4 before downgrade compatibility was restored.
-internal const val LAUNCHER_BACKUP_MAX_READABLE_SCHEMA_VERSION = 5
+internal const val LAUNCHER_BACKUP_MAX_READABLE_SCHEMA_VERSION = 6
 
 /** Portable state that is safe to move between OpenMink distributions on the same device. */
 internal data class LauncherBackup(
@@ -53,6 +54,8 @@ internal data class LauncherBackup(
     val favoriteAttentionColors: Map<String, Int>? = null,
     /** Opaque, export-scoped tokens for best-effort Android favorite color reconciliation. */
     val androidFavoriteAttention: AndroidFavoriteAttentionTransfer? = null,
+    /** Opaque declarative choices only. Learned Smart Compose routes are never included. */
+    val androidFavoriteMessaging: AndroidFavoriteMessagingTransfer? = null,
 )
 
 internal data class LauncherBackupLayout(
@@ -93,8 +96,12 @@ internal data class LauncherBackupSettings(
     val enabledMinkSpaceMiniApps: Set<MinkSpaceMiniApp>?,
     /** Null wrapper means this backup predates the shortcut; a null mini-app means explicit Off. */
     val minkSpaceTotalScreenShortcut: MinkSpaceTotalScreenShortcutBackup? = null,
+    /** Null wrapper means this backup predates the choice; a null package means Android decides. */
+    val minkSpaceMusicApp: MinkSpaceMusicAppBackup? = null,
     val sendMessagesAutomatically: Boolean,
     val preferredMessagingPackage: String?,
+    /** Null means this backup predates portable Conversation Center shortcut visibility. */
+    val conversationShortcutVisibility: ConversationShortcutVisibilityBackup? = null,
     val callAutomatically: Boolean = false,
     val preferredCallingPackage: String? = null,
     val preferredAiPackage: String?,
@@ -120,6 +127,17 @@ internal data class LauncherBackupSettings(
     val classicHomeSlot: ClassicHomeSlotBackup? = null,
 )
 
+internal data class ConversationShortcutVisibilityBackup(
+    val usesAllProviders: Boolean,
+    val providers: List<PortableConversationShortcutProvider> = emptyList(),
+)
+
+/** Package plus profile role; Android user serials are installation-local. */
+internal data class PortableConversationShortcutProvider(
+    val packageName: String,
+    val workProfile: Boolean,
+)
+
 internal data class ClassicHomeSlotBackup(
     /** Null slot explicitly restores Mini-Apps as Classic Home. */
     val slot: AppGridSlot?,
@@ -127,4 +145,8 @@ internal data class ClassicHomeSlotBackup(
 
 internal data class MinkSpaceTotalScreenShortcutBackup(
     val miniApp: MinkSpaceMiniApp?,
+)
+
+internal data class MinkSpaceMusicAppBackup(
+    val packageName: String?,
 )

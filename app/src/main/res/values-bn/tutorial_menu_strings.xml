@@ -4,4 +4,6 @@
     <string name="tutorials_summary">সেটআপ ও ফিচার ট্যুর আবার দেখুন</string>
     <string name="replay_magic_box_tour">Magic Box ট্যুর আবার দেখুন</string>
     <string name="replay_magic_box_tour_summary">হটকি, অ্যাপ অ্যাকশন ও সার্চ গন্তব্য আবার দেখুন</string>
+    <string name="replay_conversation_center_tour">Conversation Center ট্যুর আবার দেখুন</string>
+    <string name="replay_conversation_center_tour_summary">মেসেজ, ফেভারিট ও শর্টকাট আবার দেখুন</string>
 </resources>

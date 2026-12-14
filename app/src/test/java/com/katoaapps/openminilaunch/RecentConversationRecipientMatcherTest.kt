@@ -3,13 +3,30 @@ package com.katoaapps.openminilaunch
 import com.katoaapps.openminilaunch.features.messaging.uniqueContactForConversation
 import com.katoaapps.openminilaunch.features.messaging.RecentConversationSelection
 import com.katoaapps.openminilaunch.features.messaging.resolveRecentConversationSelection
+import com.katoaapps.openminilaunch.ui.magic.communication.shouldPreserveIntegratedConversationShortcut
 import com.katoaapps.openminilaunch.model.ContactResult
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class RecentConversationRecipientMatcherTest {
+    @Test fun integratedShortcutKeepsExactIdentityBeforeDraftCapabilityFallback() {
+        assertTrue(
+            shouldPreserveIntegratedConversationShortcut(
+                packageName = "com.discord",
+                defaultSmsPackage = "com.google.android.apps.messaging",
+            ),
+        )
+        assertTrue(
+            shouldPreserveIntegratedConversationShortcut(
+                packageName = "com.example.sms",
+                defaultSmsPackage = "com.example.sms",
+            ),
+        )
+    }
+
     @Test fun exactUniqueNameCanBecomeAMessageDraftRecipient() {
         val sam = contact("Sam Rivera", "+1 202-555-0101")
 

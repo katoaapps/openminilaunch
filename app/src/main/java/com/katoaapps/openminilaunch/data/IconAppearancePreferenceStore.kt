@@ -23,6 +23,8 @@ internal class IconAppearancePreferenceStore(private val prefs: SharedPreference
         save(appearance.copy(minkIconColorArgb = argb?.or(0xFF000000.toInt())))
     }
 
+    fun reset() = save(IconAppearance())
+
     private fun load(): IconAppearance {
         val source = runCatching {
             IconSource.valueOf(prefs.getString(SOURCE_KEY, IconSource.MINK.name).orEmpty())

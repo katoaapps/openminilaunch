@@ -14,6 +14,11 @@ internal class FavoriteContactOrderStore(
     constructor(context: Context) : this(createPersistence(context.applicationContext))
 
     @Synchronized
+    fun clear(): Boolean = persistence.save(emptyList()).also { saved ->
+        if (saved) cachedOrder = emptyList()
+    }
+
+    @Synchronized
     fun applyTo(contacts: List<FavoriteContact>): List<FavoriteContact> =
         FavoriteContactCatalog.applyOrder(contacts, order())
 

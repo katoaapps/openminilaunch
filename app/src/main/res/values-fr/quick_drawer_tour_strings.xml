@@ -8,6 +8,6 @@
     <string name="replay_quick_drawer_tour">Revoir la visite de Quick Drawer</string>
     <string name="replay_quick_drawer_tour_summary">Revoir les nouveautés, Quick Apps, jeux et espaces d’apps</string>
     <string name="licenses_and_attribution">Licences et attributions</string>
-    <string name="sable_games_license_summary">Sable Games, créé à l’origine pour SableOS, et mentions tierces incluses</string>
+    <string name="licenses_and_attribution_summary">Bibliothèques open source, illustrations, marques de fournisseurs et mentions incluses</string>
     <string name="quick_drawer_tour_minkpad_description">Utilisez ce téléphone comme clavier Bluetooth, pavé tactile ou télécommande.</string>
 </resources>

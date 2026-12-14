@@ -17,6 +17,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -31,6 +35,7 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceHost
+import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePagePosition
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePresentationState
 import com.katoaapps.openminilaunch.ui.minkspace.core.animateMinkSpaceExpansionLayout
 import com.katoaapps.openminilaunch.ui.onboarding.HomeTourTarget
@@ -81,6 +86,7 @@ internal fun BoxScope.HomeFocusPanel(
     } else {
         com.katoaapps.openminilaunch.ui.theme.MinkWhite.copy(alpha = .24f)
     }
+    var minkSpacePagePosition by remember { mutableStateOf(MinkSpacePagePosition()) }
     val panelHeight = resolvedHomeFocusPanelHeight(
         availableHeight = availableHeight,
         preferredHeight = focusPanelHeight,
@@ -155,6 +161,7 @@ internal fun BoxScope.HomeFocusPanel(
                     presentationState = minkSpacePresentation,
                     expandedPresentation = expansionLayout.expandedPresentation,
                     active = active,
+                    onPagePositionChanged = { minkSpacePagePosition = it },
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -186,10 +193,21 @@ internal fun BoxScope.HomeFocusPanel(
                             itemContainerColor = contentColor.copy(alpha = .09f),
                             modifier = Modifier.fillMaxSize(),
                             openDrawer = onOpenDrawer,
+                            onSwipeUp = actions::openAllApps,
                         )
                     }
                 }
             }
+
+            HomeMiniAppPageIndicator(
+                position = minkSpacePagePosition,
+                contentColor = contentColor,
+                compact = qwertyHome,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .width(expansionLayout.contentPadding)
+                    .graphicsLayer { alpha = expansionLayout.appGridAlpha },
+            )
         }
     }
 }
