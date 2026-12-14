@@ -108,6 +108,31 @@ class LauncherBackupCodecTest {
         assertNull(LauncherBackupCodec.decode(json.toString()).settings.classicHomeSlot)
     }
 
+    @Test fun desktopHomeLayoutSurvivesPortableBackupRoundTrip() {
+        val sample = sampleBackup(twoPanelMode = true)
+        val restored = LauncherBackupCodec.decode(
+            LauncherBackupCodec.encode(
+                sample.copy(
+                    settings = sample.settings.copy(
+                        homeLayoutStyle = HomeLayoutStyle.DESKTOP,
+                        openSoftwareKeyboardOnDesktopHome = true,
+                    ),
+                ),
+            ),
+        )
+
+        assertEquals(HomeLayoutStyle.DESKTOP, restored.settings.homeLayoutStyle)
+        assertEquals(true, restored.settings.openSoftwareKeyboardOnDesktopHome)
+    }
+
+    @Test fun oldBackupLeavesDesktopHomeKeyboardPreferenceAlone() {
+        val restored = LauncherBackupCodec.decode(
+            LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)),
+        )
+
+        assertNull(restored.settings.openSoftwareKeyboardOnDesktopHome)
+    }
+
     @Test fun classicMiniAppsDefaultSurvivesPortableBackupRoundTrip() {
         val sample = sampleBackup(twoPanelMode = true)
         val restored = LauncherBackupCodec.decode(

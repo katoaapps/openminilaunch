@@ -120,6 +120,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -138,6 +139,9 @@ internal fun MagicBoxContent(
     sessionState: MagicBoxSessionState? = null,
     modifier: Modifier = Modifier,
     collapsedModifier: Modifier = Modifier,
+    collapsedAlignment: Alignment = Alignment.BottomCenter,
+    collapsedMinimumHeight: Dp = Dimens.dp64,
+    collapsedSystemInsetsHandledByHost: Boolean = false,
     keyboardInputEnabled: Boolean = true,
     initiallyExpanded: Boolean = false,
     showSoftwareKeyboardOnStart: Boolean = false,
@@ -159,10 +163,10 @@ internal fun MagicBoxContent(
     appBubbleHost: MagicAppBubbleHost = MagicAppBubbleHost.HOME,
     appAccessState: MinkAppAccessState? = null,
     companionHotkeyBarEnabled: Boolean = false,
+    collapsedCompanionHotkeyBarEnabled: Boolean = companionHotkeyBarEnabled,
     onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
 ) {
-    val magicBoxMinimumHeight = Dimens.dp64
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val minkBoardController = remember(context) {
@@ -1454,21 +1458,26 @@ internal fun MagicBoxContent(
             )
         }
 
+        val hostOwnsCollapsedSystemInsets =
+            collapsedSystemInsetsHandledByHost && !expanded
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .statusBarsPadding()
-                .then(
-                    if (!showLauncherKeyboard) {
-                        Modifier
-                            .navigationBarsPadding()
-                            .then(
-                                if (!useMinkKeyboard) Modifier.imePadding() else Modifier,
-                            )
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier = Modifier.matchParentSize().then(
+                if (hostOwnsCollapsedSystemInsets) {
+                    Modifier
+                } else {
+                    Modifier.statusBarsPadding().then(
+                        if (!showLauncherKeyboard) {
+                            Modifier
+                                .navigationBarsPadding()
+                                .then(
+                                    if (!useMinkKeyboard) Modifier.imePadding() else Modifier,
+                                )
+                        } else {
+                            Modifier
+                        },
+                    )
+                },
+            ),
         ) {
             Column(
                 modifier = Modifier
@@ -1707,7 +1716,7 @@ internal fun MagicBoxContent(
                 settingsVisible = text.text.isEmpty() && route == MagicBoxRoute.SEARCH,
                 visible = expanded,
                 modifier = Modifier.fillMaxWidth().then(
-                    if (noteMode) Modifier.weight(1f) else Modifier.heightIn(min = magicBoxMinimumHeight),
+                    if (noteMode) Modifier.weight(1f) else Modifier.heightIn(min = Dimens.dp64),
                 ),
             )
 
@@ -1750,7 +1759,7 @@ internal fun MagicBoxContent(
                             Modifier
                         },
                     )
-                    .align(Alignment.BottomCenter),
+                    .align(collapsedAlignment),
                 verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
             ) {
                 CollapsedMagicBar(
@@ -1765,7 +1774,7 @@ internal fun MagicBoxContent(
                                 ),
                             )
                         },
-                    minimumHeight = magicBoxMinimumHeight,
+                    minimumHeight = collapsedMinimumHeight,
                     armedFocusRequester = armedFocusRequester,
                     onArmedPlaced = { armedTargetPlaced = true },
                     onPrintableKeyDown = { typedText, keyCode ->
@@ -1788,7 +1797,7 @@ internal fun MagicBoxContent(
                     settingsEnabled = !featureTourActive,
                     onOpenTotalScreen = onOpenTotalScreen,
                 )
-                if (showCompanionHotkeyBar) {
+                if (showCompanionHotkeyBar && collapsedCompanionHotkeyBarEnabled) {
                     LauncherKeyboardHotkeyBar(
                         preferences = launcherKeyboardPreferences,
                         themePrimaryArgb = store.effectiveHomePanelColorArgb,

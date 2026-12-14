@@ -1135,6 +1135,9 @@
     <string name="home_layout_mink_description">意図した操作のためのモダン UI</string>
     <string name="home_layout_classic">クラシック</string>
     <string name="home_layout_classic_description">BlackBerry に着想を得たクラシックなランチャー UI</string>
+    <string name="home_layout_desktop">デスクトップ</string>
+    <string name="home_layout_desktop_description">中サイズ以上のウィンドウ向けフォーカスシェルフ</string>
+    <string name="home_layout_desktop_compact_description">このウィンドウが中サイズ以上の幅で利用できます</string>
     <string name="classic_folder_number">フォルダー %1$d</string>
     <string name="classic_empty_folder">アプリを追加して、このページを自分仕様にしましょう。</string>
     <string name="home_folder_connect">つながる</string>

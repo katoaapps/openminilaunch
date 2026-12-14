@@ -24,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.katoaapps.openminilaunch.R
@@ -36,6 +38,8 @@ import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherTarget
+import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
+import com.katoaapps.openminilaunch.model.supportsDesktopHome
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.appgrid.FolderAnimationInlinePreview
 import com.katoaapps.openminilaunch.ui.appgrid.AppGridOrderEditor
@@ -69,10 +73,10 @@ internal fun LauncherSettingsPage(
         AppearanceApplyingScreen(
             title = stringResource(R.string.applying_icon_style),
             selectionLabel = stringResource(
-                if (applyingStyle == HomeLayoutStyle.MINK) {
-                    R.string.home_layout_mink
-                } else {
-                    R.string.home_layout_classic
+                when (applyingStyle) {
+                    HomeLayoutStyle.MINK -> R.string.home_layout_mink
+                    HomeLayoutStyle.CLASSIC -> R.string.home_layout_classic
+                    HomeLayoutStyle.DESKTOP -> R.string.home_layout_desktop
                 },
             ),
             description = stringResource(R.string.home_layout),
@@ -80,6 +84,10 @@ internal fun LauncherSettingsPage(
         return
     }
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val desktopSupported = launcherWindowWidthClass(
+        configuration.screenWidthDp.toFloat(),
+    ).supportsDesktopHome()
     val languageSummary = if (SupportedAppLanguages.isSupportedByDevice()) {
         SupportedAppLanguages.selectedLanguageTag(context)?.let { selected ->
             SupportedAppLanguages.all.firstOrNull {
@@ -116,6 +124,26 @@ internal fun LauncherSettingsPage(
                         }
                     },
                 )
+                HomeLayoutChoiceRow(
+                    title = stringResource(R.string.home_layout_desktop),
+                    subtitle = stringResource(
+                        if (desktopSupported) {
+                            R.string.home_layout_desktop_description
+                        } else {
+                            R.string.home_layout_desktop_compact_description
+                        },
+                    ),
+                    selected = store.homeLayoutStyle == HomeLayoutStyle.DESKTOP,
+                    enabled = desktopSupported,
+                    onClick = {
+                        if (
+                            desktopSupported &&
+                            store.homeLayoutStyle != HomeLayoutStyle.DESKTOP
+                        ) {
+                            applyingHomeLayout = HomeLayoutStyle.DESKTOP
+                        }
+                    },
+                )
             }
         }
         SectionLabel(stringResource(R.string.customize))
@@ -137,14 +165,16 @@ private fun HomeLayoutChoiceRow(
     title: String,
     subtitle: String,
     selected: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick)
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else .48f)
             .padding(horizontal = Dimens.dp12, vertical = Dimens.dp8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, enabled = enabled, onClick = onClick)
         Column(Modifier.padding(start = Dimens.dp8)) {
             Text(title, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = Muted, fontSize = Dimens.sp11)

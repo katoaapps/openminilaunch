@@ -1135,6 +1135,9 @@
     <string name="home_layout_mink_description">UI modern untuk tindakan yang disengaja</string>
     <string name="home_layout_classic">Klasik</string>
     <string name="home_layout_classic_description">UI peluncur klasik yang terinspirasi BlackBerry</string>
+    <string name="home_layout_desktop">Desktop</string>
+    <string name="home_layout_desktop_description">Rak terfokus untuk jendela sedang dan lebih besar</string>
+    <string name="home_layout_desktop_compact_description">Tersedia saat jendela ini setidaknya berukuran sedang</string>
     <string name="classic_folder_number">Folder %1$d</string>
     <string name="classic_empty_folder">Tambahkan aplikasi untuk menyesuaikan halaman ini.</string>
     <string name="home_folder_connect">Terhubung</string>

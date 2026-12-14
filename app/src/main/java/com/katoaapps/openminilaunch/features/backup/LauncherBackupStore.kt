@@ -43,6 +43,7 @@ internal fun LauncherStore.createPortableBackup(
             appBackgroundPresetId = appBackgroundPreset?.id,
             iconAppearance = iconAppearance,
             openSoftwareKeyboardOnHome = openSoftwareKeyboardOnHome,
+            openSoftwareKeyboardOnDesktopHome = openSoftwareKeyboardOnDesktopHome,
             launcherKeyboardPreferences = launcherKeyboardPreferences,
             includeAppShortcutsInDiscovery = includeAppShortcutsInDiscovery,
             automaticAppBubbleTargets = automaticAppBubbleTargets.toList(),
@@ -149,6 +150,8 @@ internal fun LauncherStore.restorePortableBackup(
     setFontColor(settings.fontAppearance.colorArgb)
 
     updateOpenSoftwareKeyboardOnHome(settings.openSoftwareKeyboardOnHome)
+    settings.openSoftwareKeyboardOnDesktopHome
+        ?.let(::updateOpenSoftwareKeyboardOnDesktopHome)
     settings.launcherKeyboardPreferences?.let(::updateLauncherKeyboardPreferences)
     updateIncludeAppShortcutsInDiscovery(settings.includeAppShortcutsInDiscovery)
     settings.folderIndicatorStyle?.let(::updateFolderIndicatorStyle)

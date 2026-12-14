@@ -113,6 +113,8 @@ class LauncherStore private constructor(context: Context) {
     val onboardingComplete get() = generalPreferences.onboardingComplete
     val hasOpenedClockFromDate get() = generalPreferences.hasOpenedClockFromDate
     val openSoftwareKeyboardOnHome get() = generalPreferences.openSoftwareKeyboardOnHome
+    val openSoftwareKeyboardOnDesktopHome
+        get() = generalPreferences.openSoftwareKeyboardOnDesktopHome
     internal val launcherKeyboardPreferences get() = launcherKeyboardPreferenceStore.preferences
     val themePreference get() = appearancePreferences.themePreference
     val palettePreference get() = appearancePreferences.palettePreference
@@ -470,6 +472,10 @@ class LauncherStore private constructor(context: Context) {
 
     fun updateOpenSoftwareKeyboardOnHome(enabled: Boolean) {
         generalPreferences.updateOpenSoftwareKeyboardOnHome(enabled)
+    }
+
+    fun updateOpenSoftwareKeyboardOnDesktopHome(enabled: Boolean) {
+        generalPreferences.updateOpenSoftwareKeyboardOnDesktopHome(enabled)
     }
 
     internal fun updateLauncherKeyboardPreferences(preferences: LauncherKeyboardPreferences) {

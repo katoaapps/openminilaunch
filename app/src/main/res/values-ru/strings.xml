@@ -1153,6 +1153,9 @@
     <string name="home_layout_mink_description">Современный интерфейс для осознанных действий</string>
     <string name="home_layout_classic">Классический</string>
     <string name="home_layout_classic_description">Классический интерфейс лаунчера в стиле BlackBerry</string>
+    <string name="home_layout_desktop">Рабочий стол</string>
+    <string name="home_layout_desktop_description">Компактная панель для средних и больших окон</string>
+    <string name="home_layout_desktop_compact_description">Доступно, когда ширина окна не меньше средней</string>
     <string name="classic_folder_number">Папка %1$d</string>
     <string name="classic_empty_folder">Добавьте приложения, чтобы настроить эту страницу.</string>
     <string name="home_folder_connect">Связь</string>

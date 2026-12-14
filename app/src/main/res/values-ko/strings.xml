@@ -1135,6 +1135,9 @@
     <string name="home_layout_mink_description">의도적인 동작을 위한 현대적인 UI</string>
     <string name="home_layout_classic">클래식</string>
     <string name="home_layout_classic_description">BlackBerry에서 영감을 받은 클래식 런처 UI</string>
+    <string name="home_layout_desktop">데스크톱</string>
+    <string name="home_layout_desktop_description">중간 크기 이상의 창을 위한 집중형 선반</string>
+    <string name="home_layout_desktop_compact_description">이 창의 너비가 중간 크기 이상일 때 사용할 수 있습니다</string>
     <string name="classic_folder_number">폴더 %1$d</string>
     <string name="classic_empty_folder">앱을 추가해 이 페이지를 꾸며 보세요.</string>
     <string name="home_folder_connect">연결</string>

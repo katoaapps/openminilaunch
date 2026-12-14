@@ -86,6 +86,8 @@ internal data class LauncherBackupSettings(
     val appBackgroundPresetId: String?,
     val iconAppearance: IconAppearance,
     val openSoftwareKeyboardOnHome: Boolean,
+    /** Null means this backup predates Desktop Home's independent keyboard preference. */
+    val openSoftwareKeyboardOnDesktopHome: Boolean? = null,
     /** Null means this backup predates the launcher-owned keyboard. */
     val launcherKeyboardPreferences: LauncherKeyboardPreferences? = null,
     val includeAppShortcutsInDiscovery: Boolean,

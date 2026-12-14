@@ -14,6 +14,10 @@ internal class GeneralPreferenceStore(private val prefs: SharedPreferences) {
         prefs.getBoolean(OPEN_SOFTWARE_KEYBOARD_ON_HOME_KEY, true),
     )
         private set
+    var openSoftwareKeyboardOnDesktopHome by mutableStateOf(
+        prefs.getBoolean(OPEN_SOFTWARE_KEYBOARD_ON_DESKTOP_HOME_KEY, false),
+    )
+        private set
 
     fun completeOnboarding() {
         onboardingComplete = true
@@ -30,6 +34,11 @@ internal class GeneralPreferenceStore(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(OPEN_SOFTWARE_KEYBOARD_ON_HOME_KEY, enabled).apply()
     }
 
+    fun updateOpenSoftwareKeyboardOnDesktopHome(enabled: Boolean) {
+        openSoftwareKeyboardOnDesktopHome = enabled
+        prefs.edit().putBoolean(OPEN_SOFTWARE_KEYBOARD_ON_DESKTOP_HOME_KEY, enabled).apply()
+    }
+
     fun hasSeenUpdate(updateId: String): Boolean =
         updateId in prefs.getStringSet(SEEN_UPDATES_KEY, emptySet()).orEmpty()
 
@@ -43,6 +52,8 @@ internal class GeneralPreferenceStore(private val prefs: SharedPreferences) {
         const val CLOCK_DATE_OPENED_KEY = "clock_date_opened"
         const val ONBOARDING_COMPLETE_KEY = "onboarding_complete_v2"
         const val OPEN_SOFTWARE_KEYBOARD_ON_HOME_KEY = "open_software_keyboard_on_home"
+        const val OPEN_SOFTWARE_KEYBOARD_ON_DESKTOP_HOME_KEY =
+            "open_software_keyboard_on_desktop_home"
         const val SEEN_UPDATES_KEY = "seen_updates"
     }
 }

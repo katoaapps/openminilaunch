@@ -99,6 +99,36 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun desktopShelfUsesTheActiveSoftwareKeyboardHeight() {
+        assertEquals(
+            280.dp,
+            desktopTaskbarKeyboardLift(
+                desktopLayout = true,
+                imeBottom = 304.dp,
+                navigationBottom = 24.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+            ),
+        )
+        assertEquals(
+            320.dp,
+            desktopTaskbarKeyboardLift(
+                desktopLayout = true,
+                imeBottom = 24.dp,
+                navigationBottom = 24.dp,
+                dockedMinkKeyboardHeight = 320.dp,
+            ),
+        )
+        assertEquals(
+            0.dp,
+            desktopTaskbarKeyboardLift(
+                desktopLayout = false,
+                imeBottom = 304.dp,
+                navigationBottom = 24.dp,
+                dockedMinkKeyboardHeight = 320.dp,
+            ),
+        )
+    }
+
     @Test fun bottomAlignedMinkPanelReservesExpandedMinkKeyboardHeight() {
         assertEquals(
             320.dp,

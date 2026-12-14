@@ -1135,6 +1135,9 @@
     <string name="home_layout_mink_description">سوچے سمجھے کاموں کے لیے جدید UI</string>
     <string name="home_layout_classic">کلاسک</string>
     <string name="home_layout_classic_description">BlackBerry سے متاثر کلاسک لانچر UI</string>
+    <string name="home_layout_desktop">ڈیسک ٹاپ</string>
+    <string name="home_layout_desktop_description">درمیانی اور بڑی ونڈوز کے لیے مرکوز شیلف</string>
+    <string name="home_layout_desktop_compact_description">اس ونڈو کی چوڑائی کم از کم درمیانی ہونے پر دستیاب</string>
     <string name="classic_folder_number">فولڈر %1$d</string>
     <string name="classic_empty_folder">اس صفحے کو اپنا بنانے کے لیے ایپس شامل کریں۔</string>
     <string name="home_folder_connect">رابطہ</string>

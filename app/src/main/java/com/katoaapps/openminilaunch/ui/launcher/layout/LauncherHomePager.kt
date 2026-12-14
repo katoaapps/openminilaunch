@@ -26,6 +26,8 @@ import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
+import com.katoaapps.openminilaunch.model.supportsDesktopHome
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.launcher.home.HomeScreen
 import com.katoaapps.openminilaunch.ui.launcher.home.HomeBackground
@@ -100,10 +102,13 @@ internal fun LauncherHomePager(
             fold = fold,
         )
         val classicLayout = store.homeLayoutStyle == HomeLayoutStyle.CLASSIC
-        val twoPanelActive = geometry != null && !classicLayout
+        val desktopLayout = store.homeLayoutStyle == HomeLayoutStyle.DESKTOP &&
+            launcherWindowWidthClass(constraints.maxWidth / density.density)
+                .supportsDesktopHome()
+        val twoPanelActive = geometry != null && !classicLayout && !desktopLayout
 
-        LaunchedEffect(classicLayout) {
-            if (classicLayout) onFocusedPageChange(HOME_PAGE)
+        LaunchedEffect(classicLayout, desktopLayout) {
+            if (classicLayout || desktopLayout) onFocusedPageChange(HOME_PAGE)
         }
 
         LaunchedEffect(geometry, store.showMinkDayTab) {
@@ -172,7 +177,7 @@ internal fun LauncherHomePager(
             }
         }
         val goToMinkDay: () -> Unit = {
-            if (classicLayout || !store.showMinkDayTab) {
+            if (classicLayout || desktopLayout || !store.showMinkDayTab) {
                 openMinkDay()
             } else {
                 onFocusedPageChange(MINK_DAY_PAGE)
@@ -221,6 +226,29 @@ internal fun LauncherHomePager(
                 onQuickDrawerTourRequestHandled = onQuickDrawerTourRequestHandled,
                 magicBoxSessionState = magicBoxSessionState,
                 minkSpacePresentation = minkSpacePresentation,
+            )
+        } else if (desktopLayout) {
+            HomeScreen(
+                store = store,
+                actions = actions,
+                openSettings = openSettings,
+                openTodos = openTodos,
+                openVCardSettings = openVCardSettings,
+                openConversations = openConversations,
+                openWhatsNew = openWhatsNew,
+                openMinkDay = goToMinkDay,
+                onComposeMessage = onComposeMessage,
+                onComposeConversationMessage = onComposeConversationMessage,
+                minkStatusActive = true,
+                onMagicExpandedChange = {},
+                onMinkSpaceExpandedChange = { minkSpaceExpanded = it },
+                keyboardInputEnabled = keyboardInputEnabled,
+                homeRequestToken = homeRequestToken,
+                quickDrawerTourRequestToken = quickDrawerTourRequestToken,
+                onQuickDrawerTourRequestHandled = onQuickDrawerTourRequestHandled,
+                magicBoxSessionState = magicBoxSessionState,
+                minkSpacePresentation = minkSpacePresentation,
+                desktopLayout = true,
             )
         } else if (geometry != null) {
             LauncherTwoPanel(

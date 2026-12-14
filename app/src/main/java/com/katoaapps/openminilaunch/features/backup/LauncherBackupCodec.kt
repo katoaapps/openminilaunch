@@ -411,6 +411,9 @@ internal object LauncherBackupCodec {
         })
         put("magicBox", JSONObject().apply {
             put("openSoftwareKeyboardOnHome", settings.openSoftwareKeyboardOnHome)
+            settings.openSoftwareKeyboardOnDesktopHome?.let {
+                put("openSoftwareKeyboardOnDesktopHome", it)
+            }
             put("includeAppShortcutsInDiscovery", settings.includeAppShortcutsInDiscovery)
             put("automaticAppBubbleTargets", settings.automaticAppBubbleTargets.stringsJsonArray())
             putNullable("preferredAiPackage", settings.preferredAiPackage)
@@ -582,7 +585,15 @@ internal object LauncherBackupCodec {
                 colorArgb = appearance.optNullableInt("fontColorArgb"),
                 customFontName = appearance.optNullableString("customFontName")?.safeText(120),
             ),
+            // Backups created before this preference existed preserve their historical behavior.
+            // Fresh installs use GeneralPreferenceStore's current default instead.
             openSoftwareKeyboardOnHome = magicBox.optBoolean("openSoftwareKeyboardOnHome", true),
+            openSoftwareKeyboardOnDesktopHome =
+                if (magicBox.has("openSoftwareKeyboardOnDesktopHome")) {
+                    magicBox.getBoolean("openSoftwareKeyboardOnDesktopHome")
+                } else {
+                    null
+                },
             launcherKeyboardPreferences = launcherKeyboard?.let { keyboard ->
                 val heightDp = normalizeLauncherKeyboardHeight(
                     keyboard.optDouble("heightDp", DEFAULT_KEYBOARD_HEIGHT_DP.toDouble()).toFloat(),

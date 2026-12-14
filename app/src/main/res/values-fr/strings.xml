@@ -1135,6 +1135,9 @@
     <string name="home_layout_mink_description">Interface moderne pour des actions intentionnelles</string>
     <string name="home_layout_classic">Classique</string>
     <string name="home_layout_classic_description">Interface de lanceur classique inspirée de BlackBerry</string>
+    <string name="home_layout_desktop">Bureau</string>
+    <string name="home_layout_desktop_description">Étagère ciblée pour les fenêtres moyennes et plus grandes</string>
+    <string name="home_layout_desktop_compact_description">Disponible lorsque cette fenêtre atteint au moins une largeur moyenne</string>
     <string name="classic_folder_number">Dossier %1$d</string>
     <string name="classic_empty_folder">Ajoutez des applis pour personnaliser cette page.</string>
     <string name="home_folder_connect">Connexions</string>

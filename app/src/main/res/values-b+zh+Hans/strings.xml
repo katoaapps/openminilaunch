@@ -1135,6 +1135,9 @@
     <string name="home_layout_mink_description">为有意识操作打造的现代界面</string>
     <string name="home_layout_classic">经典</string>
     <string name="home_layout_classic_description">受 BlackBerry 启发的经典启动器界面</string>
+    <string name="home_layout_desktop">桌面</string>
+    <string name="home_layout_desktop_description">适用于中等及更大窗口的专注搁架</string>
+    <string name="home_layout_desktop_compact_description">当前窗口至少为中等宽度时可用</string>
     <string name="classic_folder_number">文件夹 %1$d</string>
     <string name="classic_empty_folder">添加应用，打造属于你的页面。</string>
     <string name="home_folder_connect">联系</string>

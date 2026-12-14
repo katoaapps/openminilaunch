@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherKeyboardColorSource
 import com.katoaapps.openminilaunch.model.LauncherKeyboardHeightPreset
 import com.katoaapps.openminilaunch.model.LauncherKeyboardLayout
@@ -48,6 +49,12 @@ import kotlin.math.roundToInt
 @Composable
 internal fun KeyboardSettingsPage(store: LauncherStore, goBack: () -> Unit) {
     val preferences = store.launcherKeyboardPreferences
+    val desktopHome = store.homeLayoutStyle == HomeLayoutStyle.DESKTOP
+    val openKeyboardOnHome = if (desktopHome) {
+        store.openSoftwareKeyboardOnDesktopHome
+    } else {
+        store.openSoftwareKeyboardOnHome
+    }
     val configuration = LocalConfiguration.current
     var previewValue by remember { mutableStateOf(TextFieldValue("Mink makes every screen feel familiar.")) }
     var primaryPicker by remember { mutableStateOf(false) }
@@ -81,8 +88,12 @@ internal fun KeyboardSettingsPage(store: LauncherStore, goBack: () -> Unit) {
         SettingsSwitchRow(
             title = stringResource(R.string.open_keyboard_on_home),
             subtitle = stringResource(R.string.open_keyboard_on_home_description),
-            checked = store.openSoftwareKeyboardOnHome,
-            onCheckedChange = store::updateOpenSoftwareKeyboardOnHome,
+            checked = openKeyboardOnHome,
+            onCheckedChange = if (desktopHome) {
+                store::updateOpenSoftwareKeyboardOnDesktopHome
+            } else {
+                store::updateOpenSoftwareKeyboardOnHome
+            },
         )
         if (preferences.useMinkKeyboard) {
             SettingsSwitchRow(

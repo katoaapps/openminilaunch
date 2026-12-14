@@ -4,6 +4,7 @@ package com.katoaapps.openminilaunch.model
 enum class HomeLayoutStyle {
     MINK,
     CLASSIC,
+    DESKTOP,
 }
 
 internal fun parseHomeLayoutStyle(storedStyle: String?): HomeLayoutStyle =

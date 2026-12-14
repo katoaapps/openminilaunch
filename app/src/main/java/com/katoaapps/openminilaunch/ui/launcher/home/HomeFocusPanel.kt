@@ -64,6 +64,7 @@ internal fun BoxScope.HomeFocusPanel(
     onPausedApp: (String) -> Unit,
     onOpenDrawer: () -> Unit,
     active: Boolean,
+    showAppGrid: Boolean = true,
 ) {
     val minkSpaceExpanded = minkSpacePresentation.isExpanded
     val configuration = LocalConfiguration.current
@@ -101,7 +102,7 @@ internal fun BoxScope.HomeFocusPanel(
         fontScale = fontScale,
     )
     val focusModifier = if (expandToAvailableHeight) {
-        Modifier.fillMaxSize()
+        Modifier.fillMaxSize().align(Alignment.Center)
     } else {
         Modifier.fillMaxWidth().height(panelHeight).align(
             if (store.alignHomePanelBottom) Alignment.BottomCenter else Alignment.TopCenter,
@@ -159,7 +160,8 @@ internal fun BoxScope.HomeFocusPanel(
                     openVCardSettings = openVCardSettings,
                     openMinkSpaceSettings = openMinkSpaceSettings,
                     presentationState = minkSpacePresentation,
-                    expandedPresentation = expansionLayout.expandedPresentation,
+                    expandedPresentation = !showAppGrid ||
+                        expansionLayout.expandedPresentation,
                     active = active,
                     onPagePositionChanged = { minkSpacePagePosition = it },
                     modifier = Modifier
@@ -176,7 +178,7 @@ internal fun BoxScope.HomeFocusPanel(
                             )
                         },
                 )
-                if (expansionLayout.appGridWidth > Dimens.dp1) {
+                if (showAppGrid && expansionLayout.appGridWidth > Dimens.dp1) {
                     Box(
                         Modifier
                             .width(expansionLayout.appGridWidth)
@@ -206,7 +208,9 @@ internal fun BoxScope.HomeFocusPanel(
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .width(expansionLayout.contentPadding)
-                    .graphicsLayer { alpha = expansionLayout.appGridAlpha },
+                    .graphicsLayer {
+                        alpha = if (showAppGrid) expansionLayout.appGridAlpha else 1f
+                    },
             )
         }
     }

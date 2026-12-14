@@ -661,6 +661,9 @@
     <string name="home_layout_mink_description">Modern UI for intentional actions</string>
     <string name="home_layout_classic">Classic</string>
     <string name="home_layout_classic_description">BlackBerry-inspired classic launcher UI</string>
+    <string name="home_layout_desktop">Desktop</string>
+    <string name="home_layout_desktop_description">Focused shelf for medium and larger windows</string>
+    <string name="home_layout_desktop_compact_description">Available when this window is at least medium width</string>
     <string name="classic_folder_number">Folder %1$d</string>
     <string name="classic_empty_folder">Add apps to make this page yours.</string>
     <string name="appearance">Appearance</string>

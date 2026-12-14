@@ -10,7 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.platform.DeviceActions
@@ -18,6 +20,7 @@ import com.katoaapps.openminilaunch.ui.launcher.home.launcherBackgroundContentCo
 import com.katoaapps.openminilaunch.ui.magic.bubbles.MagicAppBubbleHost
 import com.katoaapps.openminilaunch.ui.minkspace.todo.AssistantTodoFlightChip
 import com.katoaapps.openminilaunch.ui.minkspace.todo.todoFlightAnimationSpec
+import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.theme.MinkWhite
 
 /** Home owns a persistent session and can present the collapsed keyboard-first entry bar. */
@@ -41,6 +44,10 @@ internal fun HomeMagicBox(
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     collapsedModifier: Modifier = Modifier,
+    collapsedAlignment: Alignment = Alignment.BottomCenter,
+    collapsedMinimumHeight: Dp = Dimens.dp64,
+    collapsedSystemInsetsHandledByHost: Boolean = false,
+    collapsedCompanionHotkeyBarEnabled: Boolean = true,
 ) {
     MagicBoxContent(
         store = store,
@@ -49,6 +56,9 @@ internal fun HomeMagicBox(
         sessionState = sessionState,
         modifier = modifier,
         collapsedModifier = collapsedModifier,
+        collapsedAlignment = collapsedAlignment,
+        collapsedMinimumHeight = collapsedMinimumHeight,
+        collapsedSystemInsetsHandledByHost = collapsedSystemInsetsHandledByHost,
         keyboardInputEnabled = keyboardInputEnabled,
         autoOpenSoftwareKeyboardOnHome = autoOpenSoftwareKeyboardOnHome,
         captureActivityCommandHotkeys = true,
@@ -66,6 +76,7 @@ internal fun HomeMagicBox(
         onOpenTotalScreen = onOpenTotalScreen,
         appAccessState = appAccessState,
         companionHotkeyBarEnabled = true,
+        collapsedCompanionHotkeyBarEnabled = collapsedCompanionHotkeyBarEnabled,
         onCollapsedMagicCenterChanged = onCollapsedMagicCenterChanged,
         onLauncherKeyboardVisibilityChanged = onLauncherKeyboardVisibilityChanged,
     )
