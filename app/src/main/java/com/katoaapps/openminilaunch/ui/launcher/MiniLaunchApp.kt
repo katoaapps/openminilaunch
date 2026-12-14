@@ -72,7 +72,7 @@ import com.katoaapps.openminilaunch.ui.wellbeing.MinkDayScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 
-private const val FEATURE_UPDATE_ID = "v320_whats_new_v1"
+private const val FEATURE_UPDATE_ID = "v402_whats_new_v1"
 private const val HOME_FEATURE_TOUR_ID = "home_spotlight_tour_v2"
 private const val GOOGLE_PLAY_BETA_NOTICE_ID = "google_play_beta_v1"
 private const val PACKAGE_REMOVAL_CONFIRMATION_MS = 750L
@@ -540,10 +540,10 @@ internal fun MiniLaunchApp(
 
         if (showUpdateNotice && !showTutorial) {
             FeatureUpdateDialog(
-                onOpenSettings = {
+                onOpenConversationCenter = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)
                     showUpdateNotice = false
-                    openWorkspace(Screen.SETTINGS, SettingsDestination.OVERVIEW)
+                    openWorkspace(Screen.CONVERSATIONS, SettingsDestination.OVERVIEW)
                 },
                 onReviewTutorial = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)
