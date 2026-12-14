@@ -75,6 +75,13 @@ fun MinkBoardCardDialogHost(
                     it.state == FocusSessionState.Running && it.cardId == openCard.id
                 } == true,
                 onDismiss = actions.closeCard,
+                onToggleMajor = {
+                    actions.updateCardAndMove(
+                        openCard.id,
+                        openCard.toMajorToggleUpdate(),
+                        cardStatus.id,
+                    ) {}
+                },
                 onEdit = { onEditorStateChange(openCard.toEditorState(board.board.id.value)) },
                 onManageSubtasks = {
                     onEditorStateChange(
@@ -264,3 +271,10 @@ private fun BoardCard.toEditorState(boardIdValue: String): MinkBoardEditorState.
             destinationStatusIdValue = statusId.value,
         ),
     )
+
+internal fun BoardCard.toMajorToggleUpdate(): CardUpdate = CardUpdate(
+    title = title,
+    details = details,
+    dueDate = dueDate,
+    isMajor = !isMajor,
+)

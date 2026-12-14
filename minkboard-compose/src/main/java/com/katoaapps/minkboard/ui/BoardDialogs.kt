@@ -1,6 +1,8 @@
 package com.katoaapps.minkboard.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,15 +29,29 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.katoaapps.minkboard.core.MinkBoardRules
 import com.katoaapps.minkboard.model.BoardCard
@@ -74,6 +90,12 @@ private fun CardFormDialog(
     onSave: (String, String, LocalDate?, Boolean) -> Unit,
 ) {
     var titleError by remember { mutableStateOf(false) }
+    val titleFocusRequester = remember { FocusRequester() }
+    val detailsFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) {
+        titleFocusRequester.requestFocus()
+    }
 
     MinkBoardAlertDialog(
         onDismissRequest = onDismiss,
@@ -93,9 +115,18 @@ private fun CardFormDialog(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .cardEditorTextFocus(
+                            focusRequester = titleFocusRequester,
+                            next = detailsFocusRequester,
+                        )
                         .testTag(CARD_TITLE_FIELD_TEST_TAG),
                     label = { Text(stringResource(R.string.card_title)) },
                     isError = titleError,
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(
+                        onNext = { detailsFocusRequester.requestFocus() },
+                    ),
                 )
                 OutlinedTextField(
                     value = draft.details,
@@ -106,9 +137,17 @@ private fun CardFormDialog(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .cardEditorTextFocus(
+                            focusRequester = detailsFocusRequester,
+                            previous = titleFocusRequester,
+                        )
                         .testTag(CARD_DETAILS_FIELD_TEST_TAG),
                     label = { Text(stringResource(R.string.card_details)) },
                     minLines = 3,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    keyboardActions = KeyboardActions(
+                        onPrevious = { titleFocusRequester.requestFocus() },
+                    ),
                 )
                 DueDatePickerField(
                     dueDateText = draft.dueDateText,
@@ -153,6 +192,12 @@ internal fun EditCardDialog(
 ) {
     var titleError by remember(card.id.value) { mutableStateOf(false) }
     var statusMenuOpen by remember(card.id.value) { mutableStateOf(false) }
+    val titleFocusRequester = remember(card.id.value) { FocusRequester() }
+    val detailsFocusRequester = remember(card.id.value) { FocusRequester() }
+
+    LaunchedEffect(card.id.value) {
+        titleFocusRequester.requestFocus()
+    }
     val selectedStatus = statuses.firstOrNull {
         it.id.value == draft.destinationStatusIdValue
     } ?: currentStatus
@@ -224,10 +269,18 @@ internal fun EditCardDialog(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .cardEditorTextFocus(
+                            focusRequester = titleFocusRequester,
+                            next = detailsFocusRequester,
+                        )
                         .testTag(CARD_TITLE_FIELD_TEST_TAG),
                     label = { Text(stringResource(R.string.card_title)) },
                     isError = titleError,
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(
+                        onNext = { detailsFocusRequester.requestFocus() },
+                    ),
                 )
                 ExposedDropdownMenuBox(
                     expanded = statusMenuOpen,
@@ -290,10 +343,18 @@ internal fun EditCardDialog(
                     },
                     modifier = Modifier
                         .fillMaxWidth()
+                        .cardEditorTextFocus(
+                            focusRequester = detailsFocusRequester,
+                            previous = titleFocusRequester,
+                        )
                         .testTag(CARD_DETAILS_FIELD_TEST_TAG),
                     label = { Text(stringResource(R.string.card_details)) },
                     minLines = 5,
                     maxLines = 10,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                    keyboardActions = KeyboardActions(
+                        onPrevious = { titleFocusRequester.requestFocus() },
+                    ),
                 )
             }
         },
@@ -303,6 +364,39 @@ internal fun EditCardDialog(
         },
     )
 }
+
+/**
+ * Keeps card-editor text traversal stable even when non-text controls sit between the fields.
+ * Details deliberately retains the default multiline IME action so its Enter key still inserts a
+ * newline; reverse traversal remains available through Shift+Tab and IMEs that emit Previous from
+ * their own navigation affordance.
+ */
+private fun Modifier.cardEditorTextFocus(
+    focusRequester: FocusRequester,
+    next: FocusRequester? = null,
+    previous: FocusRequester? = null,
+): Modifier = this
+    .focusRequester(focusRequester)
+    .focusProperties {
+        next?.let { this.next = it }
+        previous?.let { this.previous = it }
+    }
+    .onPreviewKeyEvent { event ->
+        if (
+            event.key != Key.Tab ||
+            event.isCtrlPressed ||
+            event.isAltPressed ||
+            event.isMetaPressed
+        ) {
+            return@onPreviewKeyEvent false
+        }
+        val target = (if (event.isShiftPressed) previous else next)
+            ?: return@onPreviewKeyEvent false
+        if (event.type == KeyEventType.KeyDown) {
+            target.requestFocus()
+        }
+        true
+    }
 
 @Composable
 internal fun DeleteCardConfirmationDialog(
