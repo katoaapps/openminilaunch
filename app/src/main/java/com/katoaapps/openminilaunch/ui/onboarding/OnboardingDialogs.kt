@@ -12,14 +12,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.ContactPage
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Forum
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -42,7 +43,7 @@ import com.katoaapps.openminilaunch.ui.theme.Rust
 
 @Composable
 internal fun FeatureUpdateDialog(
-    onOpenSettings: () -> Unit,
+    onOpenConversationCenter: () -> Unit,
     onReviewTutorial: () -> Unit,
     onNotNow: () -> Unit,
 ) {
@@ -51,44 +52,76 @@ internal fun FeatureUpdateDialog(
         onDismissRequest = onNotNow,
         properties = MinkDialogDefaults.properties,
         icon = { Icon(Icons.Default.Pets, null, tint = Rust) },
-        title = { Text(stringResource(R.string.whats_new)) },
+        title = { Text(stringResource(R.string.update_402_title)) },
         text = {
             Column(
                 Modifier.heightIn(max = Dimens.dp560).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Dimens.dp14),
             ) {
                 UpdatePoint(
-                    Icons.Default.Apps,
-                    stringResource(R.string.app_grid),
-                    stringResource(R.string.update_notice_app_shortcuts_description),
+                    Icons.Default.Forum,
+                    stringResource(R.string.update_402_conversation_center_title),
+                    stringResource(R.string.update_402_conversation_center_description),
                 )
                 UpdatePoint(
-                    Icons.Default.ContactPage,
-                    stringResource(R.string.favorites),
-                    stringResource(R.string.conversation_tour_favorites_description),
+                    Icons.Default.AutoAwesome,
+                    stringResource(R.string.update_402_smart_compose_title),
+                    stringResource(R.string.update_402_smart_compose_description),
+                )
+                UpdatePoint(
+                    Icons.Default.Favorite,
+                    stringResource(R.string.update_402_favorites_title),
+                    stringResource(R.string.update_402_favorites_description),
                 )
                 UpdatePoint(
                     Icons.Default.Keyboard,
-                    stringResource(R.string.update_notice_keyboard_title),
-                    stringResource(R.string.update_notice_keyboard_description),
+                    stringResource(R.string.update_402_keyboard_title),
+                    stringResource(R.string.update_402_keyboard_description),
                 )
                 UpdatePoint(
-                    Icons.Default.Widgets,
-                    stringResource(R.string.widgets),
-                    stringResource(R.string.your_widget_page_description),
+                    Icons.Default.Home,
+                    stringResource(R.string.update_402_home_title),
+                    stringResource(R.string.update_402_home_description),
                 )
+                UpdateDisclosure(stringResource(R.string.update_402_privacy_note))
                 TextButton(onClick = onReviewTutorial, contentPadding = PaddingValues(Dimens.dp0)) {
                     Text(stringResource(R.string.review_updated_tutorial))
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onOpenSettings) {
-                Text(stringResource(R.string.open_settings))
+            Button(onClick = onOpenConversationCenter) {
+                Text(stringResource(R.string.open_conversation_center))
             }
         },
         dismissButton = { TextButton(onClick = onNotNow) { Text(stringResource(R.string.not_now)) } },
     )
+}
+
+@Composable
+private fun UpdateDisclosure(text: String) {
+    Surface(
+        shape = RoundedCornerShape(Dimens.dp14),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Row(
+            Modifier.padding(Dimens.dp12),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Icon(
+                Icons.Default.Security,
+                contentDescription = null,
+                modifier = Modifier.size(Dimens.dp20),
+                tint = Rust,
+            )
+            Text(
+                text,
+                Modifier.padding(start = Dimens.dp10),
+                color = Muted,
+                fontSize = Dimens.sp12,
+            )
+        }
+    }
 }
 
 @Composable
