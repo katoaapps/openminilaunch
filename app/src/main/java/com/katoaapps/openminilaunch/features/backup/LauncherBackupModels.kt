@@ -11,6 +11,8 @@ import com.katoaapps.openminilaunch.model.AppFolderAnimationStyle
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.IconAppearance
@@ -66,6 +68,7 @@ internal data class LauncherBackupLayout(
     val drawerTargets: List<String>,
     val libraryShortcutTargets: List<String>,
     val iconOverrides: Map<String, LauncherIconOverride> = emptyMap(),
+    val desktopWindowPlacements: Map<String, DesktopWindowPlacement> = emptyMap(),
 )
 
 internal data class LauncherBackupSettings(
@@ -125,6 +128,8 @@ internal data class LauncherBackupSettings(
     val folderAnimationStyle: AppFolderAnimationStyle? = null,
     /** Null means this backup predates the optional Classic Home layout. */
     val homeLayoutStyle: HomeLayoutStyle? = null,
+    /** Null means this backup predates Desktop Home's app-presentation preference. */
+    val desktopAppLaunchMode: DesktopAppLaunchMode? = null,
     /** Null wrapper means this backup predates the Classic default-folder preference. */
     val classicHomeSlot: ClassicHomeSlotBackup? = null,
 )

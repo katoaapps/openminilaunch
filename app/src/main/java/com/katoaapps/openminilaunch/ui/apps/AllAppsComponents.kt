@@ -17,10 +17,17 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Window
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,6 +49,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 
 @Composable
 internal fun AppCarouselItem(
@@ -157,34 +165,93 @@ internal fun AppManagementDialog(
     onDismiss: () -> Unit,
     onChooseIcon: () -> Unit,
     onAppInfo: () -> Unit,
+    onWindowPosition: (() -> Unit)? = null,
+    onEditDockItem: (() -> Unit)? = null,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            LauncherTargetIcon(
-                target = target,
-                actions = actions,
-                size = Dimens.dp42,
-                contentDescription = null,
-            )
-        },
-        title = { Text(displayLabel, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-        confirmButton = {
-            Row {
-                TextButton(onClick = onChooseIcon) {
-                    Text(stringResource(R.string.choose_icon))
+    Dialog(onDismissRequest = onDismiss, properties = MinkDialogDefaults.properties) {
+        Surface(
+            modifier = Modifier.minkDialogWidth(),
+            shape = RoundedCornerShape(Dimens.dp24),
+            tonalElevation = Dimens.dp6,
+        ) {
+            Column(
+                modifier = Modifier.padding(Dimens.dp18),
+                verticalArrangement = Arrangement.spacedBy(Dimens.dp10),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    LauncherTargetIcon(
+                        target = target,
+                        actions = actions,
+                        size = Dimens.dp42,
+                        contentDescription = null,
+                    )
+                    Text(
+                        text = displayLabel,
+                        modifier = Modifier.weight(1f).padding(start = Dimens.dp12),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Black,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, stringResource(R.string.close))
+                    }
                 }
-                TextButton(onClick = onAppInfo) {
-                    Text(stringResource(R.string.app_info))
+                onWindowPosition?.let { onClick ->
+                    AppManagementActionRow(
+                        label = stringResource(R.string.desktop_window_position),
+                        icon = { Icon(Icons.Default.Window, contentDescription = null) },
+                        onClick = onClick,
+                    )
+                }
+                AppManagementActionRow(
+                    label = stringResource(R.string.choose_icon),
+                    icon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                    onClick = onChooseIcon,
+                )
+                AppManagementActionRow(
+                    label = stringResource(R.string.app_info),
+                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                    onClick = onAppInfo,
+                )
+                onEditDockItem?.let { onClick ->
+                    AppManagementActionRow(
+                        label = stringResource(R.string.edit_dock_item),
+                        icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                        onClick = onClick,
+                    )
                 }
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-    )
+        }
+    }
+}
+
+@Composable
+internal fun AppManagementActionRow(
+    label: String,
+    icon: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(Dimens.dp16),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = Dimens.dp16, vertical = Dimens.dp14),
+            horizontalArrangement = Arrangement.spacedBy(Dimens.dp12),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            icon()
+            Text(label, fontWeight = FontWeight.Bold)
+        }
+    }
 }
 
 @Composable

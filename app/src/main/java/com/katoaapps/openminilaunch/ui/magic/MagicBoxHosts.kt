@@ -15,6 +15,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
+import com.katoaapps.openminilaunch.model.LauncherTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.launcher.home.launcherBackgroundContentColor
 import com.katoaapps.openminilaunch.ui.magic.bubbles.MagicAppBubbleHost
@@ -48,6 +49,7 @@ internal fun HomeMagicBox(
     collapsedMinimumHeight: Dp = Dimens.dp64,
     collapsedSystemInsetsHandledByHost: Boolean = false,
     collapsedCompanionHotkeyBarEnabled: Boolean = true,
+    launchAppTarget: ((LauncherTarget) -> Boolean)? = null,
 ) {
     MagicBoxContent(
         store = store,
@@ -79,6 +81,7 @@ internal fun HomeMagicBox(
         collapsedCompanionHotkeyBarEnabled = collapsedCompanionHotkeyBarEnabled,
         onCollapsedMagicCenterChanged = onCollapsedMagicCenterChanged,
         onLauncherKeyboardVisibilityChanged = onLauncherKeyboardVisibilityChanged,
+        launchAppTarget = launchAppTarget,
     )
 }
 

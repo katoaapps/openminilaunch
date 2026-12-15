@@ -25,6 +25,7 @@ internal fun LauncherStore.createPortableBackup(
             drawerTargets = drawerTargets.toList(),
             libraryShortcutTargets = libraryShortcutTargets.toList(),
             iconOverrides = appIconOverrides.toMap(),
+            desktopWindowPlacements = savedDesktopWindowPlacements.toMap(),
         ),
         settings = LauncherBackupSettings(
             themePreference = themePreference,
@@ -62,6 +63,7 @@ internal fun LauncherStore.createPortableBackup(
             folderIndicatorStyle = folderIndicatorStyle,
             folderAnimationStyle = folderAnimationStyle,
             homeLayoutStyle = homeLayoutStyle,
+            desktopAppLaunchMode = desktopAppLaunchMode,
             classicHomeSlot = ClassicHomeSlotBackup(classicHomeSlot),
             preferredAiPackage = preferredAiPackage,
             preferredWebPackage = preferredWebPackage,
@@ -111,6 +113,7 @@ internal fun LauncherStore.restorePortableBackup(
         libraryShortcutTargets = backup.launcher.libraryShortcutTargets,
     )
     replaceAppIconOverrides(backup.launcher.iconOverrides)
+    replaceDesktopWindowPlacements(backup.launcher.desktopWindowPlacements)
     // The board coordinator imports both rich MinkBoard data and legacy flat To-Dos before this
     // settings restore runs. Never repopulate the retired SharedPreferences To-Do runtime.
     profileRepository.replaceFromBackup(backup.profile, backup.profileLinks)
@@ -157,6 +160,7 @@ internal fun LauncherStore.restorePortableBackup(
     settings.folderIndicatorStyle?.let(::updateFolderIndicatorStyle)
     settings.folderAnimationStyle?.let(::updateFolderAnimationStyle)
     settings.homeLayoutStyle?.let(::updateHomeLayoutStyle)
+    settings.desktopAppLaunchMode?.let(::updateDesktopAppLaunchMode)
     settings.classicHomeSlot?.let { updateClassicHomeSlot(it.slot) }
     replaceAutomaticAppBubbleTargets(settings.automaticAppBubbleTargets)
     if (settings.minkSpaceMiniAppOrder != null && settings.enabledMinkSpaceMiniApps != null) {

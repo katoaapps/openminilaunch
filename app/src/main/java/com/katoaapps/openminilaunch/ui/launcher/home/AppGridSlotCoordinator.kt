@@ -13,6 +13,8 @@ import com.katoaapps.openminilaunch.model.AppFolderColorMode
 import com.katoaapps.openminilaunch.model.AppFolderConfig
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
+import com.katoaapps.openminilaunch.model.LauncherAppTarget
 import com.katoaapps.openminilaunch.model.LauncherTarget
 import com.katoaapps.openminilaunch.model.configurableAppGridSlots
 import com.katoaapps.openminilaunch.platform.DeviceActions
@@ -154,6 +156,10 @@ internal class AppGridSlotInteractionState {
     var openFolderSlot by mutableStateOf<AppGridSlot?>(null)
     var editingSelectionSlot by mutableStateOf<AppGridSlot?>(null)
     var pendingUnavailableTarget by mutableStateOf<LauncherTarget?>(null)
+    var managingTarget by mutableStateOf<LauncherTarget?>(null)
+    var managingSlot by mutableStateOf<AppGridSlot?>(null)
+    var iconPickerTarget by mutableStateOf<LauncherTarget?>(null)
+    var windowPlacementTarget by mutableStateOf<LauncherAppTarget?>(null)
 }
 
 @Composable
@@ -172,6 +178,7 @@ internal fun performAppGridSlotActivation(
     actions: DeviceActions,
     openDrawer: () -> Unit,
     onPausedApp: (String) -> Unit,
+    launchTarget: ((LauncherTarget) -> Boolean)? = null,
 ) {
     when (activation) {
         AppGridSlotActivation.None -> Unit
@@ -182,11 +189,18 @@ internal fun performAppGridSlotActivation(
         AppGridSlotActivation.EditSelection -> {
             interactionState.editingSelectionSlot = resolvedSlot.slot
         }
-        AppGridSlotActivation.LaunchDefault -> actions.launchAppGridSlot(
-            slot = resolvedSlot.slot,
-            assignedTarget = resolvedSlot.assignedTargetKey,
-            openDrawer = openDrawer,
-        )
+        AppGridSlotActivation.LaunchDefault -> {
+            val assignedTarget = resolvedSlot.assignedTarget
+            if (assignedTarget != null && resolvedSlot.slot != AppGridSlot.DRAWER) {
+                launchTarget?.invoke(assignedTarget) ?: actions.launchLauncherTarget(assignedTarget)
+            } else {
+                actions.launchAppGridSlot(
+                    slot = resolvedSlot.slot,
+                    assignedTarget = resolvedSlot.assignedTargetKey,
+                    openDrawer = openDrawer,
+                )
+            }
+        }
         is AppGridSlotActivation.ShowPaused -> onPausedApp(activation.packageName)
         is AppGridSlotActivation.ShowUnavailable -> {
             interactionState.pendingUnavailableTarget = activation.target
@@ -204,6 +218,8 @@ internal fun AppGridSlotDialogHost(
     launcherShortcutsRevision: Long,
     onPausedApp: (String) -> Unit,
     folderPresentation: AppGridFolderPresentation = AppGridFolderPresentation.STANDARD_DIALOG,
+    launchTarget: ((LauncherTarget) -> Boolean)? = null,
+    launchWindowTarget: ((LauncherAppTarget, DesktopWindowPlacement) -> Boolean)? = null,
 ) {
     interactionState.openFolderSlot?.let { slot ->
         val assignment = store.appGridAssignment(slot) as? AppGridAssignment.Folder
@@ -221,7 +237,7 @@ internal fun AppGridSlotDialogHost(
                         interactionState.pendingUnavailableTarget = target
                     }
                     appAccessState.isPaused(target) -> onPausedApp(target.packageName)
-                    else -> actions.launchLauncherTarget(target)
+                    else -> launchTarget?.invoke(target) ?: actions.launchLauncherTarget(target)
                 }
                 interactionState.openFolderSlot = null
             }
@@ -246,6 +262,11 @@ internal fun AppGridSlotDialogHost(
                     actions = actions,
                     isPaused = appAccessState::isPaused,
                     onTarget = onTarget,
+                    onTargetLongClick = { target ->
+                        interactionState.openFolderSlot = null
+                        interactionState.managingTarget = target
+                        interactionState.managingSlot = null
+                    },
                     onAppearanceChange = onAppearanceChange,
                     onEdit = onEdit,
                     onDismiss = onDismiss,
@@ -297,4 +318,11 @@ internal fun AppGridSlotDialogHost(
             onDismiss = { interactionState.pendingUnavailableTarget = null },
         )
     }
+
+    DesktopAppManagementDialogHost(
+        store = store,
+        actions = actions,
+        interactionState = interactionState,
+        launchWindowTarget = launchWindowTarget,
+    )
 }

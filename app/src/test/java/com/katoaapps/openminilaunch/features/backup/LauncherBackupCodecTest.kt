@@ -19,6 +19,8 @@ import com.katoaapps.openminilaunch.model.AppFolderColorMode
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FontSource
 import com.katoaapps.openminilaunch.model.FavoriteContactId
@@ -115,6 +117,7 @@ class LauncherBackupCodecTest {
                 sample.copy(
                     settings = sample.settings.copy(
                         homeLayoutStyle = HomeLayoutStyle.DESKTOP,
+                        desktopAppLaunchMode = DesktopAppLaunchMode.WINDOW,
                         openSoftwareKeyboardOnDesktopHome = true,
                     ),
                 ),
@@ -122,6 +125,7 @@ class LauncherBackupCodecTest {
         )
 
         assertEquals(HomeLayoutStyle.DESKTOP, restored.settings.homeLayoutStyle)
+        assertEquals(DesktopAppLaunchMode.WINDOW, restored.settings.desktopAppLaunchMode)
         assertEquals(true, restored.settings.openSoftwareKeyboardOnDesktopHome)
     }
 
@@ -131,6 +135,42 @@ class LauncherBackupCodecTest {
         )
 
         assertNull(restored.settings.openSoftwareKeyboardOnDesktopHome)
+    }
+
+    @Test fun oldBackupLeavesDesktopAppLaunchModeAlone() {
+        val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
+        json.getJSONObject("settings").optJSONObject("appGrid")
+            ?.remove("desktopAppLaunchMode")
+
+        assertNull(LauncherBackupCodec.decode(json.toString()).settings.desktopAppLaunchMode)
+    }
+
+    @Test fun desktopWindowPlacementsSurvivePortableBackupRoundTrip() {
+        val sample = sampleBackup(twoPanelMode = true)
+        val placements = mapOf(
+            "app:0:com.example/.MainActivity" to DesktopWindowPlacement.LEFT,
+            "app:0:com.example.notes/.MainActivity" to DesktopWindowPlacement.UPPER_CENTER,
+        )
+
+        val restored = LauncherBackupCodec.decode(
+            LauncherBackupCodec.encode(
+                sample.copy(
+                    launcher = sample.launcher.copy(desktopWindowPlacements = placements),
+                ),
+            ),
+        )
+
+        assertEquals(placements, restored.launcher.desktopWindowPlacements)
+    }
+
+    @Test fun oldBackupDefaultsToNoDesktopWindowPlacements() {
+        val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
+        json.getJSONObject("launcher").remove("desktopWindowPlacements")
+
+        assertTrue(
+            LauncherBackupCodec.decode(json.toString())
+                .launcher.desktopWindowPlacements.isEmpty(),
+        )
     }
 
     @Test fun classicMiniAppsDefaultSurvivesPortableBackupRoundTrip() {

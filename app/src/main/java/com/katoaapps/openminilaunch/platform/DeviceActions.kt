@@ -8,10 +8,11 @@ import com.katoaapps.openminilaunch.features.ai.AiHandoffMode
 import com.katoaapps.openminilaunch.features.ai.AiHandoffResult
 import com.katoaapps.openminilaunch.features.ai.AiProviderCatalog
 import com.katoaapps.openminilaunch.features.ai.AiProviderOption
-import com.katoaapps.openminilaunch.features.apps.LauncherAppRepository
+import com.katoaapps.openminilaunch.features.apps.DesktopAppLauncher
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderCandidate
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
 import com.katoaapps.openminilaunch.features.apps.HomeFolderPurpose
+import com.katoaapps.openminilaunch.features.apps.LauncherAppRepository
 import com.katoaapps.openminilaunch.features.apps.HomeFolderCapabilityDiscovery
 import com.katoaapps.openminilaunch.features.apps.freshHomeFolderSeeds
 import com.katoaapps.openminilaunch.features.apps.LauncherPackageRemoval
@@ -73,6 +74,11 @@ class DeviceActions(private val context: Context) {
     private val permissionSettings = PermissionSettingsNavigator(context)
     private val appBubbleManager = AppBubbleManager.get(context)
     private val launcherAppRepository = LauncherAppRepository.get(context)
+    private val desktopAppLauncher = DesktopAppLauncher(
+        context,
+        launcherAppRepository,
+        appBubbleManager,
+    )
     private val launcherShortcutRepository = LauncherShortcutRepository.get(context)
     private val legacyShortcutRepository = LegacyLauncherShortcutRepository.get(context)
     private val privateSpaceRepository = PrivateSpaceRepository.get(context)
@@ -345,6 +351,19 @@ class DeviceActions(private val context: Context) {
         is LauncherShortcutTarget -> launcherShortcutRepository.launch(target)
         is LegacyLauncherShortcutTarget -> legacyShortcutRepository.launch(target)
     }
+
+    fun supportsDesktopFreeformWindows(): Boolean = desktopAppLauncher.supportsFreeformWindows()
+
+    fun launchDesktopTarget(
+        target: LauncherTarget,
+        mode: DesktopAppLaunchMode,
+        placement: DesktopWindowPlacement = DesktopWindowPlacement.STANDARD,
+    ): Boolean = desktopAppLauncher.launch(
+        target = target,
+        mode = mode,
+        placement = placement,
+        launchNormally = ::launchLauncherTarget,
+    )
 
     fun launchLauncherSelection(selectionKey: String): Boolean =
         launchLauncherTarget(resolveLauncherSelection(selectionKey))

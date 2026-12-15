@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">打开应用方式…</string>
+    <string name="desktop_app_launch_window">在窗口中打开应用</string>
+    <string name="desktop_app_launch_bubble">在应用气泡中打开应用</string>
+    <string name="desktop_app_launch_full_screen">全屏打开应用</string>
+    <string name="desktop_window_position">窗口位置</string>
+    <string name="desktop_window_standard">标准</string>
+    <string name="desktop_window_left">在左侧打开</string>
+    <string name="desktop_window_right">在右侧打开</string>
+    <string name="desktop_window_center">在中间打开</string>
+    <string name="desktop_window_upper_center">在上方中间打开</string>
+    <string name="desktop_window_bottom_center">在下方中间打开</string>
+    <string name="edit_dock_item">编辑停靠栏项目</string>
+</resources>

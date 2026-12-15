@@ -103,7 +103,7 @@ internal fun LauncherHomePager(
         )
         val classicLayout = store.homeLayoutStyle == HomeLayoutStyle.CLASSIC
         val desktopLayout = store.homeLayoutStyle == HomeLayoutStyle.DESKTOP &&
-            launcherWindowWidthClass(constraints.maxWidth / density.density)
+            launcherWindowWidthClass(configuration.smallestScreenWidthDp.toFloat())
                 .supportsDesktopHome()
         val twoPanelActive = geometry != null && !classicLayout && !desktopLayout
 

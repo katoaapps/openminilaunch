@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">開啟應用程式方式…</string>
+    <string name="desktop_app_launch_window">喺視窗開啟應用程式</string>
+    <string name="desktop_app_launch_bubble">喺應用程式泡泡開啟應用程式</string>
+    <string name="desktop_app_launch_full_screen">全螢幕開啟應用程式</string>
+    <string name="desktop_window_position">視窗位置</string>
+    <string name="desktop_window_standard">標準</string>
+    <string name="desktop_window_left">喺左邊開啟</string>
+    <string name="desktop_window_right">喺右邊開啟</string>
+    <string name="desktop_window_center">喺中間開啟</string>
+    <string name="desktop_window_upper_center">喺上方中間開啟</string>
+    <string name="desktop_window_bottom_center">喺下方中間開啟</string>
+    <string name="edit_dock_item">編輯 Dock 項目</string>
+</resources>

@@ -10,6 +10,7 @@ import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
 import com.katoaapps.openminilaunch.model.resolveLauncherKeyboardHeightDp
 import com.katoaapps.openminilaunch.features.updates.GitHubReleaseChecker
 import com.katoaapps.openminilaunch.features.updates.isNewerRelease
@@ -88,7 +89,9 @@ internal fun HomeScreen(
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
-    val desktopMagicWidth = desktopMagicBoxWidth(configuration.screenWidthDp.dp)
+    val desktopMagicWidth = desktopMagicBoxWidth(
+        launcherWindowWidthClass(configuration.smallestScreenWidthDp.toFloat()),
+    )
     val desktopSystemKeyboardLift = desktopTaskbarKeyboardLift(
         desktopLayout = desktopLayout,
         imeBottom = WindowInsets.ime.asPaddingValues().calculateBottomPadding(),
@@ -520,6 +523,17 @@ internal fun HomeScreen(
                 appAccessState = appAccessState,
                 onCollapsedMagicCenterChanged = { magicCenter = it },
                 onLauncherKeyboardVisibilityChanged = { launcherKeyboardVisible = it },
+                launchAppTarget = if (desktopLayout) {
+                    { target ->
+                        actions.launchDesktopTarget(
+                            target,
+                            store.desktopAppLaunchMode,
+                            store.desktopWindowPlacement(target.selectionKey),
+                        )
+                    }
+                } else {
+                    null
+                },
             )
         }
         SnackbarHost(

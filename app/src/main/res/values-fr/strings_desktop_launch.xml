@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">Ouvrir les applis via…</string>
+    <string name="desktop_app_launch_window">Ouvrir les applis dans une fenêtre</string>
+    <string name="desktop_app_launch_bubble">Ouvrir les applis dans une bulle</string>
+    <string name="desktop_app_launch_full_screen">Ouvrir les applis en plein écran</string>
+    <string name="desktop_window_position">Position de la fenêtre</string>
+    <string name="desktop_window_standard">Standard</string>
+    <string name="desktop_window_left">Ouvrir à gauche</string>
+    <string name="desktop_window_right">Ouvrir à droite</string>
+    <string name="desktop_window_center">Ouvrir au centre</string>
+    <string name="desktop_window_upper_center">Ouvrir en haut au centre</string>
+    <string name="desktop_window_bottom_center">Ouvrir en bas au centre</string>
+    <string name="edit_dock_item">Modifier l’élément du dock</string>
+</resources>

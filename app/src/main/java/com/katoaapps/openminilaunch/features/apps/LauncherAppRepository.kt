@@ -6,6 +6,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.drawable.Drawable
+import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -156,13 +157,13 @@ internal class LauncherAppRepository private constructor(context: Context) {
         return runCatching { appContext.packageManager.getApplicationIcon(target.packageName) }.getOrNull()
     }
 
-    fun launch(target: LauncherAppTarget): Boolean {
+    fun launch(target: LauncherAppTarget, options: Bundle? = null): Boolean {
         if (target.selectionKey == MinkPadLauncherEntry.KEY) return MinkPadLauncherEntry.open(appContext)
         if (!target.isAvailable) return false
         val service = launcherApps ?: return false
         val user = userManager?.getUserForSerialNumber(target.userSerial) ?: return false
         return runCatching {
-            service.startMainActivity(target.componentName, user, null, null)
+            service.startMainActivity(target.componentName, user, null, options)
             true
         }.getOrDefault(false)
     }

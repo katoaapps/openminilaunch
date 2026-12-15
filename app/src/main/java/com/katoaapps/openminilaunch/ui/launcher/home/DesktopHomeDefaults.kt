@@ -3,7 +3,6 @@ package com.katoaapps.openminilaunch.ui.launcher.home
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.katoaapps.openminilaunch.model.LauncherWindowWidthClass
-import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
 
 internal val DesktopTaskbarHorizontalPadding = 12.dp
 internal val DesktopTaskbarBottomPadding = 12.dp
@@ -21,9 +20,7 @@ internal const val DesktopActionRotationDurationMillis = 220
 internal const val DesktopActionScaleDurationMillis = 180
 internal const val DesktopPopoverEnterDurationMillis = 220
 
-internal fun desktopMagicBoxWidth(availableWidth: Dp): Dp = when (
-    launcherWindowWidthClass(availableWidth.value)
-) {
+internal fun desktopMagicBoxWidth(widthClass: LauncherWindowWidthClass): Dp = when (widthClass) {
     LauncherWindowWidthClass.MEDIUM -> 220.dp
     LauncherWindowWidthClass.EXPANDED -> 280.dp
     LauncherWindowWidthClass.EXTRA_WIDE -> 320.dp

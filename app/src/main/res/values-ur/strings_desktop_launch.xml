@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">ایپس کھولنے کا طریقہ…</string>
+    <string name="desktop_app_launch_window">ایپس کو ونڈو میں کھولیں</string>
+    <string name="desktop_app_launch_bubble">ایپس کو ایپ ببل میں کھولیں</string>
+    <string name="desktop_app_launch_full_screen">ایپس کو فل اسکرین میں کھولیں</string>
+    <string name="desktop_window_position">ونڈو کی جگہ</string>
+    <string name="desktop_window_standard">معیاری</string>
+    <string name="desktop_window_left">بائیں جانب کھولیں</string>
+    <string name="desktop_window_right">دائیں جانب کھولیں</string>
+    <string name="desktop_window_center">درمیان میں کھولیں</string>
+    <string name="desktop_window_upper_center">اوپر درمیان میں کھولیں</string>
+    <string name="desktop_window_bottom_center">نیچے درمیان میں کھولیں</string>
+    <string name="edit_dock_item">ڈاک آئٹم میں ترمیم کریں</string>
+</resources>

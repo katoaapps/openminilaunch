@@ -166,6 +166,7 @@ internal fun MagicBoxContent(
     collapsedCompanionHotkeyBarEnabled: Boolean = companionHotkeyBarEnabled,
     onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
+    launchAppTarget: ((LauncherTarget) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -1036,9 +1037,13 @@ internal fun MagicBoxContent(
     fun selectApp(app: LauncherTarget) {
         if (store.demoModeEnabled) {
             Toast.makeText(context, R.string.demo_preview_action, Toast.LENGTH_SHORT).show()
-        } else if (app is LauncherAppTarget && appBubbleFlow.opensAutomatically(app)) {
+        } else if (
+            launchAppTarget == null &&
+            app is LauncherAppTarget &&
+            appBubbleFlow.opensAutomatically(app)
+        ) {
             appBubbleFlow.launchInBubble(app)
-        } else if (actions.launchLauncherTarget(app)) {
+        } else if (launchAppTarget?.invoke(app) ?: actions.launchLauncherTarget(app)) {
             store.addSearchQuery("?${app.label}")
             dismiss()
         } else {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">অ্যাপ খোলার উপায়…</string>
+    <string name="desktop_app_launch_window">উইন্ডোতে অ্যাপ খুলুন</string>
+    <string name="desktop_app_launch_bubble">অ্যাপ বাবলে অ্যাপ খুলুন</string>
+    <string name="desktop_app_launch_full_screen">পূর্ণ স্ক্রিনে অ্যাপ খুলুন</string>
+    <string name="desktop_window_position">উইন্ডোর অবস্থান</string>
+    <string name="desktop_window_standard">স্ট্যান্ডার্ড</string>
+    <string name="desktop_window_left">বাম পাশে খুলুন</string>
+    <string name="desktop_window_right">ডান পাশে খুলুন</string>
+    <string name="desktop_window_center">মাঝখানে খুলুন</string>
+    <string name="desktop_window_upper_center">উপরের মাঝখানে খুলুন</string>
+    <string name="desktop_window_bottom_center">নিচের মাঝখানে খুলুন</string>
+    <string name="edit_dock_item">ডক আইটেম সম্পাদনা করুন</string>
+</resources>

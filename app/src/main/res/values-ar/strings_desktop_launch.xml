@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">فتح التطبيقات عبر…</string>
+    <string name="desktop_app_launch_window">فتح التطبيقات في نافذة</string>
+    <string name="desktop_app_launch_bubble">فتح التطبيقات في فقاعة تطبيق</string>
+    <string name="desktop_app_launch_full_screen">فتح التطبيقات بملء الشاشة</string>
+    <string name="desktop_window_position">موضع النافذة</string>
+    <string name="desktop_window_standard">قياسي</string>
+    <string name="desktop_window_left">فتح في الجانب الأيسر</string>
+    <string name="desktop_window_right">فتح في الجانب الأيمن</string>
+    <string name="desktop_window_center">فتح في الوسط</string>
+    <string name="desktop_window_upper_center">فتح في أعلى الوسط</string>
+    <string name="desktop_window_bottom_center">فتح في أسفل الوسط</string>
+    <string name="edit_dock_item">تعديل عنصر شريط التطبيقات</string>
+</resources>

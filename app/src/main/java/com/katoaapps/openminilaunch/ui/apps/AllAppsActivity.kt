@@ -128,6 +128,8 @@ internal fun AllAppsScreen(
     onSwipeDown: () -> Unit,
     embedded: Boolean = false,
     onAppLaunched: () -> Unit = {},
+    launchTarget: ((LauncherTarget) -> Boolean)? = null,
+    launchWindowTarget: ((LauncherAppTarget, DesktopWindowPlacement) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     val launcherAppsRevision by actions.launcherAppsRevision.collectAsState()
@@ -174,6 +176,7 @@ internal fun AllAppsScreen(
     val scope = rememberCoroutineScope()
     var managementTarget by remember { mutableStateOf<LauncherTarget?>(null) }
     var iconPickerTarget by remember { mutableStateOf<LauncherTarget?>(null) }
+    var windowPlacementTarget by remember { mutableStateOf<LauncherAppTarget?>(null) }
 
     LaunchedEffect(apps) {
         if (apps.isNotEmpty()) pagerState.scrollToPage(initialLauncherTargetsIndex(apps))
@@ -207,7 +210,8 @@ internal fun AllAppsScreen(
     val density = LocalDensity.current
 
     fun openApp(app: LauncherTarget) {
-        if (!actions.launchLauncherTarget(app)) {
+        val launched = launchTarget?.invoke(app) ?: actions.launchLauncherTarget(app)
+        if (!launched) {
             Toast.makeText(
                 context,
                 context.getString(
@@ -383,6 +387,16 @@ internal fun AllAppsScreen(
                 managementTarget = null
                 iconPickerTarget = target
             },
+            onWindowPosition = (target as? LauncherAppTarget)
+                ?.takeIf {
+                    launchWindowTarget != null && actions.supportsDesktopFreeformWindows()
+                }
+                ?.let { app ->
+                    {
+                        managementTarget = null
+                        windowPlacementTarget = app
+                    }
+                },
             onAppInfo = {
                 managementTarget = null
                 if (!actions.openLauncherTargetAppInfo(target)) {
@@ -393,6 +407,29 @@ internal fun AllAppsScreen(
                     ).show()
                 }
             },
+        )
+    }
+    windowPlacementTarget?.let { target ->
+        DesktopWindowPlacementDialog(
+            target = target,
+            displayLabel = launcherDiscoveryLabel(target, actions::appLabel),
+            actions = actions,
+            currentPlacement = store.desktopWindowPlacement(target.selectionKey),
+            onSelect = { placement ->
+                store.updateDesktopWindowPlacement(target.selectionKey, placement)
+                val launched = launchWindowTarget?.invoke(target, placement) == true
+                if (launched) {
+                    onAppLaunched()
+                    windowPlacementTarget = null
+                } else {
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.launcher_app_unavailable, target.label),
+                        Toast.LENGTH_LONG,
+                    ).show()
+                }
+            },
+            onDismiss = { windowPlacementTarget = null },
         )
     }
     iconPickerTarget?.let { target ->

@@ -36,6 +36,7 @@ import com.katoaapps.openminilaunch.model.AppFolderAnimationStyle
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherTarget
 import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
@@ -58,6 +59,7 @@ private const val HOME_LAYOUT_APPLY_FEEDBACK_MILLIS = 650L
 @Composable
 internal fun LauncherSettingsPage(
     store: LauncherStore,
+    actions: DeviceActions,
     onNavigate: (SettingsDestination) -> Unit,
     onHomeLayoutApplied: () -> Unit,
     goBack: () -> Unit,
@@ -86,8 +88,32 @@ internal fun LauncherSettingsPage(
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val desktopSupported = launcherWindowWidthClass(
-        configuration.screenWidthDp.toFloat(),
+        configuration.smallestScreenWidthDp.toFloat(),
     ).supportsDesktopHome()
+    val desktopLaunchOptions = buildList {
+        if (actions.supportsDesktopFreeformWindows()) {
+            add(
+                SettingsDropdownOption(
+                    DesktopAppLaunchMode.WINDOW,
+                    stringResource(R.string.desktop_app_launch_window),
+                ),
+            )
+        }
+        if (actions.supportsAppBubbles()) {
+            add(
+                SettingsDropdownOption(
+                    DesktopAppLaunchMode.APP_BUBBLE,
+                    stringResource(R.string.desktop_app_launch_bubble),
+                ),
+            )
+        }
+        add(
+            SettingsDropdownOption(
+                DesktopAppLaunchMode.FULL_SCREEN,
+                stringResource(R.string.desktop_app_launch_full_screen),
+            ),
+        )
+    }
     val languageSummary = if (SupportedAppLanguages.isSupportedByDevice()) {
         SupportedAppLanguages.selectedLanguageTag(context)?.let { selected ->
             SupportedAppLanguages.all.firstOrNull {
@@ -145,6 +171,18 @@ internal fun LauncherSettingsPage(
                     },
                 )
             }
+        }
+        if (store.homeLayoutStyle == HomeLayoutStyle.DESKTOP) {
+            SectionLabel(stringResource(R.string.home_layout_desktop))
+            val selectedLaunchMode = store.desktopAppLaunchMode
+                .takeIf { selected -> desktopLaunchOptions.any { it.value == selected } }
+                ?: DesktopAppLaunchMode.FULL_SCREEN
+            SettingsDropdownRow(
+                title = stringResource(R.string.desktop_app_launch_mode),
+                selectedValue = selectedLaunchMode,
+                options = desktopLaunchOptions,
+                onValueSelected = store::updateDesktopAppLaunchMode,
+            )
         }
         SectionLabel(stringResource(R.string.customize))
         SettingsRow(

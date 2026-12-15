@@ -57,6 +57,7 @@ class LauncherStore private constructor(context: Context) {
     private val appDiscoveryPreferences = AppDiscoveryPreferenceStore(prefs)
     private val appGridPreferences = AppGridPreferenceStore(prefs)
     private val homeLayoutPreferences = HomeLayoutPreferenceStore(prefs)
+    private val desktopWindowPlacements = DesktopWindowPlacementStore(prefs)
     private val appBubblePreferences = AppBubblePreferenceStore(prefs)
     private val privateContainerPreferences = PrivateContainerPreferenceStore(prefs)
     private val quickDrawerPreferences = QuickDrawerPreferenceStore(prefs)
@@ -178,6 +179,8 @@ class LauncherStore private constructor(context: Context) {
     val latestGitHubReleaseTag get() = updatePreferences.latestReleaseTag
     val includeAppShortcutsInDiscovery get() = appDiscoveryPreferences.includeAppShortcuts
     val homeLayoutStyle get() = homeLayoutPreferences.style
+    val desktopAppLaunchMode get() = homeLayoutPreferences.desktopAppLaunchMode
+    internal val savedDesktopWindowPlacements get() = desktopWindowPlacements.placements
     val classicHomeSlot get() = homeLayoutPreferences.classicHomeSlot
     val folderIndicatorStyle get() = appGridPreferences.folderIndicatorStyle
     val folderAnimationStyle get() = appGridPreferences.folderAnimationStyle
@@ -339,7 +342,8 @@ class LauncherStore private constructor(context: Context) {
     fun pruneLauncherTargets(shouldRemove: (String) -> Boolean): Boolean {
         val selectionsChanged = launcherSelections.pruneLauncherTargets(shouldRemove)
         val iconsChanged = launcherIconOverrides.prune(shouldRemove)
-        return selectionsChanged || iconsChanged
+        val windowPlacementsChanged = desktopWindowPlacements.prune(shouldRemove)
+        return selectionsChanged || iconsChanged || windowPlacementsChanged
     }
 
     fun setAppIconOverride(selectionKey: String, override: LauncherIconOverride?) {
@@ -348,6 +352,22 @@ class LauncherStore private constructor(context: Context) {
 
     internal fun replaceAppIconOverrides(overrides: Map<String, LauncherIconOverride>) {
         launcherIconOverrides.replace(overrides)
+    }
+
+    fun desktopWindowPlacement(selectionKey: String): DesktopWindowPlacement =
+        desktopWindowPlacements.placement(selectionKey)
+
+    fun updateDesktopWindowPlacement(
+        selectionKey: String,
+        placement: DesktopWindowPlacement,
+    ) {
+        desktopWindowPlacements.set(selectionKey, placement)
+    }
+
+    internal fun replaceDesktopWindowPlacements(
+        placements: Map<String, DesktopWindowPlacement>,
+    ) {
+        desktopWindowPlacements.replace(placements)
     }
 
     fun confirmSystemDefaultsForUnselectedShortcuts() {
@@ -476,6 +496,10 @@ class LauncherStore private constructor(context: Context) {
 
     fun updateOpenSoftwareKeyboardOnDesktopHome(enabled: Boolean) {
         generalPreferences.updateOpenSoftwareKeyboardOnDesktopHome(enabled)
+    }
+
+    fun updateDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
+        homeLayoutPreferences.updateDesktopAppLaunchMode(mode)
     }
 
     internal fun updateLauncherKeyboardPreferences(preferences: LauncherKeyboardPreferences) {
@@ -681,8 +705,10 @@ class LauncherStore private constructor(context: Context) {
         useSystemHomeWallpaper,
         iconAppearance,
         appIconOverrides,
+        savedDesktopWindowPlacements,
         fontAppearance,
         homeLayoutStyle,
+        desktopAppLaunchMode,
         classicHomeSlot,
         folderIndicatorStyle,
         folderAnimationStyle,
@@ -703,6 +729,7 @@ class LauncherStore private constructor(context: Context) {
         appearancePreferences.reset()
         iconAppearancePreferences.reset()
         launcherIconOverrides.clear()
+        desktopWindowPlacements.clear()
         fontAppearancePreferences.reset()
         homeLayoutPreferences.reset()
         appGridPreferences.reset()

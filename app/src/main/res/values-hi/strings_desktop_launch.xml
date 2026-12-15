@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">ऐप खोलने का तरीका…</string>
+    <string name="desktop_app_launch_window">ऐप को विंडो में खोलें</string>
+    <string name="desktop_app_launch_bubble">ऐप को ऐप बबल में खोलें</string>
+    <string name="desktop_app_launch_full_screen">ऐप को फ़ुल स्क्रीन में खोलें</string>
+    <string name="desktop_window_position">विंडो की जगह</string>
+    <string name="desktop_window_standard">मानक</string>
+    <string name="desktop_window_left">बाईं ओर खोलें</string>
+    <string name="desktop_window_right">दाईं ओर खोलें</string>
+    <string name="desktop_window_center">बीच में खोलें</string>
+    <string name="desktop_window_upper_center">ऊपर बीच में खोलें</string>
+    <string name="desktop_window_bottom_center">नीचे बीच में खोलें</string>
+    <string name="edit_dock_item">डॉक आइटम संपादित करें</string>
+</resources>

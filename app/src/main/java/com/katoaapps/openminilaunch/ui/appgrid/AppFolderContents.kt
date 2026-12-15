@@ -1,6 +1,9 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.katoaapps.openminilaunch.ui.appgrid
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,6 +88,7 @@ internal fun AppFolderContentsSurface(
     actions: DeviceActions,
     isPaused: (LauncherTarget) -> Boolean,
     onTarget: (LauncherTarget) -> Unit,
+    onTargetLongClick: ((LauncherTarget) -> Unit)? = null,
     onAppearanceChange: (customName: String?, colorMode: AppFolderColorMode, colorArgb: Int?) -> Unit,
     onEdit: () -> Unit,
     onDismiss: () -> Unit,
@@ -206,12 +210,25 @@ internal fun AppFolderContentsSurface(
                 ) {
                     itemsIndexed(targets, key = { _, target -> target.selectionKey }) { index, target ->
                         AnimatedFolderEntry(style = animationStyle, index = index) {
-                            Column(
-                                Modifier.fillMaxWidth()
-                                    .clickable {
+                            val targetModifier = if (onTargetLongClick == null) {
+                                Modifier.clickable {
+                                    commitAppearance()
+                                    onTarget(target)
+                                }
+                            } else {
+                                Modifier.combinedClickable(
+                                    onClick = {
                                         commitAppearance()
                                         onTarget(target)
-                                    }
+                                    },
+                                    onLongClick = {
+                                        commitAppearance()
+                                        onTargetLongClick(target)
+                                    },
+                                )
+                            }
+                            Column(
+                                targetModifier.fillMaxWidth()
                                     .padding(horizontal = Dimens.dp4, vertical = Dimens.dp8),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {

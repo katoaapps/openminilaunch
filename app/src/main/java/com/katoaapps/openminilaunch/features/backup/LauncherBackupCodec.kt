@@ -14,6 +14,8 @@ import com.katoaapps.openminilaunch.model.AppFolderColorMode
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FontSource
 import com.katoaapps.openminilaunch.model.IconAppearance
@@ -344,6 +346,11 @@ internal object LauncherBackupCodec {
                 )
             }
         })
+        put("desktopWindowPlacements", JSONObject().apply {
+            layout.desktopWindowPlacements.forEach { (selectionKey, placement) ->
+                put(selectionKey, placement.name)
+            }
+        })
     }
 
     private fun decodeLauncher(json: JSONObject): LauncherBackupLayout {
@@ -382,6 +389,8 @@ internal object LauncherBackupCodec {
             drawerTargets = json.optJSONArray("drawerTargets").safeTargets(),
             libraryShortcutTargets = json.optJSONArray("libraryShortcutTargets").safeTargets(),
             iconOverrides = json.optJSONObject("iconOverrides").launcherIconOverrides(),
+            desktopWindowPlacements = json.optJSONObject("desktopWindowPlacements")
+                .desktopWindowPlacements(),
         )
     }
 
@@ -490,12 +499,14 @@ internal object LauncherBackupCodec {
             settings.folderIndicatorStyle != null ||
             settings.folderAnimationStyle != null ||
             settings.homeLayoutStyle != null ||
+            settings.desktopAppLaunchMode != null ||
             settings.classicHomeSlot != null
         ) {
             put("appGrid", JSONObject().apply {
                 settings.folderIndicatorStyle?.let { put("folderIndicatorStyle", it.name) }
                 settings.folderAnimationStyle?.let { put("folderAnimationStyle", it.name) }
                 settings.homeLayoutStyle?.let { put("homeLayoutStyle", it.name) }
+                settings.desktopAppLaunchMode?.let { put("desktopAppLaunchMode", it.name) }
                 settings.classicHomeSlot?.let { putNullable("classicHomeSlot", it.slot?.name) }
             })
         }
@@ -666,6 +677,8 @@ internal object LauncherBackupCodec {
                 ?.enumValueOrNull<AppFolderAnimationStyle>("folderAnimationStyle"),
             homeLayoutStyle = appGrid
                 ?.enumValueOrNull<HomeLayoutStyle>("homeLayoutStyle"),
+            desktopAppLaunchMode = appGrid
+                ?.enumValueOrNull<DesktopAppLaunchMode>("desktopAppLaunchMode"),
             classicHomeSlot = appGrid
                 ?.takeIf { it.has("classicHomeSlot") }
                 ?.let { grid ->
@@ -775,6 +788,26 @@ internal object LauncherBackupCodec {
             }
         }
     }
+
+    private fun JSONObject?.desktopWindowPlacements(): Map<String, DesktopWindowPlacement> =
+        buildMap {
+            val source = this@desktopWindowPlacements ?: return@buildMap
+            val keys = source.keys()
+            while (keys.hasNext() && size < MAX_TARGETS) {
+                val rawSelectionKey = keys.next()
+                val selectionKey = rawSelectionKey.safeText(MAX_TARGET_LENGTH)
+                val placement = runCatching {
+                    enumValueOf<DesktopWindowPlacement>(source.optString(rawSelectionKey))
+                }.getOrNull()
+                if (
+                    selectionKey.isNotBlank() &&
+                    placement != null &&
+                    placement != DesktopWindowPlacement.STANDARD
+                ) {
+                    put(selectionKey, placement)
+                }
+            }
+        }
 
     private inline fun <reified T : Enum<T>> JSONObject.enumValue(key: String, fallback: T): T =
         runCatching { enumValueOf<T>(optString(key)) }.getOrDefault(fallback)

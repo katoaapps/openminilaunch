@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">Buka aplikasi melalui…</string>
+    <string name="desktop_app_launch_window">Buka aplikasi di jendela</string>
+    <string name="desktop_app_launch_bubble">Buka aplikasi di gelembung aplikasi</string>
+    <string name="desktop_app_launch_full_screen">Buka aplikasi dalam layar penuh</string>
+    <string name="desktop_window_position">Posisi jendela</string>
+    <string name="desktop_window_standard">Standar</string>
+    <string name="desktop_window_left">Buka di sisi kiri</string>
+    <string name="desktop_window_right">Buka di sisi kanan</string>
+    <string name="desktop_window_center">Buka di tengah</string>
+    <string name="desktop_window_upper_center">Buka di tengah atas</string>
+    <string name="desktop_window_bottom_center">Buka di tengah bawah</string>
+    <string name="edit_dock_item">Edit item dok</string>
+</resources>

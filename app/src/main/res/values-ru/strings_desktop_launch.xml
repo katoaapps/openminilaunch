@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">Открывать приложения через…</string>
+    <string name="desktop_app_launch_window">Открывать приложения в окне</string>
+    <string name="desktop_app_launch_bubble">Открывать приложения в пузыре</string>
+    <string name="desktop_app_launch_full_screen">Открывать приложения на весь экран</string>
+    <string name="desktop_window_position">Положение окна</string>
+    <string name="desktop_window_standard">Стандартное</string>
+    <string name="desktop_window_left">Открыть слева</string>
+    <string name="desktop_window_right">Открыть справа</string>
+    <string name="desktop_window_center">Открыть по центру</string>
+    <string name="desktop_window_upper_center">Открыть сверху по центру</string>
+    <string name="desktop_window_bottom_center">Открыть снизу по центру</string>
+    <string name="edit_dock_item">Изменить элемент док-панели</string>
+</resources>

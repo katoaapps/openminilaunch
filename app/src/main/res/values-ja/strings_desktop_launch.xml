@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">アプリの開き方…</string>
+    <string name="desktop_app_launch_window">ウィンドウでアプリを開く</string>
+    <string name="desktop_app_launch_bubble">アプリバブルでアプリを開く</string>
+    <string name="desktop_app_launch_full_screen">全画面でアプリを開く</string>
+    <string name="desktop_window_position">ウィンドウの位置</string>
+    <string name="desktop_window_standard">標準</string>
+    <string name="desktop_window_left">左側で開く</string>
+    <string name="desktop_window_right">右側で開く</string>
+    <string name="desktop_window_center">中央で開く</string>
+    <string name="desktop_window_upper_center">上中央で開く</string>
+    <string name="desktop_window_bottom_center">下中央で開く</string>
+    <string name="edit_dock_item">ドック項目を編集</string>
+</resources>

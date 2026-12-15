@@ -1,8 +1,9 @@
 package com.katoaapps.openminilaunch.model
 
 /**
- * Mink's presentation classes follow the current window, not the physical device model.
- * A foldable or tablet can therefore move between classes during folding, rotation, or resize.
+ * Mink's Desktop form-factor classes follow the smallest available window dimension, not a
+ * physical device model. This keeps a device in one class across portrait/landscape rotation while
+ * still allowing folding and window resizing to change its class.
  */
 internal enum class LauncherWindowWidthClass {
     COMPACT,
@@ -13,7 +14,7 @@ internal enum class LauncherWindowWidthClass {
 
 internal fun launcherWindowWidthClass(widthDp: Float): LauncherWindowWidthClass = when {
     widthDp < 600f -> LauncherWindowWidthClass.COMPACT
-    widthDp < 840f -> LauncherWindowWidthClass.MEDIUM
+    widthDp < 875f -> LauncherWindowWidthClass.MEDIUM
     widthDp < 1_200f -> LauncherWindowWidthClass.EXPANDED
     else -> LauncherWindowWidthClass.EXTRA_WIDE
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">앱 열기 방식…</string>
+    <string name="desktop_app_launch_window">창에서 앱 열기</string>
+    <string name="desktop_app_launch_bubble">앱 버블에서 앱 열기</string>
+    <string name="desktop_app_launch_full_screen">전체 화면으로 앱 열기</string>
+    <string name="desktop_window_position">창 위치</string>
+    <string name="desktop_window_standard">표준</string>
+    <string name="desktop_window_left">왼쪽에 열기</string>
+    <string name="desktop_window_right">오른쪽에 열기</string>
+    <string name="desktop_window_center">가운데에 열기</string>
+    <string name="desktop_window_upper_center">위쪽 가운데에 열기</string>
+    <string name="desktop_window_bottom_center">아래쪽 가운데에 열기</string>
+    <string name="edit_dock_item">도크 항목 편집</string>
+</resources>

@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.apps.AllAppsScreen
 import com.katoaapps.openminilaunch.ui.theme.Dimens
@@ -132,6 +133,20 @@ internal fun DesktopHomeOverlayLayer(
                                     onSwipeDown = onDismiss,
                                     embedded = true,
                                     onAppLaunched = onDismiss,
+                                    launchTarget = { target ->
+                                        actions.launchDesktopTarget(
+                                            target,
+                                            store.desktopAppLaunchMode,
+                                            store.desktopWindowPlacement(target.selectionKey),
+                                        )
+                                    },
+                                    launchWindowTarget = { target, placement ->
+                                        actions.launchDesktopTarget(
+                                            target,
+                                            DesktopAppLaunchMode.WINDOW,
+                                            placement,
+                                        )
+                                    },
                                 )
                             } else {
                                 DesktopPopoverLoadingIndicator()

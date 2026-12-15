@@ -7,10 +7,11 @@ import org.junit.Test
 
 class LauncherWindowWidthClassTest {
     @Test
-    fun classifiesCurrentWindowAtEachMinkBreakpoint() {
+    fun classifiesDesktopFormFactorAtEachMinkBreakpoint() {
         assertEquals(LauncherWindowWidthClass.COMPACT, launcherWindowWidthClass(599f))
         assertEquals(LauncherWindowWidthClass.MEDIUM, launcherWindowWidthClass(600f))
-        assertEquals(LauncherWindowWidthClass.EXPANDED, launcherWindowWidthClass(840f))
+        assertEquals(LauncherWindowWidthClass.MEDIUM, launcherWindowWidthClass(874f))
+        assertEquals(LauncherWindowWidthClass.EXPANDED, launcherWindowWidthClass(875f))
         assertEquals(LauncherWindowWidthClass.EXTRA_WIDE, launcherWindowWidthClass(1_200f))
     }
 

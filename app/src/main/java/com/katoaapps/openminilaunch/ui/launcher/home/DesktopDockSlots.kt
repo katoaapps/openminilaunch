@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.appgrid.backgroundColor
 import com.katoaapps.openminilaunch.ui.components.minkBuiltInIconTint
@@ -104,17 +105,30 @@ internal fun DesktopDockSlots(
                                 actions = actions,
                                 openDrawer = onOpenDrawer,
                                 onPausedApp = onPausedApp,
+                                launchTarget = { target ->
+                                    actions.launchDesktopTarget(
+                                        target,
+                                        store.desktopAppLaunchMode,
+                                        store.desktopWindowPlacement(target.selectionKey),
+                                    )
+                                },
                             )
                         },
                         onLongClick = {
-                            performAppGridSlotActivation(
-                                activation = resolved.longPressActivation(demoModeEnabled),
-                                resolvedSlot = resolved,
-                                interactionState = interactionState,
-                                actions = actions,
-                                openDrawer = onOpenDrawer,
-                                onPausedApp = onPausedApp,
-                            )
+                            val assignedTarget = resolved.assignedTarget
+                            if (!demoModeEnabled && resolved.folder == null && assignedTarget != null) {
+                                interactionState.managingTarget = assignedTarget
+                                interactionState.managingSlot = slot
+                            } else {
+                                performAppGridSlotActivation(
+                                    activation = resolved.longPressActivation(demoModeEnabled),
+                                    resolvedSlot = resolved,
+                                    interactionState = interactionState,
+                                    actions = actions,
+                                    openDrawer = onOpenDrawer,
+                                    onPausedApp = onPausedApp,
+                                )
+                            }
                         },
                     ),
                 contentAlignment = Alignment.Center,
@@ -144,5 +158,15 @@ internal fun DesktopDockSlots(
         launcherShortcutsRevision = launcherShortcutsRevision,
         onPausedApp = onPausedApp,
         folderPresentation = AppGridFolderPresentation.DESKTOP_COMPACT,
+        launchTarget = { target ->
+            actions.launchDesktopTarget(
+                target,
+                store.desktopAppLaunchMode,
+                store.desktopWindowPlacement(target.selectionKey),
+            )
+        },
+        launchWindowTarget = { target, placement ->
+            actions.launchDesktopTarget(target, DesktopAppLaunchMode.WINDOW, placement)
+        },
     )
 }
