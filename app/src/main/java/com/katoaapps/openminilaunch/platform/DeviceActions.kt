@@ -778,12 +778,15 @@ class DeviceActions(private val context: Context) {
         ConversationNotificationStore.notificationAccessSettingsIntent(),
     )
 
-    fun expandNotificationShade() {
-        runCatching {
-            val statusBar = context.getSystemService("statusbar")
-            statusBar.javaClass.getMethod("expandNotificationsPanel").invoke(statusBar)
-        }
-    }
+    fun expandNotificationShade(): Boolean = expandStatusBarPanel("expandNotificationsPanel")
+
+    fun expandSystemControlPanel(): Boolean = expandStatusBarPanel("expandSettingsPanel")
+
+    private fun expandStatusBarPanel(methodName: String): Boolean = runCatching {
+        val statusBar = context.getSystemService("statusbar")
+        statusBar.javaClass.getMethod(methodName).invoke(statusBar)
+        true
+    }.getOrDefault(false)
 
     private fun canResolve(intent: Intent): Boolean = intent.resolveActivity(context.packageManager) != null
 

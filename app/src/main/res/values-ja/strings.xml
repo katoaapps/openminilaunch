@@ -554,6 +554,7 @@
     <string name="permissions">権限</string>
     <string name="settings_permissions_summary">プライベートデバイスへのアクセスを 1 か所で管理</string>
     <string name="system_settings">システム設定</string>
+    <string name="system_controls">システム コントロール</string>
     <string name="settings_system_summary">Android デバイスの設定を開く</string>
     <string name="about">について</string>
     <string name="settings_about_summary">ヘルプ、法的情報、チュートリアル</string>

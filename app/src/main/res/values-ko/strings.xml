@@ -554,6 +554,7 @@
     <string name="permissions">권한</string>
     <string name="settings_permissions_summary">한 곳에서 개인 장치 액세스를 관리하세요</string>
     <string name="system_settings">시스템 설정</string>
+    <string name="system_controls">시스템 제어</string>
     <string name="settings_system_summary">Android 기기 설정 열기</string>
     <string name="about">소개</string>
     <string name="settings_about_summary">도움말, 법률 정보 및 튜토리얼</string>

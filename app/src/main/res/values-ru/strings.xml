@@ -554,6 +554,7 @@
     <string name="permissions">Разрешения</string>
     <string name="settings_permissions_summary">Управляйте доступом к частным устройствам в одном месте</string>
     <string name="system_settings">Системные настройки</string>
+    <string name="system_controls">Системные элементы управления</string>
     <string name="settings_system_summary">Открыть настройки устройства Android</string>
     <string name="about">О</string>
     <string name="settings_about_summary">Помощь, юридическая информация и руководство</string>

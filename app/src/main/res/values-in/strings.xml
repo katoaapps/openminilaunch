@@ -554,6 +554,7 @@
     <string name="permissions">Izin</string>
     <string name="settings_permissions_summary">Kelola akses perangkat pribadi di satu tempat</string>
     <string name="system_settings">Setelan sistem</string>
+    <string name="system_controls">Kontrol sistem</string>
     <string name="settings_system_summary">Buka setelan perangkat Android</string>
     <string name="about">Tentang</string>
     <string name="settings_about_summary">Bantuan, informasi hukum dan tutorial</string>

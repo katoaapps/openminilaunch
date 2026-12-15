@@ -554,6 +554,7 @@
     <string name="permissions">Permissões</string>
     <string name="settings_permissions_summary">Gerencie o acesso a dispositivos privados em um só lugar</string>
     <string name="system_settings">Configurações do sistema</string>
+    <string name="system_controls">Controles do sistema</string>
     <string name="settings_system_summary">Abrir as configurações do dispositivo Android</string>
     <string name="about">Sobre</string>
     <string name="settings_about_summary">Ajuda, informações legais e tutorial</string>

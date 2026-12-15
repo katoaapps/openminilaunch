@@ -31,7 +31,6 @@ import com.katoaapps.openminilaunch.ui.theme.Dimens
 import com.katoaapps.openminilaunch.ui.updates.GitHubUpdateDialog
 import com.katoaapps.openminilaunch.ui.wellbeing.MinkPausedAppDialog
 import com.katoaapps.openminilaunch.ui.wellbeing.rememberMinkAppAccessState
-import com.katoaapps.openminilaunch.ui.widgets.WidgetPage
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -112,7 +111,7 @@ internal fun HomeScreen(
     var launcherKeyboardVisible by remember { mutableStateOf(false) }
     var magicBoxFocusRearmToken by remember { mutableIntStateOf(0) }
     var keyboardDismissRequestToken by remember { mutableIntStateOf(0) }
-    var desktopWidgetsOpen by remember(desktopLayout) { mutableStateOf(false) }
+    val desktopHomeState = rememberDesktopHomeState(desktopLayout)
     var showLockDisclosure by remember { mutableStateOf(false) }
     var showUpdateConfirmation by remember { mutableStateOf(false) }
     var pausedAppPackage by remember { mutableStateOf<String?>(null) }
@@ -142,6 +141,9 @@ internal fun HomeScreen(
         if (actions.isLockServiceEnabled()) actions.lockDevice()
     }
     LaunchedEffect(magicExpanded) { onMagicExpandedChange(magicExpanded) }
+    LaunchedEffect(magicExpanded, desktopLayout) {
+        if (desktopLayout && magicExpanded) desktopHomeState.dismissLayer()
+    }
     LaunchedEffect(quickDrawerTourRequestToken, classicLayout) {
         if (quickDrawerTourRequestToken > 0L && !classicLayout) {
             keyboardDismissRequestToken++
@@ -193,7 +195,8 @@ internal fun HomeScreen(
 
     Box(
         Modifier.fillMaxSize().openConversationCenterOnShiftEnter(
-            enabled = homeKeyboardInputEnabled && !classicUiState.conversationsActive,
+            enabled = homeKeyboardInputEnabled && !classicUiState.conversationsActive &&
+                !desktopHomeState.layerActive,
             onOpen = openConversations,
         ),
     ) {
@@ -203,11 +206,13 @@ internal fun HomeScreen(
                 .homePaneGestures(
                     magicExpanded = magicExpanded,
                     verticalGesturesEnabled = !minkSpacePresentation.isExpanded &&
-                        (!classicLayout || classicUiState.verticalGesturesEnabled),
+                        (!classicLayout || classicUiState.verticalGesturesEnabled) &&
+                        !desktopHomeState.layerActive,
                     // Classic folder grids own scrolling and route their reached-edge gestures
                     // locally. Quick Apps still uses this Home-level detector.
                     observeVerticalGesturesBeforeChildren = false,
-                    horizontalGesturesEnabled = !minkSpacePresentation.isExpanded,
+                    horizontalGesturesEnabled = !minkSpacePresentation.isExpanded &&
+                        !desktopHomeState.layerActive,
                     onPaneInteracted = onPaneInteracted,
                     onHorizontalDrag = onHorizontalDrag,
                     onHorizontalDragFinished = onHorizontalDragFinished,
@@ -285,73 +290,35 @@ internal fun HomeScreen(
                     ),
             ) {
                 if (desktopLayout) {
-                    Column(Modifier.fillMaxSize()) {
-                        DesktopStatusBar(
-                            store = store,
-                            actions = actions,
-                            minkStatusActive = minkStatusActive,
-                            updateAvailable = updateAvailable,
-                            onMinkDay = openMinkDay,
-                            onUpdate = { showUpdateConfirmation = true },
-                            onNotifications = actions::expandNotificationShade,
-                            onConversations = openConversations,
-                        )
-                        Box(
-                            Modifier.fillMaxWidth().weight(1f)
-                                .navigationBarsPadding()
-                                .padding(
-                                    bottom = DesktopTaskbarHeight +
-                                        DesktopTaskbarBottomPadding + desktopKeyboardLift,
-                                ),
-                        ) {
-                            if (desktopWidgetsOpen) {
-                                WidgetPage(
-                                    store = store,
-                                    actions = actions,
-                                    goHome = { desktopWidgetsOpen = false },
-                                    embedded = true,
-                                )
-                            } else {
-                                HomeFocusPanel(
-                                    store = store,
-                                    actions = actions,
-                                    appAccessState = appAccessState,
-                                    qwertyHome = qwertyHome,
-                                    expandToAvailableHeight = true,
-                                    availableHeight = desktopCanvasHeight,
-                                    focusPanelHeight = desktopCanvasHeight,
-                                    todoJumpToken = todoJumpToken,
-                                    minkSpacePresentation = minkSpacePresentation,
-                                    openTodos = openTodos,
-                                    openVCardSettings = openVCardSettings,
-                                    openMinkSpaceSettings = {
-                                        openSettings(SettingsDestination.MINK_SPACE)
-                                    },
-                                    onTodoCenterChanged = { widgetCenter = it },
-                                    onPausedApp = { pausedAppPackage = it },
-                                    onOpenDrawer = {
-                                        keyboardDismissRequestToken++
-                                        drawerOpen = true
-                                    },
-                                    active = true,
-                                    showAppGrid = false,
-                                )
-                            }
-                        }
-                    }
-                    DesktopTaskbar(
+                    DesktopHomeScaffold(
                         store = store,
                         actions = actions,
+                        state = desktopHomeState,
                         appAccessState = appAccessState,
-                        magicBoxWidth = desktopMagicWidth,
+                        minkStatusActive = minkStatusActive,
+                        updateAvailable = updateAvailable,
+                        qwertyHome = qwertyHome,
+                        canvasHeight = desktopCanvasHeight,
                         keyboardLift = desktopKeyboardLift,
+                        magicBoxWidth = desktopMagicWidth,
+                        todoJumpToken = todoJumpToken,
+                        minkSpacePresentation = minkSpacePresentation,
+                        onMinkDay = openMinkDay,
+                        onUpdate = { showUpdateConfirmation = true },
+                        onConversations = openConversations,
+                        openTodos = openTodos,
+                        openVCardSettings = openVCardSettings,
+                        openMinkSpaceSettings = {
+                            openSettings(SettingsDestination.MINK_SPACE)
+                        },
+                        onTodoCenterChanged = { widgetCenter = it },
+                        onPausedApp = { pausedAppPackage = it },
                         onOpenDrawer = {
-                            keyboardDismissRequestToken++
                             drawerOpen = true
                         },
-                        onOpenWidgets = { desktopWidgetsOpen = !desktopWidgetsOpen },
-                        onPausedApp = { pausedAppPackage = it },
-                        modifier = Modifier.align(Alignment.BottomCenter),
+                        onDismissKeyboard = {
+                            keyboardDismissRequestToken++
+                        },
                     )
                 } else {
                     Column(Modifier.fillMaxSize()) {
@@ -642,18 +609,6 @@ internal fun shouldReserveDockedMinkKeyboard(
     keyboardInputEnabled &&
     autoOpenKeyboardOnHome &&
     useMinkKeyboard
-
-/** Keeps the complete Desktop shelf above whichever software keyboard currently owns the bottom. */
-internal fun desktopTaskbarKeyboardLift(
-    desktopLayout: Boolean,
-    imeBottom: Dp,
-    navigationBottom: Dp,
-    dockedMinkKeyboardHeight: Dp,
-): Dp {
-    if (!desktopLayout) return 0.dp
-    val systemKeyboardHeight = (imeBottom - navigationBottom).coerceAtLeast(0.dp)
-    return maxOf(dockedMinkKeyboardHeight, systemKeyboardHeight)
-}
 
 /** A bottom-aligned Mink panel stays above whichever keyboard owns the lower screen. */
 internal fun homeSoftInputReservationHeight(

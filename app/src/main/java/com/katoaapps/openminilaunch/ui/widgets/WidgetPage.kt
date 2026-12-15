@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -71,6 +73,7 @@ internal fun WidgetPage(
     actions: DeviceActions,
     goHome: () -> Unit,
     embedded: Boolean = false,
+    showCloseAction: Boolean = false,
     horizontalDragHandler: WidgetHorizontalDragHandler? = null,
 ) {
     val context = LocalContext.current
@@ -228,6 +231,11 @@ internal fun WidgetPage(
                     }
                 },
             ) { Icon(Icons.Default.Add, stringResource(R.string.add_widget)) }
+            if (showCloseAction) {
+                IconButton(onClick = goHome) {
+                    Icon(Icons.Default.Close, stringResource(R.string.close))
+                }
+            }
         }
 
         if (store.widgetEntries.isEmpty()) {

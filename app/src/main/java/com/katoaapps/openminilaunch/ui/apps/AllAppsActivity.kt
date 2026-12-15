@@ -126,6 +126,8 @@ internal fun AllAppsScreen(
     actions: DeviceActions,
     onClose: () -> Unit,
     onSwipeDown: () -> Unit,
+    embedded: Boolean = false,
+    onAppLaunched: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val launcherAppsRevision by actions.launcherAppsRevision.collectAsState()
@@ -214,6 +216,8 @@ internal fun AllAppsScreen(
                 ),
                 Toast.LENGTH_LONG,
             ).show()
+        } else {
+            onAppLaunched()
         }
     }
 
@@ -248,7 +252,10 @@ internal fun AllAppsScreen(
             ),
         ) {
             Column(
-                Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+                Modifier.fillMaxSize().then(
+                    if (embedded) Modifier
+                    else Modifier.statusBarsPadding().navigationBarsPadding()
+                ),
             ) {
             Row(
                 Modifier.fillMaxWidth().height(if (compact) Dimens.dp48 else Dimens.dp64)

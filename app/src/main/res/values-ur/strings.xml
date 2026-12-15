@@ -554,6 +554,7 @@
     <string name="permissions">اجازتیں</string>
     <string name="settings_permissions_summary">ایک جگہ پر نجی ڈیوائس تک رسائی کا نظم کریں۔</string>
     <string name="system_settings">سسٹم کی ترتیبات</string>
+    <string name="system_controls">سسٹم کنٹرولز</string>
     <string name="settings_system_summary">Android ڈیوائس کی ترتیبات کھولیں</string>
     <string name="about">کے بارے میں</string>
     <string name="settings_about_summary">مدد، قانونی معلومات اور سبق</string>

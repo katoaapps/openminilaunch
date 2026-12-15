@@ -554,6 +554,7 @@
     <string name="permissions">الأذونات</string>
     <string name="settings_permissions_summary">إدارة الوصول إلى الأجهزة الخاصة في مكان واحد</string>
     <string name="system_settings">إعدادات النظام</string>
+    <string name="system_controls">عناصر تحكم النظام</string>
     <string name="settings_system_summary">فتح إعدادات جهاز Android</string>
     <string name="about">حول</string>
     <string name="settings_about_summary">المساعدة والمعلومات القانونية والبرنامج التعليمي</string>

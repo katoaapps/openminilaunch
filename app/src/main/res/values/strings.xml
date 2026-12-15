@@ -640,6 +640,7 @@
     <string name="permissions">Permissions</string>
     <string name="settings_permissions_summary">Manage private device access in one place</string>
     <string name="system_settings">System Settings</string>
+    <string name="system_controls">System controls</string>
     <string name="settings_system_summary">Open Android device settings</string>
     <string name="about">About</string>
     <string name="settings_about_summary">Help, legal information and tutorial</string>
