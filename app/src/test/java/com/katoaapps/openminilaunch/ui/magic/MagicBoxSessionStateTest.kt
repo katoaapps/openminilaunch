@@ -5,6 +5,7 @@ import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -50,5 +51,23 @@ class MagicBoxSessionStateTest {
 
         state.dismissMessageHandoffConfirmation()
         assertFalse(state.messageHandoffConfirmationVisible)
+    }
+
+    @Test fun companionHotkeyRequestsAreDistinctAndConsumedBySerial() {
+        val state = MagicBoxSessionState.empty()
+
+        state.requestCompanionHotkey('@')
+        val first = checkNotNull(state.companionHotkeyRequestState.value)
+        assertEquals('@', first.trigger)
+
+        state.requestCompanionHotkey('@')
+        val second = checkNotNull(state.companionHotkeyRequestState.value)
+        assertTrue(second.serial > first.serial)
+
+        state.consumeCompanionHotkeyRequest(first.serial)
+        assertEquals(second, state.companionHotkeyRequestState.value)
+
+        state.consumeCompanionHotkeyRequest(second.serial)
+        assertNull(state.companionHotkeyRequestState.value)
     }
 }

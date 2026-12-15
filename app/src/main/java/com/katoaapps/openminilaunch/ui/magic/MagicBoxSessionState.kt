@@ -35,6 +35,9 @@ internal class MagicBoxSessionState private constructor(
     val expandedState: MutableState<Boolean> = mutableStateOf(expanded)
     val featureTourRequestState: MutableState<Boolean> = mutableStateOf(false)
     val messageHandoffConfirmationVisibleState: MutableState<Boolean> = mutableStateOf(false)
+    internal val companionHotkeyRequestState: MutableState<CompanionHotkeyRequest?> =
+        mutableStateOf(null)
+    private var companionHotkeyRequestSerial: Long = 0L
 
     val expanded: Boolean
         get() = expandedState.value
@@ -48,6 +51,21 @@ internal class MagicBoxSessionState private constructor(
 
     fun dismissMessageHandoffConfirmation() {
         messageHandoffConfirmationVisibleState.value = false
+    }
+
+    /** Routes a companion MinkBar key through the mounted Magic Box instead of duplicating it. */
+    fun requestCompanionHotkey(trigger: Char) {
+        companionHotkeyRequestSerial += 1L
+        companionHotkeyRequestState.value = CompanionHotkeyRequest(
+            trigger = trigger,
+            serial = companionHotkeyRequestSerial,
+        )
+    }
+
+    internal fun consumeCompanionHotkeyRequest(serial: Long) {
+        if (companionHotkeyRequestState.value?.serial == serial) {
+            companionHotkeyRequestState.value = null
+        }
     }
 
     /** Starts a message draft with the person already selected by another Mink surface. */
@@ -170,6 +188,11 @@ internal class MagicBoxSessionState private constructor(
         )
     }
 }
+
+internal data class CompanionHotkeyRequest(
+    val trigger: Char,
+    val serial: Long,
+)
 
 @Composable
 internal fun rememberMagicBoxSessionState(

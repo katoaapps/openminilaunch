@@ -1438,6 +1438,15 @@ internal fun MagicBoxContent(
         refocus()
     }
 
+    val companionHotkeyRequest = sessionState?.companionHotkeyRequestState?.value
+    LaunchedEffect(companionHotkeyRequest?.serial, showCompanionHotkeyBar) {
+        val request = companionHotkeyRequest ?: return@LaunchedEffect
+        if (showCompanionHotkeyBar) {
+            handleCompanionHotkey(request.trigger)
+        }
+        sessionState.consumeCompanionHotkeyRequest(request.serial)
+    }
+
     BackHandler(enabled = (expanded || showLauncherKeyboard) && !featureTourActive) {
         if (!todoCompletionPending) {
             if (showLauncherKeyboard) minimizeMinkKeyboard() else requestDismiss()

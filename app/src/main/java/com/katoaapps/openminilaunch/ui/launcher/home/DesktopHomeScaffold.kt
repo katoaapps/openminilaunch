@@ -2,10 +2,12 @@ package com.katoaapps.openminilaunch.ui.launcher.home
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,6 +18,8 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePresentationState
+import com.katoaapps.openminilaunch.ui.minkspace.core.activeMinkSpaceMiniApps
+import com.katoaapps.openminilaunch.ui.theme.Dimens
 
 @Stable
 internal class DesktopHomeState {
@@ -54,7 +58,6 @@ internal fun DesktopHomeScaffold(
     appAccessState: MinkAppAccessState,
     minkStatusActive: Boolean,
     updateAvailable: Boolean,
-    qwertyHome: Boolean,
     canvasHeight: Dp,
     keyboardLift: Dp,
     magicBoxWidth: Dp,
@@ -70,8 +73,52 @@ internal fun DesktopHomeScaffold(
     onPausedApp: (String) -> Unit,
     onOpenDrawer: () -> Unit,
     onDismissKeyboard: () -> Unit,
+    showMinkBar: Boolean,
+    onMinkBarHotkey: (Char) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var miniAppPlacement by rememberSaveable(stateSaver = DesktopEdgeBarPlacementSaver) {
+        mutableStateOf(
+            DesktopEdgeBarPlacement(
+                side = DesktopEdgeBarSide.RIGHT,
+                verticalAnchor = DesktopEdgeBarVerticalAnchor.CENTER,
+            ),
+        )
+    }
+    var minkBarPlacement by rememberSaveable(stateSaver = DesktopEdgeBarPlacementSaver) {
+        mutableStateOf(
+            DesktopEdgeBarPlacement(
+                side = DesktopEdgeBarSide.LEFT,
+                verticalAnchor = DesktopEdgeBarVerticalAnchor.CENTER,
+            ),
+        )
+    }
+    val edgeAvailableHeight = (canvasHeight - DesktopPopoverMargin * 2).coerceAtLeast(Dimens.dp0)
+    val miniAppRailHeight = desktopMiniAppRailHeight(
+        miniAppCount = activeMinkSpaceMiniApps(store).size,
+        maximumHeight = edgeAvailableHeight,
+    )
+    val minkBarHeight = desktopMinkBarHeight(edgeAvailableHeight)
+    val edgeBarGap = Dimens.dp8
+
+    LaunchedEffect(
+        showMinkBar,
+        canvasHeight,
+        miniAppPlacement,
+        miniAppRailHeight,
+    ) {
+        if (showMinkBar) {
+            minkBarPlacement = resolveDesktopEdgeBarPlacement(
+                requested = minkBarPlacement,
+                movingHeightPixels = minkBarHeight.value,
+                occupiedPlacement = miniAppPlacement,
+                occupiedHeightPixels = miniAppRailHeight.value,
+                availableHeightPixels = edgeAvailableHeight.value,
+                gapPixels = edgeBarGap.value,
+            )
+        }
+    }
+
     Box(modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             DesktopStatusBar(
@@ -102,14 +149,11 @@ internal fun DesktopHomeScaffold(
                         },
                     ),
                 ) {
-                    HomeFocusPanel(
+                    DesktopMiniAppSidecar(
                         store = store,
                         actions = actions,
                         appAccessState = appAccessState,
-                        qwertyHome = qwertyHome,
-                        expandToAvailableHeight = true,
-                        availableHeight = canvasHeight,
-                        focusPanelHeight = canvasHeight,
+                        maximumHeight = canvasHeight,
                         todoJumpToken = todoJumpToken,
                         minkSpacePresentation = minkSpacePresentation,
                         openTodos = openTodos,
@@ -121,9 +165,23 @@ internal fun DesktopHomeScaffold(
                             onDismissKeyboard()
                             onOpenDrawer()
                         },
+                        placement = miniAppPlacement,
+                        occupiedPlacement = minkBarPlacement.takeIf { showMinkBar },
+                        occupiedBarHeight = minkBarHeight,
+                        onPlacementRequest = { miniAppPlacement = it },
                         active = state.backgroundActive,
-                        showAppGrid = false,
                     )
+                    if (showMinkBar) {
+                        DesktopMinkBar(
+                            store = store,
+                            maximumHeight = canvasHeight,
+                            placement = minkBarPlacement,
+                            occupiedPlacement = miniAppPlacement,
+                            occupiedBarHeight = miniAppRailHeight,
+                            onPlacementRequest = { minkBarPlacement = it },
+                            onHotkey = onMinkBarHotkey,
+                        )
+                    }
                 }
                 DesktopHomeOverlayLayer(
                     overlay = state.overlay,

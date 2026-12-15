@@ -114,14 +114,13 @@ internal fun DesktopHomeOverlayLayer(
             Box(Modifier.fillMaxSize()) {
                 when (transition.displayedOverlay) {
                     DesktopHomeOverlay.ALL_APPS -> {
-                        val side = minOf(
-                            overlayMaxWidth - Dimens.dp24,
-                            overlayMaxHeight - Dimens.dp24,
-                            520.dp,
+                        val side = desktopCompactPopoverSide(
+                            availableWidth = overlayMaxWidth,
+                            availableHeight = overlayMaxHeight,
                         )
                         DesktopPopoverSurface(
                             modifier = Modifier.align(Alignment.BottomStart)
-                                .padding(Dimens.dp12)
+                                .padding(DesktopPopoverMargin)
                                 .size(side),
                             paneTitle = stringResource(R.string.all_apps),
                         ) {
@@ -144,7 +143,7 @@ internal fun DesktopHomeOverlayLayer(
                         val width = minOf(overlayMaxWidth - Dimens.dp24, 380.dp)
                         DesktopPopoverSurface(
                             modifier = Modifier.align(Alignment.CenterEnd)
-                                .padding(Dimens.dp12)
+                                .padding(DesktopPopoverMargin)
                                 .width(width)
                                 .fillMaxHeight(),
                             paneTitle = stringResource(R.string.widgets),

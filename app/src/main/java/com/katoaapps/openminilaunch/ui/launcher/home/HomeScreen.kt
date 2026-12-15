@@ -297,7 +297,6 @@ internal fun HomeScreen(
                         appAccessState = appAccessState,
                         minkStatusActive = minkStatusActive,
                         updateAvailable = updateAvailable,
-                        qwertyHome = qwertyHome,
                         canvasHeight = desktopCanvasHeight,
                         keyboardLift = desktopKeyboardLift,
                         magicBoxWidth = desktopMagicWidth,
@@ -319,6 +318,10 @@ internal fun HomeScreen(
                         onDismissKeyboard = {
                             keyboardDismissRequestToken++
                         },
+                        showMinkBar = desktopCollapsedMagicBox &&
+                            !launcherKeyboardVisible &&
+                            homeKeyboardInputEnabled,
+                        onMinkBarHotkey = magicBoxSessionState::requestCompanionHotkey,
                     )
                 } else {
                     Column(Modifier.fillMaxSize()) {
