@@ -23,6 +23,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -31,6 +33,7 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.theme.Dimens
+import kotlin.math.roundToInt
 
 @Composable
 internal fun DesktopTaskbar(
@@ -43,6 +46,7 @@ internal fun DesktopTaskbar(
     onOpenAllApps: () -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenWidgets: () -> Unit,
+    onTaskbarTopChanged: (Int) -> Unit,
     onPausedApp: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -61,6 +65,9 @@ internal fun DesktopTaskbar(
         ) {
             Row(
                 Modifier.fillMaxWidth().height(DesktopTaskbarHeight)
+                    .onGloballyPositioned { coordinates ->
+                        onTaskbarTopChanged(coordinates.positionInWindow().y.roundToInt())
+                    }
                     .clip(RoundedCornerShape(Dimens.dp24))
                     .background(containerColor)
                     .border(

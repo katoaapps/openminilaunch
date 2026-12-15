@@ -2,13 +2,14 @@ package com.katoaapps.openminilaunch.ui.launcher.home
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.katoaapps.openminilaunch.model.LauncherWindowWidthClass
+import com.katoaapps.openminilaunch.model.DESKTOP_TASKBAR_BOTTOM_PADDING_DP
+import com.katoaapps.openminilaunch.model.DESKTOP_TASKBAR_HEIGHT_DP
 
 internal val DesktopTaskbarHorizontalPadding = 12.dp
-internal val DesktopTaskbarBottomPadding = 12.dp
+internal val DesktopTaskbarBottomPadding = DESKTOP_TASKBAR_BOTTOM_PADDING_DP.dp
 internal val DesktopTaskbarButtonSize = 48.dp
 internal val DesktopTaskbarGap = 6.dp
-internal val DesktopTaskbarHeight = 72.dp
+internal val DesktopTaskbarHeight = DESKTOP_TASKBAR_HEIGHT_DP.dp
 internal val DesktopTaskbarContentPadding = 8.dp
 internal val DesktopTaskbarContentHeight = 56.dp
 internal val DesktopPopoverMargin = 12.dp
@@ -20,12 +21,14 @@ internal const val DesktopActionRotationDurationMillis = 220
 internal const val DesktopActionScaleDurationMillis = 180
 internal const val DesktopPopoverEnterDurationMillis = 220
 
-internal fun desktopMagicBoxWidth(widthClass: LauncherWindowWidthClass): Dp = when (widthClass) {
-    LauncherWindowWidthClass.MEDIUM -> 220.dp
-    LauncherWindowWidthClass.EXPANDED -> 280.dp
-    LauncherWindowWidthClass.EXTRA_WIDE -> 320.dp
-    LauncherWindowWidthClass.COMPACT -> 220.dp
+internal fun desktopMagicBoxWidth(availableWidth: Dp): Dp {
+    val desiredWidth = (availableWidth * .42f).coerceIn(320.dp, 440.dp)
+    val maximumWidth = (availableWidth - DesktopTaskbarNonMagicMinimumWidth)
+        .coerceAtLeast(220.dp)
+    return minOf(desiredWidth, maximumWidth)
 }
+
+private val DesktopTaskbarNonMagicMinimumWidth = 256.dp
 
 /** Shared square footprint for compact Desktop surfaces such as All Apps and Mini-Apps. */
 internal fun desktopCompactPopoverSide(

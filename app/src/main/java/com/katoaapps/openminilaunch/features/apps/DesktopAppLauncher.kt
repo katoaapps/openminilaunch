@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
+import android.view.WindowInsets
 import android.view.WindowManager
 import androidx.annotation.RequiresApi
 import com.katoaapps.openminilaunch.features.bubbles.AppBubbleLaunchResult
@@ -29,6 +30,16 @@ internal class DesktopAppLauncher(
     private val freeformLauncher = DesktopFreeformWindowLauncher(context, appRepository)
 
     fun supportsFreeformWindows(): Boolean = freeformLauncher.isSupported()
+
+    fun updateUsableVerticalBounds(
+        contentTopPixels: Int?,
+        taskbarTopPixels: Int?,
+    ) {
+        freeformLauncher.updateUsableVerticalBounds(
+            contentTopPixels = contentTopPixels,
+            taskbarTopPixels = taskbarTopPixels,
+        )
+    }
 
     fun launch(
         target: LauncherTarget,
@@ -78,6 +89,16 @@ private class DesktopFreeformWindowLauncher(
 ) {
     private val appContext = context.applicationContext
     private var hiddenActivityOptionsAvailable: Boolean? = null
+    private var contentTopInWindowPixels: Int? = null
+    private var taskbarTopInWindowPixels: Int? = null
+
+    fun updateUsableVerticalBounds(
+        contentTopPixels: Int?,
+        taskbarTopPixels: Int?,
+    ) {
+        contentTopInWindowPixels = contentTopPixels
+        taskbarTopInWindowPixels = taskbarTopPixels
+    }
 
     fun isSupported(): Boolean = supportsDesktopFreeformWindows(
         apiLevel = Build.VERSION.SDK_INT,
@@ -134,28 +155,55 @@ private class DesktopFreeformWindowLauncher(
     }
 
     private fun placementLaunchBounds(placement: DesktopWindowPlacement): Rect {
-        val displayBounds = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            appContext.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
+        val geometry = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            currentDisplayGeometry()
         } else {
             @Suppress("DEPRECATION")
             appContext.resources.displayMetrics.let { metrics ->
-                Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+                DesktopDisplayGeometry(
+                    bounds = Rect(0, 0, metrics.widthPixels, metrics.heightPixels),
+                    systemTopInsetPixels = 0,
+                    systemBottomInsetPixels = 0,
+                )
             }
         }
         val widthClass = launcherWindowWidthClass(
             appContext.resources.configuration.smallestScreenWidthDp.toFloat(),
         )
+        val chromeInsets = desktopWindowChromeInsets(
+            displayHeightPixels = geometry.bounds.height(),
+            contentTopInWindowPixels = contentTopInWindowPixels,
+            taskbarTopInWindowPixels = taskbarTopInWindowPixels,
+            density = appContext.resources.displayMetrics.density,
+            systemTopInsetPixels = geometry.systemTopInsetPixels,
+            systemBottomInsetPixels = geometry.systemBottomInsetPixels,
+        )
         val bounds = desktopWindowBounds(
             displayBounds = DesktopWindowBounds(
-                displayBounds.left,
-                displayBounds.top,
-                displayBounds.right,
-                displayBounds.bottom,
+                geometry.bounds.left,
+                geometry.bounds.top,
+                geometry.bounds.right,
+                geometry.bounds.bottom,
             ),
             widthClass = widthClass,
             requestedPlacement = placement,
+            reservedTopPixels = chromeInsets.top,
+            reservedBottomPixels = chromeInsets.bottom,
         )
         return Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun currentDisplayGeometry(): DesktopDisplayGeometry {
+        val metrics = appContext.getSystemService(WindowManager::class.java).currentWindowMetrics
+        val systemInsets = metrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+        )
+        return DesktopDisplayGeometry(
+            bounds = metrics.bounds,
+            systemTopInsetPixels = systemInsets.top,
+            systemBottomInsetPixels = systemInsets.bottom,
+        )
     }
 
     private companion object {
@@ -166,6 +214,12 @@ private class DesktopFreeformWindowLauncher(
         const val LOG_TAG = "DesktopFreeform"
     }
 }
+
+private data class DesktopDisplayGeometry(
+    val bounds: Rect,
+    val systemTopInsetPixels: Int,
+    val systemBottomInsetPixels: Int,
+)
 
 internal fun supportsDesktopFreeformWindows(
     apiLevel: Int,

@@ -2,6 +2,7 @@ package com.katoaapps.openminilaunch.ui.launcher.home
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -12,6 +13,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.data.LauncherStore
@@ -20,6 +23,7 @@ import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePresentationState
 import com.katoaapps.openminilaunch.ui.minkspace.core.activeMinkSpaceMiniApps
 import com.katoaapps.openminilaunch.ui.theme.Dimens
+import kotlin.math.roundToInt
 
 @Stable
 internal class DesktopHomeState {
@@ -77,6 +81,22 @@ internal fun DesktopHomeScaffold(
     onMinkBarHotkey: (Char) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var contentTopInWindowPixels by remember { mutableStateOf<Int?>(null) }
+    var taskbarTopInWindowPixels by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(contentTopInWindowPixels, taskbarTopInWindowPixels) {
+        actions.updateDesktopUsableVerticalBounds(
+            contentTopPixels = contentTopInWindowPixels,
+            taskbarTopPixels = taskbarTopInWindowPixels,
+        )
+    }
+    DisposableEffect(actions) {
+        onDispose {
+            actions.updateDesktopUsableVerticalBounds(
+                contentTopPixels = null,
+                taskbarTopPixels = null,
+            )
+        }
+    }
     var miniAppPlacement by rememberSaveable(stateSaver = DesktopEdgeBarPlacementSaver) {
         mutableStateOf(
             DesktopEdgeBarPlacement(
@@ -133,6 +153,9 @@ internal fun DesktopHomeScaffold(
             )
             Box(
                 Modifier.fillMaxWidth().weight(1f)
+                    .onGloballyPositioned { coordinates ->
+                        contentTopInWindowPixels = coordinates.positionInWindow().y.roundToInt()
+                    }
                     .navigationBarsPadding()
                     .padding(
                         bottom = DesktopTaskbarHeight +
@@ -210,6 +233,9 @@ internal fun DesktopHomeScaffold(
             onOpenWidgets = {
                 onDismissKeyboard()
                 state.toggle(DesktopHomeOverlay.WIDGETS)
+            },
+            onTaskbarTopChanged = { taskbarTop ->
+                taskbarTopInWindowPixels = taskbarTop
             },
             onPausedApp = onPausedApp,
             modifier = Modifier.align(Alignment.BottomCenter),

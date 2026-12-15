@@ -128,6 +128,16 @@ class DeviceActions(private val context: Context) {
 
     fun openHomeSettings(): Boolean = start(Intent(Settings.ACTION_HOME_SETTINGS))
 
+    fun updateDesktopUsableVerticalBounds(
+        contentTopPixels: Int?,
+        taskbarTopPixels: Int?,
+    ) {
+        desktopAppLauncher.updateUsableVerticalBounds(
+            contentTopPixels = contentTopPixels,
+            taskbarTopPixels = taskbarTopPixels,
+        )
+    }
+
     fun lockDevice(): Boolean = isLockServiceEnabled() && LockScreenAccessibilityService.lockScreen()
 
     fun lockAccessibilitySettingsIntent(): Intent {

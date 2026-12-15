@@ -129,6 +129,12 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun desktopMagicBoxUsesResponsiveSingleLineRoomWithoutHidingTheDock() {
+        assertEquals(320.dp, desktopMagicBoxWidth(600.dp))
+        assertEquals(360.78f, desktopMagicBoxWidth(859.dp).value, .01f)
+        assertEquals(440.dp, desktopMagicBoxWidth(1_200.dp))
+    }
+
     @Test fun bottomAlignedMinkPanelReservesExpandedMinkKeyboardHeight() {
         assertEquals(
             320.dp,

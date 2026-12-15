@@ -252,6 +252,70 @@ class DesktopAppLauncherTest {
         )
     }
 
+    @Test fun `launcher taskbar reservation keeps full height positions above the shelf`() {
+        val display = DesktopWindowBounds(0, 0, 1200, 900)
+
+        assertEquals(
+            DesktopWindowBounds(0, 0, 400, 780),
+            desktopWindowBounds(
+                displayBounds = display,
+                widthClass = LauncherWindowWidthClass.EXPANDED,
+                requestedPlacement = DesktopWindowPlacement.LEFT,
+                reservedBottomPixels = 120,
+            ),
+        )
+        assertEquals(
+            DesktopWindowBounds(400, 390, 800, 780),
+            desktopWindowBounds(
+                displayBounds = display,
+                widthClass = LauncherWindowWidthClass.EXPANDED,
+                requestedPlacement = DesktopWindowPlacement.BOTTOM_CENTER,
+                reservedBottomPixels = 120,
+            ),
+        )
+    }
+
+    @Test fun `taskbar reservation includes launcher chrome and navigation inset`() {
+        assertEquals(
+            DesktopWindowChromeInsets(top = 56, bottom = 216),
+            desktopWindowChromeInsets(
+                displayHeightPixels = 900,
+                contentTopInWindowPixels = null,
+                taskbarTopInWindowPixels = null,
+                density = 2f,
+                systemTopInsetPixels = 56,
+                systemBottomInsetPixels = 48,
+            ),
+        )
+    }
+
+    @Test fun `measured desktop canvas is the exact freeform vertical boundary`() {
+        assertEquals(
+            DesktopWindowChromeInsets(top = 110, bottom = 220),
+            desktopWindowChromeInsets(
+                displayHeightPixels = 900,
+                contentTopInWindowPixels = 110,
+                taskbarTopInWindowPixels = 680,
+                density = 2f,
+                systemTopInsetPixels = 56,
+                systemBottomInsetPixels = 48,
+            ),
+        )
+    }
+
+    @Test fun `window geometry uses both measured desktop edges`() {
+        assertEquals(
+            DesktopWindowBounds(0, 110, 400, 680),
+            desktopWindowBounds(
+                displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+                widthClass = LauncherWindowWidthClass.EXPANDED,
+                requestedPlacement = DesktopWindowPlacement.LEFT,
+                reservedTopPixels = 110,
+                reservedBottomPixels = 220,
+            ),
+        )
+    }
+
     @Test fun `unsupported medium placement falls back to standard bounds`() {
         assertEquals(
             DesktopWindowBounds(100, 125, 700, 875),

@@ -10,7 +10,6 @@ import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
-import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
 import com.katoaapps.openminilaunch.model.resolveLauncherKeyboardHeightDp
 import com.katoaapps.openminilaunch.features.updates.GitHubReleaseChecker
 import com.katoaapps.openminilaunch.features.updates.isNewerRelease
@@ -47,8 +46,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -88,9 +87,8 @@ internal fun HomeScreen(
     onHorizontalDragFinished: ((Float, Long) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val configuration = LocalConfiguration.current
     val desktopMagicWidth = desktopMagicBoxWidth(
-        launcherWindowWidthClass(configuration.smallestScreenWidthDp.toFloat()),
+        LocalConfiguration.current.screenWidthDp.dp,
     )
     val desktopSystemKeyboardLift = desktopTaskbarKeyboardLift(
         desktopLayout = desktopLayout,
