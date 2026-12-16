@@ -10,7 +10,9 @@ import android.provider.Settings
 import android.util.Log
 import android.view.WindowInsets
 import android.view.WindowManager
+import android.widget.Toast
 import androidx.annotation.RequiresApi
+import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.bubbles.AppBubbleLaunchResult
 import com.katoaapps.openminilaunch.features.bubbles.AppBubbleManager
 import com.katoaapps.openminilaunch.features.minkpad.MinkPadLauncherEntry
@@ -20,6 +22,7 @@ import com.katoaapps.openminilaunch.model.LauncherAppTarget
 import com.katoaapps.openminilaunch.model.LauncherTarget
 import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
 import org.lsposed.hiddenapibypass.HiddenApiBypass
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** Desktop-only presentation policy. Every unsuccessful special launch falls back exactly once. */
 internal class DesktopAppLauncher(
@@ -27,6 +30,7 @@ internal class DesktopAppLauncher(
     private val appRepository: LauncherAppRepository,
     private val bubbleManager: AppBubbleManager,
 ) {
+    private val appContext = context.applicationContext
     private val freeformLauncher = DesktopFreeformWindowLauncher(context, appRepository)
 
     fun supportsFreeformWindows(): Boolean = freeformLauncher.isSupported()
@@ -51,11 +55,29 @@ internal class DesktopAppLauncher(
         mode = mode,
         placement = placement,
         launchWindow = freeformLauncher::launch,
-        launchBubble = { app ->
-            bubbleManager.launch(app) == AppBubbleLaunchResult.PUBLISHED
+        launchBubble = { app, onPublicationRejected ->
+            bubbleManager.launch(
+                target = app,
+                onPublicationRejected = onPublicationRejected,
+                rejectionMessageRes = R.string.desktop_app_bubble_fallback_to_normal,
+            )
         },
         launchNormally = launchNormally,
+        onWindowFallback = { app ->
+            toast(R.string.desktop_window_fallback_to_bubble, app.label)
+        },
+        onBubbleFallback = { app ->
+            toast(R.string.desktop_app_bubble_fallback_to_normal, app.label)
+        },
     )
+
+    private fun toast(messageRes: Int, appLabel: String) {
+        Toast.makeText(
+            appContext,
+            appContext.getString(messageRes, appLabel),
+            Toast.LENGTH_SHORT,
+        ).show()
+    }
 }
 
 internal fun launchDesktopTargetWithFallback(
@@ -63,16 +85,37 @@ internal fun launchDesktopTargetWithFallback(
     mode: DesktopAppLaunchMode,
     placement: DesktopWindowPlacement,
     launchWindow: (LauncherAppTarget, DesktopWindowPlacement) -> Boolean,
-    launchBubble: (LauncherAppTarget) -> Boolean,
+    launchBubble: (LauncherAppTarget, onPublicationRejected: () -> Unit) -> AppBubbleLaunchResult,
     launchNormally: (LauncherTarget) -> Boolean,
+    onWindowFallback: (LauncherAppTarget) -> Unit = {},
+    onBubbleFallback: (LauncherAppTarget) -> Unit = {},
 ): Boolean {
     val app = target as? LauncherAppTarget ?: return launchNormally(target)
-    val specialLaunchSucceeded = when (mode) {
-        DesktopAppLaunchMode.WINDOW -> launchWindow(app, placement)
-        DesktopAppLaunchMode.APP_BUBBLE -> launchBubble(app)
-        DesktopAppLaunchMode.FULL_SCREEN -> return launchNormally(target)
+
+    val normalFallbackStarted = AtomicBoolean(false)
+    fun launchNormallyOnce(): Boolean {
+        if (!normalFallbackStarted.compareAndSet(false, true)) return true
+        return launchNormally(target)
     }
-    return specialLaunchSucceeded || launchNormally(target)
+    fun launchBubbleThenNormally(): Boolean {
+        val result = launchBubble(app, ::launchNormallyOnce)
+        if (result == AppBubbleLaunchResult.PUBLISHED) return true
+        onBubbleFallback(app)
+        return launchNormallyOnce()
+    }
+
+    return when (mode) {
+        DesktopAppLaunchMode.WINDOW -> {
+            if (launchWindow(app, placement)) {
+                true
+            } else {
+                onWindowFallback(app)
+                launchBubbleThenNormally()
+            }
+        }
+        DesktopAppLaunchMode.APP_BUBBLE -> launchBubbleThenNormally()
+        DesktopAppLaunchMode.FULL_SCREEN -> launchNormallyOnce()
+    }
 }
 
 /**
@@ -122,6 +165,10 @@ private class DesktopFreeformWindowLauncher(
             return false
         }
         if (target.selectionKey == MinkPadLauncherEntry.KEY) return false
+        if (appRepository.explicitlyRejectsFreeformWindow(target)) {
+            Log.i(LOG_TAG, "${target.packageName} explicitly rejects resizable windows")
+            return false
+        }
         val options = freeformActivityOptions(placement) ?: return false
         return appRepository.launch(target, options)
     }

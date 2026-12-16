@@ -1,6 +1,7 @@
 package com.katoaapps.openminilaunch.features.apps
 
 import android.content.ComponentName
+import com.katoaapps.openminilaunch.features.bubbles.AppBubbleLaunchResult
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.LauncherActionTarget
@@ -84,7 +85,7 @@ class DesktopAppLauncherTest {
             mode = DesktopAppLaunchMode.WINDOW,
             placement = DesktopWindowPlacement.RIGHT,
             launchWindow = { _, placement -> placement == DesktopWindowPlacement.RIGHT },
-            launchBubble = { false },
+            launchBubble = { _, _ -> AppBubbleLaunchResult.FAILED },
             launchNormally = {
                 normalLaunches++
                 true
@@ -95,7 +96,7 @@ class DesktopAppLauncherTest {
         assertEquals(0, normalLaunches)
     }
 
-    @Test fun `failed special launch falls back exactly once`() {
+    @Test fun `failed bubble launch falls back exactly once`() {
         var normalLaunches = 0
 
         val launched = launchDesktopTargetWithFallback(
@@ -103,7 +104,7 @@ class DesktopAppLauncherTest {
             mode = DesktopAppLaunchMode.APP_BUBBLE,
             placement = DesktopWindowPlacement.STANDARD,
             launchWindow = { _, _ -> false },
-            launchBubble = { false },
+            launchBubble = { _, _ -> AppBubbleLaunchResult.FAILED },
             launchNormally = {
                 normalLaunches++
                 true
@@ -131,9 +132,9 @@ class DesktopAppLauncherTest {
                 specialLaunches++
                 true
             },
-            launchBubble = {
+            launchBubble = { _, _ ->
                 specialLaunches++
-                true
+                AppBubbleLaunchResult.PUBLISHED
             },
             launchNormally = {
                 normalLaunches++
@@ -144,6 +145,97 @@ class DesktopAppLauncherTest {
         assertTrue(launched)
         assertEquals(0, specialLaunches)
         assertEquals(1, normalLaunches)
+    }
+
+    @Test fun `failed window launch tries a bubble before normal launch`() {
+        val events = mutableListOf<String>()
+
+        val launched = launchDesktopTargetWithFallback(
+            target = app,
+            mode = DesktopAppLaunchMode.WINDOW,
+            placement = DesktopWindowPlacement.LEFT,
+            launchWindow = { _, _ ->
+                events += "window"
+                false
+            },
+            launchBubble = { _, _ ->
+                events += "bubble"
+                AppBubbleLaunchResult.FAILED
+            },
+            launchNormally = {
+                events += "normal"
+                true
+            },
+            onWindowFallback = { events += "window-feedback" },
+            onBubbleFallback = { events += "bubble-feedback" },
+        )
+
+        assertTrue(launched)
+        assertEquals(
+            listOf("window", "window-feedback", "bubble", "bubble-feedback", "normal"),
+            events,
+        )
+    }
+
+    @Test fun `published fallback bubble does not immediately open normally`() {
+        var normalLaunches = 0
+
+        val launched = launchDesktopTargetWithFallback(
+            target = app,
+            mode = DesktopAppLaunchMode.WINDOW,
+            placement = DesktopWindowPlacement.LEFT,
+            launchWindow = { _, _ -> false },
+            launchBubble = { _, _ -> AppBubbleLaunchResult.PUBLISHED },
+            launchNormally = {
+                normalLaunches++
+                true
+            },
+        )
+
+        assertTrue(launched)
+        assertEquals(0, normalLaunches)
+    }
+
+    @Test fun `later bubble rejection falls back normally exactly once`() {
+        var normalLaunches = 0
+        var publicationRejected: (() -> Unit)? = null
+
+        val launched = launchDesktopTargetWithFallback(
+            target = app,
+            mode = DesktopAppLaunchMode.WINDOW,
+            placement = DesktopWindowPlacement.LEFT,
+            launchWindow = { _, _ -> false },
+            launchBubble = { _, onRejected ->
+                publicationRejected = onRejected
+                AppBubbleLaunchResult.PUBLISHED
+            },
+            launchNormally = {
+                normalLaunches++
+                true
+            },
+        )
+
+        assertTrue(launched)
+        assertEquals(0, normalLaunches)
+
+        publicationRejected?.invoke()
+        publicationRejected?.invoke()
+
+        assertEquals(1, normalLaunches)
+    }
+
+    @Test fun `only explicit non resizable activity metadata is rejected`() {
+        assertTrue(
+            activityInfoExplicitlyRejectsFreeform(
+                "resizeMode=RESIZE_MODE_UNRESIZEABLE\nother=value",
+            ),
+        )
+        assertFalse(
+            activityInfoExplicitlyRejectsFreeform(
+                "resizeMode=RESIZE_MODE_RESIZEABLE\nother=value",
+            ),
+        )
+        assertFalse(activityInfoExplicitlyRejectsFreeform("other=value"))
     }
 
     @Test fun `window placement parses safely and uses stable enum names`() {

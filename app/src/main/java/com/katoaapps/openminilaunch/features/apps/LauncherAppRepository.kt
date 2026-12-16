@@ -6,10 +6,12 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.Printer
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.minkpad.MinkPadLauncherEntry
 import com.katoaapps.openminilaunch.features.privatespace.AndroidProfileClassifier
@@ -148,6 +150,21 @@ internal class LauncherAppRepository private constructor(context: Context) {
         activityInfo(target.selectionKey)?.applicationInfo?.category
             ?: ApplicationInfo.CATEGORY_UNDEFINED
 
+    /**
+     * Returns true only when Android explicitly marks the launch activity as non-resizable.
+     * Unknown metadata and Android 10/11 fail open so OEM freeform support still gets a chance.
+     */
+    fun explicitlyRejectsFreeformWindow(target: LauncherAppTarget): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val info = activityInfo(target.selectionKey)?.activityInfo ?: return false
+        val dump = runCatching {
+            buildString {
+                info.dump(Printer { line -> appendLine(line) }, "")
+            }
+        }.getOrNull() ?: return false
+        return activityInfoExplicitlyRejectsFreeform(dump)
+    }
+
     fun icon(target: LauncherAppTarget): Drawable? {
         if (target.selectionKey == MinkPadLauncherEntry.KEY) return appContext.getDrawable(R.drawable.ic_minkpad_notification)
         dynamicCalendarIcons.iconFor(target)?.let { return it }
@@ -226,3 +243,8 @@ internal class LauncherAppRepository private constructor(context: Context) {
         }
     }
 }
+
+internal fun activityInfoExplicitlyRejectsFreeform(activityInfoDump: String): Boolean =
+    activityInfoDump.lineSequence().any { line ->
+        line.trim() == "resizeMode=RESIZE_MODE_UNRESIZEABLE"
+    }

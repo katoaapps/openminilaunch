@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
+import androidx.annotation.StringRes
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.model.LauncherAppTarget
 
@@ -29,6 +30,7 @@ internal class AppBubblePublicationVerifier(context: Context) {
         notificationTag: String,
         notificationId: Int,
         onRejected: () -> Unit,
+        @StringRes rejectionMessageRes: Int,
     ) {
         cancelPendingCheck(target.selectionKey)
 
@@ -55,7 +57,7 @@ internal class AppBubblePublicationVerifier(context: Context) {
                 onRejected()
                 Toast.makeText(
                     appContext,
-                    R.string.app_bubble_launch_failed,
+                    appContext.getString(rejectionMessageRes, target.label),
                     Toast.LENGTH_LONG,
                 ).show()
             }

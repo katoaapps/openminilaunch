@@ -119,6 +119,8 @@
     <string name="app_bubble_work_profile_unsupported">首個應用程式氣泡測試版唔支援工作設定檔應用程式。</string>
     <string name="app_bubble_launch_failed">無法喺氣泡開啟呢個應用程式。請嘗試正常開啟。</string>
     <string name="app_bubble_opened_normally">%1$s 已正常開啟。呢個應用程式可能唔支援應用程式氣泡。</string>
+    <string name="desktop_window_fallback_to_bubble">%1$s 無法喺視窗開啟。正嘗試應用程式氣泡。</string>
+    <string name="desktop_app_bubble_fallback_to_normal">%1$s 無法喺應用程式氣泡開啟。正以正常方式開啟。</string>
     <string name="keyboard">鍵盤</string>
     <string name="open_keyboard_on_home">喺主頁打開鍵盤</string>
     <string name="open_keyboard_on_home_description">喺冇實體鍵盤嘅手機上面，喺普通主畫面下面顯示軟件鍵盤。</string>
