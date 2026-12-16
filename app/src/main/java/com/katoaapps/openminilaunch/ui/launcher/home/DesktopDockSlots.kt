@@ -44,6 +44,7 @@ internal fun DesktopDockSlots(
     onPausedApp: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activePanelSelections by DesktopPanelSession.activeSelections.collectAsState()
     val launcherAppsRevision by actions.launcherAppsRevision.collectAsState()
     val launcherShortcutsRevision by actions.launcherShortcutsRevision.collectAsState()
     val builtInIconColor = store.iconAppearance.minkBuiltInIconTint(contentColor)
@@ -67,7 +68,11 @@ internal fun DesktopDockSlots(
                 launcherShortcutsRevision = launcherShortcutsRevision,
                 demoModeEnabled = demoModeEnabled,
             )
-            val folderActive = interactionState.openFolderSlot == slot
+            val folderActive = interactionState.openFolderSlot == slot ||
+                DesktopPanelSelection(
+                    destination = DesktopPanelDestination.FOLDER,
+                    slot = slot,
+                ) in activePanelSelections
             val itemRotation by animateFloatAsState(
                 targetValue = if (folderActive) DesktopActiveRotationDegrees else 0f,
                 animationSpec = tween(durationMillis = DesktopActionRotationDurationMillis),
@@ -98,21 +103,40 @@ internal fun DesktopDockSlots(
                     }
                     .combinedClickable(
                         onClick = {
-                            performAppGridSlotActivation(
-                                activation = resolved.activation(demoModeEnabled),
-                                resolvedSlot = resolved,
-                                interactionState = interactionState,
-                                actions = actions,
-                                openDrawer = onOpenDrawer,
-                                onPausedApp = onPausedApp,
-                                launchTarget = { target ->
-                                    actions.launchDesktopTarget(
-                                        target,
-                                        store.desktopAppLaunchMode,
-                                        store.desktopWindowPlacement(target.selectionKey),
+                            val activation = resolved.activation(demoModeEnabled)
+                            val openHomeSurface = {
+                                performAppGridSlotActivation(
+                                    activation = activation,
+                                    resolvedSlot = resolved,
+                                    interactionState = interactionState,
+                                    actions = actions,
+                                    openDrawer = onOpenDrawer,
+                                    onPausedApp = onPausedApp,
+                                    launchTarget = { target ->
+                                        actions.launchDesktopTarget(
+                                            target,
+                                            store.desktopAppLaunchMode,
+                                            store.desktopWindowPlacement(target.selectionKey),
+                                        )
+                                    },
+                                )
+                            }
+                            if (activation == AppGridSlotActivation.OpenFolder) {
+                                if (!DesktopPanelSession.closeIfActive(
+                                        DesktopPanelDestination.FOLDER,
+                                        resolved.slot,
                                     )
-                                },
-                            )
+                                ) {
+                                    openDesktopPanelOrFallback(
+                                        openPanel = {
+                                            actions.openDesktopFolderPanel(resolved.slot)
+                                        },
+                                        openHomeSurface = openHomeSurface,
+                                    )
+                                }
+                            } else {
+                                openHomeSurface()
+                            }
                         },
                         onLongClick = {
                             val assignedTarget = resolved.assignedTarget
@@ -169,4 +193,11 @@ internal fun DesktopDockSlots(
             actions.launchDesktopTarget(target, DesktopAppLaunchMode.WINDOW, placement)
         },
     )
+}
+
+internal fun openDesktopPanelOrFallback(
+    openPanel: () -> Boolean,
+    openHomeSurface: () -> Unit,
+) {
+    if (!openPanel()) openHomeSurface()
 }

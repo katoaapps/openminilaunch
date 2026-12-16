@@ -64,6 +64,8 @@ internal fun LauncherStore.createPortableBackup(
             folderAnimationStyle = folderAnimationStyle,
             homeLayoutStyle = homeLayoutStyle,
             desktopAppLaunchMode = desktopAppLaunchMode,
+            desktopMiniAppBarPlacement = desktopMiniAppBarPlacement,
+            desktopMinkBarPlacement = desktopMinkBarPlacement,
             classicHomeSlot = ClassicHomeSlotBackup(classicHomeSlot),
             preferredAiPackage = preferredAiPackage,
             preferredWebPackage = preferredWebPackage,
@@ -161,6 +163,8 @@ internal fun LauncherStore.restorePortableBackup(
     settings.folderAnimationStyle?.let(::updateFolderAnimationStyle)
     settings.homeLayoutStyle?.let(::updateHomeLayoutStyle)
     settings.desktopAppLaunchMode?.let(::updateDesktopAppLaunchMode)
+    settings.desktopMiniAppBarPlacement?.let(::updateDesktopMiniAppBarPlacement)
+    settings.desktopMinkBarPlacement?.let(::updateDesktopMinkBarPlacement)
     settings.classicHomeSlot?.let { updateClassicHomeSlot(it.slot) }
     replaceAutomaticAppBubbleTargets(settings.automaticAppBubbleTargets)
     if (settings.minkSpaceMiniAppOrder != null && settings.enabledMinkSpaceMiniApps != null) {

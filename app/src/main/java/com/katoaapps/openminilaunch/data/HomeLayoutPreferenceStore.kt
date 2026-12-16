@@ -6,11 +6,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.DefaultDesktopMiniAppBarPlacement
+import com.katoaapps.openminilaunch.model.DefaultDesktopMinkBarPlacement
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.appGridSlotFromStoredName
 import com.katoaapps.openminilaunch.model.configurableAppGridSlots
 import com.katoaapps.openminilaunch.model.parseDesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.parseDesktopEdgeBarPlacement
 import com.katoaapps.openminilaunch.model.parseHomeLayoutStyle
 
 /** Persists which Home structure is active while both structures share the same content stores. */
@@ -19,6 +23,22 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
         private set
     var desktopAppLaunchMode by mutableStateOf(
         parseDesktopAppLaunchMode(prefs.getString(DESKTOP_APP_LAUNCH_MODE_KEY, null)),
+    )
+        private set
+    var desktopMiniAppBarPlacement by mutableStateOf(
+        parseDesktopEdgeBarPlacement(
+            sideName = prefs.getString(DESKTOP_MINI_APP_BAR_SIDE_KEY, null),
+            anchorName = prefs.getString(DESKTOP_MINI_APP_BAR_ANCHOR_KEY, null),
+            fallback = DefaultDesktopMiniAppBarPlacement,
+        ),
+    )
+        private set
+    var desktopMinkBarPlacement by mutableStateOf(
+        parseDesktopEdgeBarPlacement(
+            sideName = prefs.getString(DESKTOP_MINK_BAR_SIDE_KEY, null),
+            anchorName = prefs.getString(DESKTOP_MINK_BAR_ANCHOR_KEY, null),
+            fallback = DefaultDesktopMinkBarPlacement,
+        ),
     )
         private set
     var classicHomeSlot by mutableStateOf(
@@ -40,6 +60,24 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
         prefs.edit { putString(DESKTOP_APP_LAUNCH_MODE_KEY, mode.name) }
     }
 
+    fun updateDesktopMiniAppBarPlacement(placement: DesktopEdgeBarPlacement) {
+        if (desktopMiniAppBarPlacement == placement) return
+        desktopMiniAppBarPlacement = placement
+        prefs.edit {
+            putString(DESKTOP_MINI_APP_BAR_SIDE_KEY, placement.side.name)
+            putString(DESKTOP_MINI_APP_BAR_ANCHOR_KEY, placement.verticalAnchor.name)
+        }
+    }
+
+    fun updateDesktopMinkBarPlacement(placement: DesktopEdgeBarPlacement) {
+        if (desktopMinkBarPlacement == placement) return
+        desktopMinkBarPlacement = placement
+        prefs.edit {
+            putString(DESKTOP_MINK_BAR_SIDE_KEY, placement.side.name)
+            putString(DESKTOP_MINK_BAR_ANCHOR_KEY, placement.verticalAnchor.name)
+        }
+    }
+
     fun updateClassicHomeSlot(slot: AppGridSlot?) {
         val normalized = slot?.takeIf(configurableAppGridSlots::contains)
         if (classicHomeSlot == normalized) return
@@ -53,10 +91,16 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
     fun reset() {
         style = parseHomeLayoutStyle(null)
         desktopAppLaunchMode = parseDesktopAppLaunchMode(null)
+        desktopMiniAppBarPlacement = DefaultDesktopMiniAppBarPlacement
+        desktopMinkBarPlacement = DefaultDesktopMinkBarPlacement
         classicHomeSlot = null
         prefs.edit {
             remove(HOME_LAYOUT_STYLE_KEY)
             remove(DESKTOP_APP_LAUNCH_MODE_KEY)
+            remove(DESKTOP_MINI_APP_BAR_SIDE_KEY)
+            remove(DESKTOP_MINI_APP_BAR_ANCHOR_KEY)
+            remove(DESKTOP_MINK_BAR_SIDE_KEY)
+            remove(DESKTOP_MINK_BAR_ANCHOR_KEY)
             remove(CLASSIC_HOME_SLOT_KEY)
         }
     }
@@ -64,6 +108,10 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
     private companion object {
         const val HOME_LAYOUT_STYLE_KEY = "home_layout_style"
         const val DESKTOP_APP_LAUNCH_MODE_KEY = "desktop_app_launch_mode"
+        const val DESKTOP_MINI_APP_BAR_SIDE_KEY = "desktop_mini_app_bar_side"
+        const val DESKTOP_MINI_APP_BAR_ANCHOR_KEY = "desktop_mini_app_bar_anchor"
+        const val DESKTOP_MINK_BAR_SIDE_KEY = "desktop_mink_bar_side"
+        const val DESKTOP_MINK_BAR_ANCHOR_KEY = "desktop_mink_bar_anchor"
         const val CLASSIC_HOME_SLOT_KEY = "classic_home_slot"
     }
 }

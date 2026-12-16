@@ -2,6 +2,7 @@ package com.katoaapps.openminilaunch.features.apps
 
 import android.app.ActivityOptions
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Rect
 import android.os.Build
@@ -20,6 +21,7 @@ import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.LauncherAppTarget
 import com.katoaapps.openminilaunch.model.LauncherTarget
+import com.katoaapps.openminilaunch.model.LauncherWindowWidthClass
 import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.util.concurrent.atomic.AtomicBoolean
@@ -29,9 +31,14 @@ internal class DesktopAppLauncher(
     context: Context,
     private val appRepository: LauncherAppRepository,
     private val bubbleManager: AppBubbleManager,
+    launchCanvasOverride: DesktopLaunchCanvas? = null,
 ) {
     private val appContext = context.applicationContext
-    private val freeformLauncher = DesktopFreeformWindowLauncher(context, appRepository)
+    private val freeformLauncher = DesktopFreeformWindowLauncher(
+        context = context,
+        appRepository = appRepository,
+        launchCanvasOverride = launchCanvasOverride,
+    )
 
     fun supportsFreeformWindows(): Boolean = freeformLauncher.isSupported()
 
@@ -44,6 +51,15 @@ internal class DesktopAppLauncher(
             taskbarTopPixels = taskbarTopPixels,
         )
     }
+
+    fun setLaunchCanvasOverride(launchCanvas: DesktopLaunchCanvas) {
+        freeformLauncher.setLaunchCanvasOverride(launchCanvas)
+    }
+
+    fun launchPanel(
+        intent: Intent,
+        boundsKind: DesktopPanelBoundsKind,
+    ): Boolean = freeformLauncher.launchPanel(intent, boundsKind)
 
     fun launch(
         target: LauncherTarget,
@@ -129,11 +145,18 @@ internal fun launchDesktopTargetWithFallback(
 private class DesktopFreeformWindowLauncher(
     context: Context,
     private val appRepository: LauncherAppRepository,
+    launchCanvasOverride: DesktopLaunchCanvas?,
 ) {
+    // Keep the visual source context. Application-scoped WindowManager/resources can follow the
+    // most recently resumed Activity in this process, which means an already-open compact panel can
+    // accidentally become the geometry source for the next panel. MainActivity's context remains
+    // tied to Desktop Home; panel Activities use the immutable Home canvas supplied in their intent.
+    private val launchContext = context
     private val appContext = context.applicationContext
     private var hiddenActivityOptionsAvailable: Boolean? = null
     private var contentTopInWindowPixels: Int? = null
     private var taskbarTopInWindowPixels: Int? = null
+    private var launchCanvasOverride: DesktopLaunchCanvas? = launchCanvasOverride
 
     fun updateUsableVerticalBounds(
         contentTopPixels: Int?,
@@ -141,6 +164,10 @@ private class DesktopFreeformWindowLauncher(
     ) {
         contentTopInWindowPixels = contentTopPixels
         taskbarTopInWindowPixels = taskbarTopPixels
+    }
+
+    fun setLaunchCanvasOverride(launchCanvas: DesktopLaunchCanvas) {
+        launchCanvasOverride = launchCanvas
     }
 
     fun isSupported(): Boolean = supportsDesktopFreeformWindows(
@@ -169,19 +196,45 @@ private class DesktopFreeformWindowLauncher(
             Log.i(LOG_TAG, "${target.packageName} explicitly rejects resizable windows")
             return false
         }
-        val options = freeformActivityOptions(placement) ?: return false
+        val options = freeformActivityOptions(placementLaunchBounds(placement)) ?: return false
         return appRepository.launch(target, options)
     }
 
+    fun launchPanel(
+        intent: Intent,
+        boundsKind: DesktopPanelBoundsKind,
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !isSupported()) return false
+        val launchCanvas = resolvedLaunchCanvas()
+        val options = freeformActivityOptions(
+            desktopPanelBounds(launchCanvas, boundsKind).toAndroidRect(),
+        ) ?: return false
+        return runCatching {
+            launchContext.startActivity(
+                Intent(intent)
+                    .putDesktopLaunchCanvas(launchCanvas)
+                    .addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or
+                            Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                            Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                    ),
+                options,
+            )
+            true
+        }.onFailure { error ->
+            Log.w(LOG_TAG, "Unable to open Desktop panel", error)
+        }.getOrDefault(false)
+    }
+
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun freeformActivityOptions(placement: DesktopWindowPlacement): Bundle? {
+    private fun freeformActivityOptions(bounds: Rect): Bundle? {
         if (!ensureHiddenActivityOptionsAccess()) return null
         return runCatching {
             ActivityOptions.makeBasic().apply {
                 ActivityOptions::class.java
                     .getMethod(SET_LAUNCH_WINDOWING_MODE, Int::class.javaPrimitiveType)
                     .invoke(this, WINDOWING_MODE_FREEFORM)
-                launchBounds = placementLaunchBounds(placement)
+                launchBounds = bounds
             }.toBundle()
         }.getOrElse { error ->
             Log.w(LOG_TAG, "Unable to create freeform ActivityOptions", error)
@@ -202,11 +255,17 @@ private class DesktopFreeformWindowLauncher(
     }
 
     private fun placementLaunchBounds(placement: DesktopWindowPlacement): Rect {
+        val launchCanvas = launchCanvasOverride ?: resolvedLaunchCanvas()
+        val bounds = desktopWindowBounds(launchCanvas, placement)
+        return bounds.toAndroidRect()
+    }
+
+    private fun resolvedLaunchCanvas(): DesktopLaunchCanvas {
         val geometry = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             currentDisplayGeometry()
         } else {
             @Suppress("DEPRECATION")
-            appContext.resources.displayMetrics.let { metrics ->
+            launchContext.resources.displayMetrics.let { metrics ->
                 DesktopDisplayGeometry(
                     bounds = Rect(0, 0, metrics.widthPixels, metrics.heightPixels),
                     systemTopInsetPixels = 0,
@@ -214,35 +273,32 @@ private class DesktopFreeformWindowLauncher(
                 )
             }
         }
-        val widthClass = launcherWindowWidthClass(
-            appContext.resources.configuration.smallestScreenWidthDp.toFloat(),
-        )
         val chromeInsets = desktopWindowChromeInsets(
             displayHeightPixels = geometry.bounds.height(),
             contentTopInWindowPixels = contentTopInWindowPixels,
             taskbarTopInWindowPixels = taskbarTopInWindowPixels,
-            density = appContext.resources.displayMetrics.density,
+            density = launchContext.resources.displayMetrics.density,
             systemTopInsetPixels = geometry.systemTopInsetPixels,
             systemBottomInsetPixels = geometry.systemBottomInsetPixels,
         )
-        val bounds = desktopWindowBounds(
+        return DesktopLaunchCanvas(
             displayBounds = DesktopWindowBounds(
                 geometry.bounds.left,
                 geometry.bounds.top,
                 geometry.bounds.right,
                 geometry.bounds.bottom,
             ),
-            widthClass = widthClass,
-            requestedPlacement = placement,
-            reservedTopPixels = chromeInsets.top,
-            reservedBottomPixels = chromeInsets.bottom,
+            widthClass = launcherWindowWidthClass(
+                launchContext.resources.configuration.smallestScreenWidthDp.toFloat(),
+            ),
+            chromeInsets = chromeInsets,
+            density = launchContext.resources.displayMetrics.density,
         )
-        return Rect(bounds.left, bounds.top, bounds.right, bounds.bottom)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
     private fun currentDisplayGeometry(): DesktopDisplayGeometry {
-        val metrics = appContext.getSystemService(WindowManager::class.java).currentWindowMetrics
+        val metrics = launchContext.getSystemService(WindowManager::class.java).currentWindowMetrics
         val systemInsets = metrics.windowInsets.getInsetsIgnoringVisibility(
             WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
         )
@@ -262,11 +318,69 @@ private class DesktopFreeformWindowLauncher(
     }
 }
 
+private fun DesktopWindowBounds.toAndroidRect(): Rect = Rect(left, top, right, bottom)
+
 private data class DesktopDisplayGeometry(
     val bounds: Rect,
     val systemTopInsetPixels: Int,
     val systemBottomInsetPixels: Int,
 )
+
+private fun Intent.putDesktopLaunchCanvas(launchCanvas: DesktopLaunchCanvas): Intent = apply {
+    putExtra(EXTRA_CANVAS_LEFT, launchCanvas.displayBounds.left)
+    putExtra(EXTRA_CANVAS_TOP, launchCanvas.displayBounds.top)
+    putExtra(EXTRA_CANVAS_RIGHT, launchCanvas.displayBounds.right)
+    putExtra(EXTRA_CANVAS_BOTTOM, launchCanvas.displayBounds.bottom)
+    putExtra(EXTRA_CANVAS_WIDTH_CLASS, launchCanvas.widthClass.name)
+    putExtra(EXTRA_CANVAS_CHROME_TOP, launchCanvas.chromeInsets.top)
+    putExtra(EXTRA_CANVAS_CHROME_BOTTOM, launchCanvas.chromeInsets.bottom)
+    putExtra(EXTRA_CANVAS_DENSITY, launchCanvas.density)
+}
+
+internal fun desktopLaunchCanvas(intent: Intent?): DesktopLaunchCanvas? {
+    intent ?: return null
+    val requiredIntExtras = listOf(
+        EXTRA_CANVAS_LEFT,
+        EXTRA_CANVAS_TOP,
+        EXTRA_CANVAS_RIGHT,
+        EXTRA_CANVAS_BOTTOM,
+        EXTRA_CANVAS_CHROME_TOP,
+        EXTRA_CANVAS_CHROME_BOTTOM,
+    )
+    if (requiredIntExtras.any { extra -> !intent.hasExtra(extra) }) return null
+    val bounds = DesktopWindowBounds(
+        left = intent.getIntExtra(EXTRA_CANVAS_LEFT, 0),
+        top = intent.getIntExtra(EXTRA_CANVAS_TOP, 0),
+        right = intent.getIntExtra(EXTRA_CANVAS_RIGHT, 0),
+        bottom = intent.getIntExtra(EXTRA_CANVAS_BOTTOM, 0),
+    )
+    if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) return null
+    val widthClass = intent.getStringExtra(EXTRA_CANVAS_WIDTH_CLASS)
+        ?.let { name ->
+            runCatching { LauncherWindowWidthClass.valueOf(name) }.getOrNull()
+        }
+        ?: return null
+    val density = intent.getFloatExtra(EXTRA_CANVAS_DENSITY, Float.NaN)
+    if (!density.isFinite() || density <= 0f) return null
+    return DesktopLaunchCanvas(
+        displayBounds = bounds,
+        widthClass = widthClass,
+        chromeInsets = DesktopWindowChromeInsets(
+            top = intent.getIntExtra(EXTRA_CANVAS_CHROME_TOP, 0).coerceAtLeast(0),
+            bottom = intent.getIntExtra(EXTRA_CANVAS_CHROME_BOTTOM, 0).coerceAtLeast(0),
+        ),
+        density = density,
+    )
+}
+
+private const val EXTRA_CANVAS_LEFT = "desktop_canvas_left"
+private const val EXTRA_CANVAS_TOP = "desktop_canvas_top"
+private const val EXTRA_CANVAS_RIGHT = "desktop_canvas_right"
+private const val EXTRA_CANVAS_BOTTOM = "desktop_canvas_bottom"
+private const val EXTRA_CANVAS_WIDTH_CLASS = "desktop_canvas_width_class"
+private const val EXTRA_CANVAS_CHROME_TOP = "desktop_canvas_chrome_top"
+private const val EXTRA_CANVAS_CHROME_BOTTOM = "desktop_canvas_chrome_bottom"
+private const val EXTRA_CANVAS_DENSITY = "desktop_canvas_density"
 
 internal fun supportsDesktopFreeformWindows(
     apiLevel: Int,

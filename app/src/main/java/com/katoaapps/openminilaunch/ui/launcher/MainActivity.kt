@@ -1,10 +1,8 @@
 package com.katoaapps.openminilaunch.ui.launcher
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.ActivityManager
 import android.app.role.RoleManager
-import android.appwidget.AppWidgetHost
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -26,7 +24,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.core.view.WindowCompat
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.katoaapps.minkboard.focus.android.MinkBoardFocusIntents
 import com.katoaapps.openminilaunch.todoFeatureRuntime
@@ -36,40 +33,31 @@ import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.applyLargeDisplayOrientation
 import com.katoaapps.openminilaunch.ui.magic.input.MagicHardwareHotkeyHost
 import com.katoaapps.openminilaunch.ui.settings.SettingsDestination
-import com.katoaapps.openminilaunch.ui.widgets.InteractiveAppWidgetHost
-import com.katoaapps.openminilaunch.ui.widgets.MINK_WIDGET_HOST_ID
+import com.katoaapps.openminilaunch.ui.widgets.WidgetHostActivity
+import com.katoaapps.openminilaunch.ui.widgets.WidgetHostListeningHandoff
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-private const val REQUEST_CONFIGURE_APP_WIDGET = 0x4D4B
-private const val STATE_CONFIGURING_WIDGET_ID = "configuring_widget_id"
-private const val STATE_WIDGET_RESULT_ID = "widget_result_id"
-private const val STATE_WIDGET_RESULT_OK = "widget_result_ok"
 
 private data class LauncherActivityRuntime(
     val store: LauncherStore,
     val actions: DeviceActions,
 )
 
-open class MainActivity : FragmentActivity(), MagicHardwareHotkeyHost {
+open class MainActivity : WidgetHostActivity(), MagicHardwareHotkeyHost {
     protected open val isWorkspaceHost: Boolean = false
     private val homeRoleLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { }
     private var homeRequestToken by mutableIntStateOf(0)
     private var homeRequest by mutableStateOf<MinkHomeRequest?>(null)
     private var workspaceRequest by mutableStateOf<MinkWorkspaceRequest?>(null)
-    private var configuringWidgetId: Int? = null
-    internal var widgetConfigurationResult by mutableStateOf<Pair<Int, Boolean>?>(null)
-        private set
     private var launcherRuntime by mutableStateOf<LauncherActivityRuntime?>(null)
     private var pendingLauncherIntent: Intent? = null
     private var activityStarted = false
     private var runtimeContentReady = false
     private var runtimeServicesActive = false
+    private var widgetHostListening = false
+    private var desktopWidgetHostSuppressed = false
     private var magicHardwareHotkeyHandler: ((KeyEvent) -> Boolean)? = null
-    internal val appWidgetHost by lazy {
-        InteractiveAppWidgetHost(this, MINK_WIDGET_HOST_ID)
-    }
 
     @SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -88,15 +76,17 @@ open class MainActivity : FragmentActivity(), MagicHardwareHotkeyHost {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!isWorkspaceHost) {
+            WidgetHostListeningHandoff.attachHome(
+                owner = this,
+                onSuppressionChanged = ::setDesktopWidgetHostSuppressed,
+            )
+        }
         homeRequest = MinkHomeRequestIntent.parse(intent)
         workspaceRequest = MinkWorkspaceActivity.request(intent)
         pendingLauncherIntent = intent
         WindowCompat.setDecorFitsSystemWindows(window, false)
         allowContentBesideDisplayCutouts()
-        configuringWidgetId = savedInstanceState?.takeIf { it.containsKey(STATE_CONFIGURING_WIDGET_ID) }
-            ?.getInt(STATE_CONFIGURING_WIDGET_ID)
-        widgetConfigurationResult = savedInstanceState?.takeIf { it.containsKey(STATE_WIDGET_RESULT_ID) }
-            ?.let { it.getInt(STATE_WIDGET_RESULT_ID) to it.getBoolean(STATE_WIDGET_RESULT_OK) }
         setContent {
             val runtime = launcherRuntime
             if (runtime == null) {
@@ -182,11 +172,16 @@ open class MainActivity : FragmentActivity(), MagicHardwareHotkeyHost {
     override fun onStop() {
         activityStarted = false
         if (runtimeServicesActive) {
-            if (!isWorkspaceHost) runCatching { appWidgetHost.stopListening() }
             if (!isChangingConfigurations) todoFeatureRuntime.onBackgrounded()
             runtimeServicesActive = false
         }
+        updateHomeWidgetHostListening()
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (!isWorkspaceHost) WidgetHostListeningHandoff.detachHome(this)
+        super.onDestroy()
     }
 
     private fun startRuntimeServicesIfReady() {
@@ -194,8 +189,26 @@ open class MainActivity : FragmentActivity(), MagicHardwareHotkeyHost {
         if (!activityStarted || !runtimeContentReady || runtimeServicesActive) return
         runtimeServicesActive = true
         todoFeatureRuntime.onForegrounded()
-        if (!isWorkspaceHost) runCatching { appWidgetHost.startListening() }
+        updateHomeWidgetHostListening()
         runtime.actions.refreshDynamicLauncherIcons()
+    }
+
+    private fun setDesktopWidgetHostSuppressed(suppressed: Boolean) {
+        desktopWidgetHostSuppressed = suppressed
+        updateHomeWidgetHostListening()
+    }
+
+    private fun updateHomeWidgetHostListening() {
+        val shouldListen = !isWorkspaceHost &&
+            runtimeServicesActive &&
+            !desktopWidgetHostSuppressed
+        if (shouldListen == widgetHostListening) return
+        widgetHostListening = if (shouldListen) {
+            runCatching { appWidgetHost.startListening() }.isSuccess
+        } else {
+            runCatching { appWidgetHost.stopListening() }
+            false
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -222,50 +235,6 @@ open class MainActivity : FragmentActivity(), MagicHardwareHotkeyHost {
             }
             MinkBoardFocusIntents.navigationRequest(intent) != null ->
                 todoFeatureRuntime.handleNavigationIntent(intent)
-        }
-    }
-
-    internal fun configureAppWidget(
-        host: AppWidgetHost,
-        appWidgetId: Int,
-    ): Boolean {
-        configuringWidgetId = appWidgetId
-        widgetConfigurationResult = null
-        return runCatching {
-            host.startAppWidgetConfigureActivityForResult(
-                this,
-                appWidgetId,
-                0,
-                REQUEST_CONFIGURE_APP_WIDGET,
-                null,
-            )
-        }.onFailure {
-            configuringWidgetId = null
-        }.isSuccess
-    }
-
-    internal fun consumeWidgetConfigurationResult(appWidgetId: Int): Boolean? {
-        val (resultId, configured) = widgetConfigurationResult ?: return null
-        if (resultId != appWidgetId) return null
-        widgetConfigurationResult = null
-        return configured
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        configuringWidgetId?.let { outState.putInt(STATE_CONFIGURING_WIDGET_ID, it) }
-        widgetConfigurationResult?.let { (id, configured) ->
-            outState.putInt(STATE_WIDGET_RESULT_ID, id)
-            outState.putBoolean(STATE_WIDGET_RESULT_OK, configured)
-        }
-        super.onSaveInstanceState(outState)
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_CONFIGURE_APP_WIDGET) {
-            configuringWidgetId?.let { widgetConfigurationResult = it to (resultCode == Activity.RESULT_OK) }
-            configuringWidgetId = null
         }
     }
 

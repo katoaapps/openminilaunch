@@ -2,13 +2,13 @@ package com.katoaapps.openminilaunch.ui.launcher.home
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +81,11 @@ internal fun DesktopHomeScaffold(
     onMinkBarHotkey: (Char) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val activePanelSelections by DesktopPanelSession.activeSelections.collectAsState()
+    val allAppsActive = state.overlay == DesktopHomeOverlay.ALL_APPS ||
+        activePanelSelections.any { it.destination == DesktopPanelDestination.ALL_APPS }
+    val widgetsActive = state.overlay == DesktopHomeOverlay.WIDGETS ||
+        activePanelSelections.any { it.destination == DesktopPanelDestination.WIDGETS }
     var contentTopInWindowPixels by remember { mutableStateOf<Int?>(null) }
     var taskbarTopInWindowPixels by remember { mutableStateOf<Int?>(null) }
     LaunchedEffect(contentTopInWindowPixels, taskbarTopInWindowPixels) {
@@ -97,22 +102,8 @@ internal fun DesktopHomeScaffold(
             )
         }
     }
-    var miniAppPlacement by rememberSaveable(stateSaver = DesktopEdgeBarPlacementSaver) {
-        mutableStateOf(
-            DesktopEdgeBarPlacement(
-                side = DesktopEdgeBarSide.RIGHT,
-                verticalAnchor = DesktopEdgeBarVerticalAnchor.CENTER,
-            ),
-        )
-    }
-    var minkBarPlacement by rememberSaveable(stateSaver = DesktopEdgeBarPlacementSaver) {
-        mutableStateOf(
-            DesktopEdgeBarPlacement(
-                side = DesktopEdgeBarSide.LEFT,
-                verticalAnchor = DesktopEdgeBarVerticalAnchor.CENTER,
-            ),
-        )
-    }
+    val miniAppPlacement = store.desktopMiniAppBarPlacement
+    val minkBarPlacement = store.desktopMinkBarPlacement
     val edgeAvailableHeight = (canvasHeight - DesktopPopoverMargin * 2).coerceAtLeast(Dimens.dp0)
     val miniAppRailHeight = desktopMiniAppRailHeight(
         miniAppCount = activeMinkSpaceMiniApps(store).size,
@@ -128,13 +119,15 @@ internal fun DesktopHomeScaffold(
         miniAppRailHeight,
     ) {
         if (showMinkBar) {
-            minkBarPlacement = resolveDesktopEdgeBarPlacement(
-                requested = minkBarPlacement,
-                movingHeightPixels = minkBarHeight.value,
-                occupiedPlacement = miniAppPlacement,
-                occupiedHeightPixels = miniAppRailHeight.value,
-                availableHeightPixels = edgeAvailableHeight.value,
-                gapPixels = edgeBarGap.value,
+            store.updateDesktopMinkBarPlacement(
+                resolveDesktopEdgeBarPlacement(
+                    requested = minkBarPlacement,
+                    movingHeightPixels = minkBarHeight.value,
+                    occupiedPlacement = miniAppPlacement,
+                    occupiedHeightPixels = miniAppRailHeight.value,
+                    availableHeightPixels = edgeAvailableHeight.value,
+                    gapPixels = edgeBarGap.value,
+                ),
             )
         }
     }
@@ -191,7 +184,7 @@ internal fun DesktopHomeScaffold(
                         placement = miniAppPlacement,
                         occupiedPlacement = minkBarPlacement.takeIf { showMinkBar },
                         occupiedBarHeight = minkBarHeight,
-                        onPlacementRequest = { miniAppPlacement = it },
+                        onPlacementRequest = store::updateDesktopMiniAppBarPlacement,
                         active = state.backgroundActive,
                     )
                     if (showMinkBar) {
@@ -201,7 +194,7 @@ internal fun DesktopHomeScaffold(
                             placement = minkBarPlacement,
                             occupiedPlacement = miniAppPlacement,
                             occupiedBarHeight = miniAppRailHeight,
-                            onPlacementRequest = { minkBarPlacement = it },
+                            onPlacementRequest = store::updateDesktopMinkBarPlacement,
                             onHotkey = onMinkBarHotkey,
                         )
                     }
@@ -221,10 +214,17 @@ internal fun DesktopHomeScaffold(
             appAccessState = appAccessState,
             magicBoxWidth = magicBoxWidth,
             keyboardLift = keyboardLift,
-            activeOverlay = state.overlay,
+            allAppsActive = allAppsActive,
+            widgetsActive = widgetsActive,
             onOpenAllApps = {
                 onDismissKeyboard()
-                state.toggle(DesktopHomeOverlay.ALL_APPS)
+                if (!DesktopPanelSession.closeIfActive(DesktopPanelDestination.ALL_APPS)) {
+                    state.dismissLayer()
+                    openDesktopPanelOrFallback(
+                        openPanel = actions::openDesktopAllAppsPanel,
+                        openHomeSurface = { state.toggle(DesktopHomeOverlay.ALL_APPS) },
+                    )
+                }
             },
             onOpenDrawer = {
                 onDismissKeyboard()
@@ -232,7 +232,13 @@ internal fun DesktopHomeScaffold(
             },
             onOpenWidgets = {
                 onDismissKeyboard()
-                state.toggle(DesktopHomeOverlay.WIDGETS)
+                if (!DesktopPanelSession.closeIfActive(DesktopPanelDestination.WIDGETS)) {
+                    state.dismissLayer()
+                    openDesktopPanelOrFallback(
+                        openPanel = actions::openDesktopWidgetsPanel,
+                        openHomeSurface = { state.toggle(DesktopHomeOverlay.WIDGETS) },
+                    )
+                }
             },
             onTaskbarTopChanged = { taskbarTop ->
                 taskbarTopInWindowPixels = taskbarTop

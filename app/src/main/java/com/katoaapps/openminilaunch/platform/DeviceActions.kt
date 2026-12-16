@@ -9,6 +9,7 @@ import com.katoaapps.openminilaunch.features.ai.AiHandoffResult
 import com.katoaapps.openminilaunch.features.ai.AiProviderCatalog
 import com.katoaapps.openminilaunch.features.ai.AiProviderOption
 import com.katoaapps.openminilaunch.features.apps.DesktopAppLauncher
+import com.katoaapps.openminilaunch.features.apps.DesktopLaunchCanvas
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderCandidate
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
 import com.katoaapps.openminilaunch.features.apps.HomeFolderPurpose
@@ -40,6 +41,8 @@ import com.katoaapps.openminilaunch.ui.apps.AllAppsActivity
 import com.katoaapps.openminilaunch.ui.apps.PrivateAppsActivity
 import com.katoaapps.openminilaunch.ui.apps.work.WorkAppsActivity
 import com.katoaapps.openminilaunch.ui.launcher.MainActivity
+import com.katoaapps.openminilaunch.ui.launcher.home.DesktopPanelActivity
+import com.katoaapps.openminilaunch.ui.launcher.home.DesktopPanelDestination
 import com.katoaapps.openminilaunch.ui.minkspace.media.MediaLabActivity
 import com.katoaapps.openminilaunch.todoFeatureRuntime
 
@@ -136,6 +139,10 @@ class DeviceActions(private val context: Context) {
             contentTopPixels = contentTopPixels,
             taskbarTopPixels = taskbarTopPixels,
         )
+    }
+
+    internal fun useDesktopLaunchCanvas(launchCanvas: DesktopLaunchCanvas) {
+        desktopAppLauncher.setLaunchCanvasOverride(launchCanvas)
     }
 
     fun lockDevice(): Boolean = isLockServiceEnabled() && LockScreenAccessibilityService.lockScreen()
@@ -373,6 +380,21 @@ class DeviceActions(private val context: Context) {
         mode = mode,
         placement = placement,
         launchNormally = ::launchLauncherTarget,
+    )
+
+    fun openDesktopAllAppsPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.allAppsIntent(context),
+        DesktopPanelDestination.ALL_APPS.boundsKind,
+    )
+
+    fun openDesktopWidgetsPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.widgetsIntent(context),
+        DesktopPanelDestination.WIDGETS.boundsKind,
+    )
+
+    fun openDesktopFolderPanel(slot: AppGridSlot): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.folderIntent(context, slot),
+        DesktopPanelDestination.FOLDER.boundsKind,
     )
 
     fun launchLauncherSelection(selectionKey: String): Boolean =

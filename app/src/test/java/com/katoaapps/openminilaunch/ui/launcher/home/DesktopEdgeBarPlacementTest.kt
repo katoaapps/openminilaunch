@@ -1,5 +1,8 @@
 package com.katoaapps.openminilaunch.ui.launcher.home
 
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarSide
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarVerticalAnchor
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -367,6 +367,74 @@ class DesktopAppLauncherTest {
         )
     }
 
+    @Test fun `superfolder panel stays compact centered and above the taskbar`() {
+        assertEquals(
+            DesktopWindowBounds(390, 268, 810, 768),
+            desktopFolderPanelBounds(
+                displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+                reservedTopPixels = 100,
+                reservedBottomPixels = 120,
+                density = 1f,
+            ),
+        )
+    }
+
+    @Test fun `superfolder panel clamps to a small usable canvas`() {
+        assertEquals(
+            DesktopWindowBounds(12, 92, 288, 288),
+            desktopFolderPanelBounds(
+                displayBounds = DesktopWindowBounds(0, 0, 300, 400),
+                reservedTopPixels = 80,
+                reservedBottomPixels = 100,
+                density = 1f,
+            ),
+        )
+    }
+
+    @Test fun `all apps panel is square at the lower left of the Home canvas`() {
+        assertEquals(
+            DesktopWindowBounds(12, 248, 532, 768),
+            desktopPanelBounds(
+                launchCanvas = DesktopLaunchCanvas(
+                    displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+                    widthClass = LauncherWindowWidthClass.MEDIUM,
+                    chromeInsets = DesktopWindowChromeInsets(top = 100, bottom = 120),
+                    density = 1f,
+                ),
+                kind = DesktopPanelBoundsKind.ALL_APPS,
+            ),
+        )
+    }
+
+    @Test fun `widgets panel is tall at the right of the Home canvas`() {
+        assertEquals(
+            DesktopWindowBounds(808, 112, 1188, 768),
+            desktopPanelBounds(
+                launchCanvas = DesktopLaunchCanvas(
+                    displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+                    widthClass = LauncherWindowWidthClass.MEDIUM,
+                    chromeInsets = DesktopWindowChromeInsets(top = 100, bottom = 120),
+                    density = 1f,
+                ),
+                kind = DesktopPanelBoundsKind.WIDGETS,
+            ),
+        )
+    }
+
+    @Test fun `apps opened from a superfolder keep the Home launch canvas`() {
+        val homeCanvas = DesktopLaunchCanvas(
+            displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+            widthClass = LauncherWindowWidthClass.MEDIUM,
+            chromeInsets = DesktopWindowChromeInsets(top = 100, bottom = 120),
+            density = 1f,
+        )
+
+        assertEquals(
+            DesktopWindowBounds(0, 100, 600, 780),
+            desktopWindowBounds(homeCanvas, DesktopWindowPlacement.LEFT),
+        )
+    }
+
     @Test fun `taskbar reservation includes launcher chrome and navigation inset`() {
         assertEquals(
             DesktopWindowChromeInsets(top = 56, bottom = 216),

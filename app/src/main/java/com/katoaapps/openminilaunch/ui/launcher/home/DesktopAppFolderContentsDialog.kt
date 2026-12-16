@@ -23,6 +23,7 @@ import com.katoaapps.openminilaunch.model.AppFolderConfig
 import com.katoaapps.openminilaunch.model.LauncherTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.appgrid.AppFolderContentsSurface
+import com.katoaapps.openminilaunch.ui.appgrid.AppFolderContentsState
 import com.katoaapps.openminilaunch.ui.appgrid.rememberAppFolderContentsState
 import com.katoaapps.openminilaunch.ui.components.MinkDialogDefaults
 import com.katoaapps.openminilaunch.ui.theme.Dimens
@@ -42,6 +43,48 @@ internal fun DesktopAppFolderContentsDialog(
     onDismiss: () -> Unit,
 ) {
     val state = rememberAppFolderContentsState(folder)
+    val commitAndDismiss = {
+        state.commitAppearance(appearanceEditable = true, onAppearanceChange)
+        onDismiss()
+    }
+
+    Dialog(
+        onDismissRequest = commitAndDismiss,
+        properties = MinkDialogDefaults.properties,
+    ) {
+        DesktopAppFolderContentsPanel(
+            folder = folder,
+            state = state,
+            animationStyle = animationStyle,
+            actions = actions,
+            isPaused = isPaused,
+            onTarget = onTarget,
+            onTargetLongClick = onTargetLongClick,
+            onAppearanceChange = onAppearanceChange,
+            onEdit = onEdit,
+            onDismiss = onDismiss,
+            modifier = Modifier.fillMaxWidth(.84f)
+                .widthIn(max = 380.dp)
+                .heightIn(min = Dimens.dp280, max = 440.dp),
+        )
+    }
+}
+
+/** Shared animated compact surface used by the in-Home dialog and the Desktop Superfolder panel. */
+@Composable
+internal fun DesktopAppFolderContentsPanel(
+    folder: AppFolderConfig,
+    state: AppFolderContentsState,
+    animationStyle: AppFolderAnimationStyle,
+    actions: DeviceActions,
+    isPaused: (LauncherTarget) -> Boolean,
+    onTarget: (LauncherTarget) -> Unit,
+    onTargetLongClick: (LauncherTarget) -> Unit,
+    onAppearanceChange: (customName: String?, colorMode: AppFolderColorMode, colorArgb: Int?) -> Unit,
+    onEdit: () -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var entered by remember(folder.id) { mutableStateOf(false) }
     var contentReady by remember(folder.id) { mutableStateOf(false) }
     LaunchedEffect(folder.id) { entered = true }
@@ -62,36 +105,23 @@ internal fun DesktopAppFolderContentsDialog(
             }
         contentReady = true
     }
-    val commitAndDismiss = {
-        state.commitAppearance(appearanceEditable = true, onAppearanceChange)
-        onDismiss()
-    }
-
-    Dialog(
-        onDismissRequest = commitAndDismiss,
-        properties = MinkDialogDefaults.properties,
-    ) {
-        AppFolderContentsSurface(
-            folder = folder,
-            state = state,
-            animationStyle = animationStyle,
-            actions = actions,
-            isPaused = isPaused,
-            onTarget = onTarget,
-            onTargetLongClick = onTargetLongClick,
-            onAppearanceChange = onAppearanceChange,
-            onEdit = onEdit,
-            onDismiss = onDismiss,
-            contentReady = contentReady,
-            modifier = Modifier.fillMaxWidth(.84f)
-                .widthIn(max = 380.dp)
-                .heightIn(min = Dimens.dp280, max = 440.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    this.alpha = alpha
-                    transformOrigin = TransformOrigin(.5f, 1f)
-                },
-        )
-    }
+    AppFolderContentsSurface(
+        folder = folder,
+        state = state,
+        animationStyle = animationStyle,
+        actions = actions,
+        isPaused = isPaused,
+        onTarget = onTarget,
+        onTargetLongClick = onTargetLongClick,
+        onAppearanceChange = onAppearanceChange,
+        onEdit = onEdit,
+        onDismiss = onDismiss,
+        contentReady = contentReady,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            this.alpha = alpha
+            transformOrigin = TransformOrigin(.5f, 1f)
+        },
+    )
 }

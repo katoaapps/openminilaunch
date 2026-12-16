@@ -15,6 +15,9 @@ import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarSide
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarVerticalAnchor
 import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FontSource
@@ -500,6 +503,8 @@ internal object LauncherBackupCodec {
             settings.folderAnimationStyle != null ||
             settings.homeLayoutStyle != null ||
             settings.desktopAppLaunchMode != null ||
+            settings.desktopMiniAppBarPlacement != null ||
+            settings.desktopMinkBarPlacement != null ||
             settings.classicHomeSlot != null
         ) {
             put("appGrid", JSONObject().apply {
@@ -507,6 +512,12 @@ internal object LauncherBackupCodec {
                 settings.folderAnimationStyle?.let { put("folderAnimationStyle", it.name) }
                 settings.homeLayoutStyle?.let { put("homeLayoutStyle", it.name) }
                 settings.desktopAppLaunchMode?.let { put("desktopAppLaunchMode", it.name) }
+                settings.desktopMiniAppBarPlacement?.let { placement ->
+                    put("desktopMiniAppBarPlacement", encodeDesktopEdgeBarPlacement(placement))
+                }
+                settings.desktopMinkBarPlacement?.let { placement ->
+                    put("desktopMinkBarPlacement", encodeDesktopEdgeBarPlacement(placement))
+                }
                 settings.classicHomeSlot?.let { putNullable("classicHomeSlot", it.slot?.name) }
             })
         }
@@ -679,6 +690,10 @@ internal object LauncherBackupCodec {
                 ?.enumValueOrNull<HomeLayoutStyle>("homeLayoutStyle"),
             desktopAppLaunchMode = appGrid
                 ?.enumValueOrNull<DesktopAppLaunchMode>("desktopAppLaunchMode"),
+            desktopMiniAppBarPlacement = appGrid
+                ?.desktopEdgeBarPlacement("desktopMiniAppBarPlacement"),
+            desktopMinkBarPlacement = appGrid
+                ?.desktopEdgeBarPlacement("desktopMinkBarPlacement"),
             classicHomeSlot = appGrid
                 ?.takeIf { it.has("classicHomeSlot") }
                 ?.let { grid ->
@@ -816,6 +831,21 @@ internal object LauncherBackupCodec {
         optString(key)
             .takeIf(String::isNotBlank)
             ?.let { runCatching { enumValueOf<T>(it) }.getOrNull() }
+
+    private fun encodeDesktopEdgeBarPlacement(
+        placement: DesktopEdgeBarPlacement,
+    ): JSONObject = JSONObject().apply {
+        put("side", placement.side.name)
+        put("verticalAnchor", placement.verticalAnchor.name)
+    }
+
+    private fun JSONObject.desktopEdgeBarPlacement(key: String): DesktopEdgeBarPlacement? {
+        val placement = optJSONObject(key) ?: return null
+        val side = placement.enumValueOrNull<DesktopEdgeBarSide>("side") ?: return null
+        val anchor = placement.enumValueOrNull<DesktopEdgeBarVerticalAnchor>("verticalAnchor")
+            ?: return null
+        return DesktopEdgeBarPlacement(side = side, verticalAnchor = anchor)
+    }
 
     private fun JSONArray?.safeTargets(): List<String> = safeStrings(MAX_TARGET_LENGTH)
 

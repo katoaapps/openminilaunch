@@ -4,6 +4,7 @@ import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.DESKTOP_TASKBAR_RESERVED_HEIGHT_DP
 import com.katoaapps.openminilaunch.model.LauncherWindowWidthClass
 import com.katoaapps.openminilaunch.model.normalizeDesktopWindowPlacement
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 internal data class DesktopWindowBounds(
@@ -96,6 +97,31 @@ internal data class DesktopWindowChromeInsets(
     val bottom: Int,
 )
 
+/** Immutable Home geometry handed to a launcher-owned Desktop panel. */
+internal data class DesktopLaunchCanvas(
+    val displayBounds: DesktopWindowBounds,
+    val widthClass: LauncherWindowWidthClass,
+    val chromeInsets: DesktopWindowChromeInsets,
+    val density: Float,
+)
+
+internal fun desktopWindowBounds(
+    launchCanvas: DesktopLaunchCanvas,
+    requestedPlacement: DesktopWindowPlacement,
+): DesktopWindowBounds = desktopWindowBounds(
+    displayBounds = launchCanvas.displayBounds,
+    widthClass = launchCanvas.widthClass,
+    requestedPlacement = requestedPlacement,
+    reservedTopPixels = launchCanvas.chromeInsets.top,
+    reservedBottomPixels = launchCanvas.chromeInsets.bottom,
+)
+
+internal enum class DesktopPanelBoundsKind {
+    FOLDER,
+    ALL_APPS,
+    WIDGETS,
+}
+
 internal fun desktopWindowChromeInsets(
     displayHeightPixels: Int,
     contentTopInWindowPixels: Int?,
@@ -121,4 +147,92 @@ internal fun desktopWindowChromeInsets(
     )
 }
 
+/** Compact launcher-owned panel aligned above Desktop's taskbar-safe canvas. */
+internal fun desktopFolderPanelBounds(
+    displayBounds: DesktopWindowBounds,
+    reservedTopPixels: Int,
+    reservedBottomPixels: Int,
+    density: Float,
+): DesktopWindowBounds = desktopPanelBounds(
+    displayBounds = displayBounds,
+    reservedTopPixels = reservedTopPixels,
+    reservedBottomPixels = reservedBottomPixels,
+    density = density,
+    kind = DesktopPanelBoundsKind.FOLDER,
+)
+
+internal fun desktopPanelBounds(
+    launchCanvas: DesktopLaunchCanvas,
+    kind: DesktopPanelBoundsKind,
+): DesktopWindowBounds = desktopPanelBounds(
+    displayBounds = launchCanvas.displayBounds,
+    reservedTopPixels = launchCanvas.chromeInsets.top,
+    reservedBottomPixels = launchCanvas.chromeInsets.bottom,
+    density = launchCanvas.density,
+    kind = kind,
+)
+
+private fun desktopPanelBounds(
+    displayBounds: DesktopWindowBounds,
+    reservedTopPixels: Int,
+    reservedBottomPixels: Int,
+    density: Float,
+    kind: DesktopPanelBoundsKind,
+): DesktopWindowBounds {
+    val margin = (DESKTOP_PANEL_MARGIN_DP * density).roundToInt().coerceAtLeast(0)
+    val availableLeft = displayBounds.left + margin
+    val availableRight = (displayBounds.right - margin).coerceAtLeast(availableLeft + 1)
+    val availableTop = (displayBounds.top + reservedTopPixels.coerceAtLeast(0) + margin)
+        .coerceAtMost(displayBounds.bottom - 1)
+    val availableBottom = (
+        displayBounds.bottom - reservedBottomPixels.coerceAtLeast(0) - margin
+        ).coerceAtLeast(availableTop + 1)
+    val availableWidth = availableRight - availableLeft
+    val availableHeight = availableBottom - availableTop
+    return when (kind) {
+        DesktopPanelBoundsKind.FOLDER -> {
+            val panelWidth = min(availableWidth, pixels(DESKTOP_FOLDER_PANEL_WIDTH_DP, density))
+            val panelHeight = min(availableHeight, pixels(DESKTOP_FOLDER_PANEL_HEIGHT_DP, density))
+            val left = availableLeft + (availableWidth - panelWidth) / 2
+            DesktopWindowBounds(
+                left = left,
+                top = availableBottom - panelHeight,
+                right = left + panelWidth,
+                bottom = availableBottom,
+            )
+        }
+
+        DesktopPanelBoundsKind.ALL_APPS -> {
+            val side = min(
+                min(availableWidth, availableHeight),
+                pixels(DESKTOP_ALL_APPS_PANEL_SIDE_DP, density),
+            )
+            DesktopWindowBounds(
+                left = availableLeft,
+                top = availableBottom - side,
+                right = availableLeft + side,
+                bottom = availableBottom,
+            )
+        }
+
+        DesktopPanelBoundsKind.WIDGETS -> {
+            val panelWidth = min(availableWidth, pixels(DESKTOP_WIDGET_PANEL_WIDTH_DP, density))
+            DesktopWindowBounds(
+                left = availableRight - panelWidth,
+                top = availableTop,
+                right = availableRight,
+                bottom = availableBottom,
+            )
+        }
+    }
+}
+
+private fun pixels(dp: Int, density: Float): Int =
+    (dp * density).roundToInt().coerceAtLeast(1)
+
 private const val STANDARD_WINDOW_INSET_FACTOR = 8
+private const val DESKTOP_PANEL_MARGIN_DP = 12
+private const val DESKTOP_FOLDER_PANEL_WIDTH_DP = 420
+private const val DESKTOP_FOLDER_PANEL_HEIGHT_DP = 500
+private const val DESKTOP_ALL_APPS_PANEL_SIDE_DP = 520
+private const val DESKTOP_WIDGET_PANEL_WIDTH_DP = 380

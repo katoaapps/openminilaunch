@@ -20,6 +20,9 @@ import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarSide
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarVerticalAnchor
 import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FontSource
@@ -112,12 +115,22 @@ class LauncherBackupCodecTest {
 
     @Test fun desktopHomeLayoutSurvivesPortableBackupRoundTrip() {
         val sample = sampleBackup(twoPanelMode = true)
+        val miniAppPlacement = DesktopEdgeBarPlacement(
+            side = DesktopEdgeBarSide.LEFT,
+            verticalAnchor = DesktopEdgeBarVerticalAnchor.BOTTOM,
+        )
+        val minkBarPlacement = DesktopEdgeBarPlacement(
+            side = DesktopEdgeBarSide.RIGHT,
+            verticalAnchor = DesktopEdgeBarVerticalAnchor.TOP,
+        )
         val restored = LauncherBackupCodec.decode(
             LauncherBackupCodec.encode(
                 sample.copy(
                     settings = sample.settings.copy(
                         homeLayoutStyle = HomeLayoutStyle.DESKTOP,
                         desktopAppLaunchMode = DesktopAppLaunchMode.WINDOW,
+                        desktopMiniAppBarPlacement = miniAppPlacement,
+                        desktopMinkBarPlacement = minkBarPlacement,
                         openSoftwareKeyboardOnDesktopHome = true,
                     ),
                 ),
@@ -126,6 +139,8 @@ class LauncherBackupCodecTest {
 
         assertEquals(HomeLayoutStyle.DESKTOP, restored.settings.homeLayoutStyle)
         assertEquals(DesktopAppLaunchMode.WINDOW, restored.settings.desktopAppLaunchMode)
+        assertEquals(miniAppPlacement, restored.settings.desktopMiniAppBarPlacement)
+        assertEquals(minkBarPlacement, restored.settings.desktopMinkBarPlacement)
         assertEquals(true, restored.settings.openSoftwareKeyboardOnDesktopHome)
     }
 
@@ -143,6 +158,19 @@ class LauncherBackupCodecTest {
             ?.remove("desktopAppLaunchMode")
 
         assertNull(LauncherBackupCodec.decode(json.toString()).settings.desktopAppLaunchMode)
+    }
+
+    @Test fun oldBackupLeavesDesktopEdgeBarPlacementsAlone() {
+        val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
+        json.getJSONObject("settings").optJSONObject("appGrid")?.apply {
+            remove("desktopMiniAppBarPlacement")
+            remove("desktopMinkBarPlacement")
+        }
+
+        val restored = LauncherBackupCodec.decode(json.toString()).settings
+
+        assertNull(restored.desktopMiniAppBarPlacement)
+        assertNull(restored.desktopMinkBarPlacement)
     }
 
     @Test fun desktopWindowPlacementsSurvivePortableBackupRoundTrip() {

@@ -156,6 +156,33 @@
             android:resizeableActivity="true"
             android:theme="@style/Theme.MiniLaunch.Assistant" />
         <activity
+            android:name=".ui.launcher.home.DesktopFolderPanelActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.desktop.panel.folder"
+            android:theme="@style/Theme.MiniLaunch.DesktopPanel"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.launcher.home.DesktopAllAppsPanelActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.desktop.panel.allapps"
+            android:theme="@style/Theme.MiniLaunch.DesktopPanel"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.launcher.home.DesktopWidgetsPanelActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.desktop.panel.widgets"
+            android:theme="@style/Theme.MiniLaunch.DesktopPanel"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.magic.AssistantActivity"
             android:excludeFromRecents="false"
             android:exported="true"

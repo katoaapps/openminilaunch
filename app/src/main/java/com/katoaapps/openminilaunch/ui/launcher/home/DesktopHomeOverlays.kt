@@ -185,14 +185,14 @@ internal fun DesktopHomeOverlayLayer(
 }
 
 @Composable
-private fun DesktopPopoverLoadingIndicator() {
+internal fun DesktopPopoverLoadingIndicator() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator()
     }
 }
 
 @Composable
-private fun DesktopPopoverSurface(
+internal fun DesktopPopoverSurface(
     paneTitle: String,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,

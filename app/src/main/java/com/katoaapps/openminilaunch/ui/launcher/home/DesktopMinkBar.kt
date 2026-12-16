@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
 import com.katoaapps.openminilaunch.ui.keyboard.LauncherKeyboardHotkeyRail
 import com.katoaapps.openminilaunch.ui.keyboard.LauncherKeyboardHotkeyRailHeight
 import com.katoaapps.openminilaunch.ui.theme.Dimens

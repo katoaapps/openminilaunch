@@ -42,7 +42,8 @@ internal fun DesktopTaskbar(
     appAccessState: MinkAppAccessState,
     magicBoxWidth: Dp,
     keyboardLift: Dp,
-    activeOverlay: DesktopHomeOverlay?,
+    allAppsActive: Boolean,
+    widgetsActive: Boolean,
     onOpenAllApps: () -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenWidgets: () -> Unit,
@@ -87,7 +88,7 @@ internal fun DesktopTaskbar(
                     label = stringResource(R.string.all_apps),
                     contentColor = contentColor,
                     iconSize = Dimens.dp24,
-                    active = activeOverlay == DesktopHomeOverlay.ALL_APPS,
+                    active = allAppsActive,
                     onClick = onOpenAllApps,
                 )
                 Spacer(Modifier.width(magicBoxWidth))
@@ -105,7 +106,7 @@ internal fun DesktopTaskbar(
                     label = stringResource(R.string.widgets),
                     contentColor = contentColor,
                     iconSize = Dimens.dp24,
-                    active = activeOverlay == DesktopHomeOverlay.WIDGETS,
+                    active = widgetsActive,
                     onClick = onOpenWidgets,
                 )
                 DesktopChromeAction(

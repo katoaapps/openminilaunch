@@ -180,6 +180,10 @@ class LauncherStore private constructor(context: Context) {
     val includeAppShortcutsInDiscovery get() = appDiscoveryPreferences.includeAppShortcuts
     val homeLayoutStyle get() = homeLayoutPreferences.style
     val desktopAppLaunchMode get() = homeLayoutPreferences.desktopAppLaunchMode
+    internal val desktopMiniAppBarPlacement
+        get() = homeLayoutPreferences.desktopMiniAppBarPlacement
+    internal val desktopMinkBarPlacement
+        get() = homeLayoutPreferences.desktopMinkBarPlacement
     internal val savedDesktopWindowPlacements get() = desktopWindowPlacements.placements
     val classicHomeSlot get() = homeLayoutPreferences.classicHomeSlot
     val folderIndicatorStyle get() = appGridPreferences.folderIndicatorStyle
@@ -500,6 +504,14 @@ class LauncherStore private constructor(context: Context) {
 
     fun updateDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
         homeLayoutPreferences.updateDesktopAppLaunchMode(mode)
+    }
+
+    internal fun updateDesktopMiniAppBarPlacement(placement: DesktopEdgeBarPlacement) {
+        homeLayoutPreferences.updateDesktopMiniAppBarPlacement(placement)
+    }
+
+    internal fun updateDesktopMinkBarPlacement(placement: DesktopEdgeBarPlacement) {
+        homeLayoutPreferences.updateDesktopMinkBarPlacement(placement)
     }
 
     internal fun updateLauncherKeyboardPreferences(preferences: LauncherKeyboardPreferences) {

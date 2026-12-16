@@ -45,7 +45,6 @@ import com.katoaapps.openminilaunch.model.WidgetEntry
 import com.katoaapps.openminilaunch.model.WidgetGridSize
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.CenteredActionPrompt
-import com.katoaapps.openminilaunch.ui.launcher.MainActivity
 import com.katoaapps.openminilaunch.ui.launcher.home.launcherBackgroundContentColor
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import kotlin.math.roundToInt
@@ -77,7 +76,7 @@ internal fun WidgetPage(
     horizontalDragHandler: WidgetHorizontalDragHandler? = null,
 ) {
     val context = LocalContext.current
-    val activity = context as MainActivity
+    val activity = context as WidgetHostActivity
     val density = LocalDensity.current.density
     val widgetHorizontalPaddingDp = Dimens.dp20.value + Dimens.dp48.value
     val manager = remember { AppWidgetManager.getInstance(context) }
