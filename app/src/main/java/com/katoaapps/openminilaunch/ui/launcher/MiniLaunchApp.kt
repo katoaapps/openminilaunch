@@ -49,7 +49,7 @@ import com.katoaapps.openminilaunch.ui.launcher.layout.LauncherHomePager
 import com.katoaapps.openminilaunch.ui.launcher.layout.launcherPagerIndex
 import com.katoaapps.openminilaunch.ui.launcher.layout.pairForFocusedPage
 import com.katoaapps.openminilaunch.ui.launcher.layout.visibleLauncherPages
-import com.katoaapps.openminilaunch.ui.magic.rememberMagicBoxSessionState
+import com.katoaapps.openminilaunch.ui.magic.rememberLauncherMagicBoxSessionState
 import com.katoaapps.openminilaunch.ui.magic.AssistantActivity
 import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import com.katoaapps.minklauncher.todos.presentation.TodoBoardRoute
@@ -134,7 +134,7 @@ internal fun MiniLaunchApp(
     var repeatSetupOnly by rememberSaveable { mutableStateOf(false) }
     var quickDrawerTourRequestToken by rememberSaveable { mutableStateOf(0L) }
     var conversationTourRequestToken by rememberSaveable { mutableStateOf(0L) }
-    val homeMagicBoxSessionState = rememberMagicBoxSessionState()
+    val homeMagicBoxSessionState = rememberLauncherMagicBoxSessionState()
     val homeTourTargetRegistry = rememberHomeTourTargetRegistry()
     val minkSpacePresentation = rememberMinkSpacePresentationState()
     var animateHomeEntrance by remember { mutableStateOf(false) }
@@ -484,7 +484,7 @@ internal fun MiniLaunchApp(
                             screen = Screen.SETTINGS
                         },
                     )
-                    Screen.CONVERSATIONS -> FontAppearanceTheme(store) {
+                    Screen.CONVERSATIONS -> FontAppearanceTheme(store, applyFontColor = true) {
                         ConversationCenterScreen(
                             store = store,
                             actions = actions,

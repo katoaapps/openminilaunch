@@ -183,6 +183,24 @@
             android:theme="@style/Theme.MiniLaunch.DesktopPanel"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".ui.launcher.home.DesktopMagicBoxPanelActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.desktop.panel.magicbox"
+            android:theme="@style/Theme.MiniLaunch.DesktopPanel"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.launcher.home.DesktopConversationsPanelActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:resizeableActivity="true"
+            android:taskAffinity="${applicationId}.desktop.panel.conversations"
+            android:theme="@style/Theme.MiniLaunch.DesktopPanel"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.magic.AssistantActivity"
             android:excludeFromRecents="false"
             android:exported="true"

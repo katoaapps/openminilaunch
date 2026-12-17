@@ -164,9 +164,12 @@ internal fun MagicBoxContent(
     appAccessState: MinkAppAccessState? = null,
     companionHotkeyBarEnabled: Boolean = false,
     collapsedCompanionHotkeyBarEnabled: Boolean = companionHotkeyBarEnabled,
+    companionHotkeyRequestConsumerEnabled: Boolean = true,
     onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
     launchAppTarget: ((LauncherTarget) -> Boolean)? = null,
+    onCollapsedOpenRequest: (() -> Boolean)? = null,
+    onExpandedFromCollapsed: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -1348,7 +1351,10 @@ internal fun MagicBoxContent(
             !expanded &&
             messageHandoffConfirmation == null &&
             !todoCompletionPending,
-        onHotkey = ::beginCollapsedHardwareInput,
+        onHotkey = { typedText, keyCode ->
+            beginCollapsedHardwareInput(typedText, keyCode)
+            onExpandedFromCollapsed?.invoke()
+        },
     )
 
     val resolvedLauncherKeyboardHeight = resolveLauncherKeyboardHeightDp(
@@ -1444,11 +1450,17 @@ internal fun MagicBoxContent(
     }
 
     val companionHotkeyRequest = sessionState?.companionHotkeyRequestState?.value
-    LaunchedEffect(companionHotkeyRequest?.serial, showCompanionHotkeyBar) {
+    LaunchedEffect(
+        companionHotkeyRequest?.serial,
+        companionHotkeyRequestConsumerEnabled,
+    ) {
         val request = companionHotkeyRequest ?: return@LaunchedEffect
-        if (showCompanionHotkeyBar) {
-            handleCompanionHotkey(request.trigger)
-        }
+        if (!companionHotkeyRequestConsumerEnabled) return@LaunchedEffect
+        // The request comes from an intentional companion-surface tap. Its destination must still
+        // consume it when Mink Keyboard temporarily hides that surface during panel startup.
+        val wasCollapsed = !expanded
+        handleCompanionHotkey(request.trigger)
+        if (wasCollapsed && expanded) onExpandedFromCollapsed?.invoke()
         sessionState.consumeCompanionHotkeyRequest(request.serial)
     }
 
@@ -1794,6 +1806,7 @@ internal fun MagicBoxContent(
                     onPrintableKeyDown = { typedText, keyCode ->
                         if (!expanded) {
                             beginCollapsedHardwareInput(typedText, keyCode)
+                            onExpandedFromCollapsed?.invoke()
                         } else {
                             val updatedText = text.text + typedText
                             text = TextFieldValue(
@@ -1803,9 +1816,11 @@ internal fun MagicBoxContent(
                         }
                     },
                     onOpen = {
-                        clearCommand()
-                        expanded = true
-                        refocus(showSoftwareKeyboard = !useMinkKeyboard)
+                        if (onCollapsedOpenRequest?.invoke() != true) {
+                            clearCommand()
+                            expanded = true
+                            refocus(showSoftwareKeyboard = !useMinkKeyboard)
+                        }
                     },
                     onOpenSettings = onOpenMagicBoxSettings,
                     settingsEnabled = !featureTourActive,

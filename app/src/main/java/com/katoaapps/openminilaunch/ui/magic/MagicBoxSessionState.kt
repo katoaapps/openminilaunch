@@ -146,44 +146,53 @@ internal class MagicBoxSessionState private constructor(
             expanded = initiallyExpanded,
         )
 
+        private fun savedValues(state: MagicBoxSessionState): Map<String, Any?> = mapOf(
+            TEXT_KEY to state.textState.value.text,
+            SELECTION_START_KEY to state.textState.value.selection.start,
+            SELECTION_END_KEY to state.textState.value.selection.end,
+            RECIPIENT_KEY to state.selectedRecipientState.value?.snapshot().orEmpty(),
+            ROUTE_KEY to state.routeState.value.name,
+            EXPANDED_KEY to state.expandedState.value,
+        )
+
+        private fun restoredState(saved: Map<String, Any?>): MagicBoxSessionState {
+            val text = saved.getValue(TEXT_KEY) as String
+            val selectionStart = (saved.getValue(SELECTION_START_KEY) as Int)
+                .coerceIn(0, text.length)
+            val selectionEnd = (saved.getValue(SELECTION_END_KEY) as Int)
+                .coerceIn(0, text.length)
+            val recipientSnapshot = saved.getValue(RECIPIENT_KEY) as String
+            val restoredRoute = (saved[ROUTE_KEY] as? String)
+                ?.let { savedRoute ->
+                    MagicBoxRoute.entries.firstOrNull { it.name == savedRoute }
+                }
+                ?: (saved[LEGACY_PREFIX_KEY] as? Int)
+                    ?.takeIf { it >= 0 }
+                    ?.toChar()
+                    ?.let(MagicBoxRoute::fromTrigger)
+                ?: MagicBoxRoute.SEARCH
+            return MagicBoxSessionState(
+                text = TextFieldValue(
+                    text = text,
+                    selection = TextRange(selectionStart, selectionEnd),
+                ),
+                selectedRecipient = recipientSnapshot
+                    .takeIf(String::isNotBlank)
+                    ?.let(::recipientFromSnapshot),
+                route = restoredRoute,
+                expanded = saved.getValue(EXPANDED_KEY) as Boolean,
+            )
+        }
+
         val Saver = mapSaver(
-            save = { state ->
-                mapOf(
-                    TEXT_KEY to state.textState.value.text,
-                    SELECTION_START_KEY to state.textState.value.selection.start,
-                    SELECTION_END_KEY to state.textState.value.selection.end,
-                    RECIPIENT_KEY to state.selectedRecipientState.value?.snapshot().orEmpty(),
-                    ROUTE_KEY to state.routeState.value.name,
-                    EXPANDED_KEY to state.expandedState.value,
-                )
-            },
+            save = { state -> savedValues(state) },
+            restore = ::restoredState,
+        )
+
+        internal val LauncherSaver = mapSaver(
+            save = { state -> savedValues(state) },
             restore = { saved ->
-                val text = saved.getValue(TEXT_KEY) as String
-                val selectionStart = (saved.getValue(SELECTION_START_KEY) as Int)
-                    .coerceIn(0, text.length)
-                val selectionEnd = (saved.getValue(SELECTION_END_KEY) as Int)
-                    .coerceIn(0, text.length)
-                val recipientSnapshot = saved.getValue(RECIPIENT_KEY) as String
-                val restoredRoute = (saved[ROUTE_KEY] as? String)
-                    ?.let { savedRoute ->
-                        MagicBoxRoute.entries.firstOrNull { it.name == savedRoute }
-                    }
-                    ?: (saved[LEGACY_PREFIX_KEY] as? Int)
-                        ?.takeIf { it >= 0 }
-                        ?.toChar()
-                        ?.let(MagicBoxRoute::fromTrigger)
-                    ?: MagicBoxRoute.SEARCH
-                MagicBoxSessionState(
-                    text = TextFieldValue(
-                        text = text,
-                        selection = TextRange(selectionStart, selectionEnd),
-                    ),
-                    selectedRecipient = recipientSnapshot
-                        .takeIf(String::isNotBlank)
-                        ?.let(::recipientFromSnapshot),
-                    route = restoredRoute,
-                    expanded = saved.getValue(EXPANDED_KEY) as Boolean,
-                )
+                LauncherMagicBoxSessionRuntime.obtain(restoredState(saved))
             },
         )
     }
@@ -199,4 +208,34 @@ internal fun rememberMagicBoxSessionState(
     initiallyExpanded: Boolean = false,
 ): MagicBoxSessionState = rememberSaveable(saver = MagicBoxSessionState.Saver) {
     MagicBoxSessionState.empty(initiallyExpanded)
+}
+
+/**
+ * The Home task and Desktop's Magic Box window are two hosts for one editor session.
+ *
+ * This runtime is deliberately process-local: Android still owns the separate window tasks, while
+ * the saveable state in whichever host is restored first rehydrates the one canonical editor after
+ * process recreation. Assistant remains an intentionally separate temporary session.
+ */
+private object LauncherMagicBoxSessionRuntime {
+    private var state: MagicBoxSessionState? = null
+
+    fun obtain(candidate: MagicBoxSessionState): MagicBoxSessionState =
+        state ?: candidate.also { state = it }
+
+    fun collapseIfPresent() {
+        state?.expandedState?.value = false
+    }
+}
+
+@Composable
+internal fun rememberLauncherMagicBoxSessionState(
+    initiallyExpanded: Boolean = false,
+): MagicBoxSessionState = rememberSaveable(saver = MagicBoxSessionState.LauncherSaver) {
+    LauncherMagicBoxSessionRuntime.obtain(MagicBoxSessionState.empty(initiallyExpanded))
+}
+
+/** Collapses only the launcher session when its dedicated Desktop task is actually finished. */
+internal fun collapseLauncherMagicBoxSessionIfPresent() {
+    LauncherMagicBoxSessionRuntime.collapseIfPresent()
 }

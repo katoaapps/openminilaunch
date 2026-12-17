@@ -66,6 +66,7 @@ internal fun DesktopHomeScaffold(
     keyboardLift: Dp,
     magicBoxWidth: Dp,
     todoJumpToken: Int,
+    minkSpaceOpenRequestToken: Int,
     minkSpacePresentation: MinkSpacePresentationState,
     onMinkDay: () -> Unit,
     onUpdate: () -> Unit,
@@ -142,7 +143,19 @@ internal fun DesktopHomeScaffold(
                 onMinkDay = onMinkDay,
                 onUpdate = onUpdate,
                 onNotifications = actions::expandNotificationShade,
-                onConversations = onConversations,
+                onConversations = {
+                    onDismissKeyboard()
+                    if (!DesktopPanelSession.closeIfActive(
+                            DesktopPanelDestination.CONVERSATIONS,
+                        )
+                    ) {
+                        state.dismissLayer()
+                        openDesktopPanelOrFallback(
+                            openPanel = actions::openDesktopConversationsPanel,
+                            openHomeSurface = onConversations,
+                        )
+                    }
+                },
             )
             Box(
                 Modifier.fillMaxWidth().weight(1f)
@@ -171,6 +184,7 @@ internal fun DesktopHomeScaffold(
                         appAccessState = appAccessState,
                         maximumHeight = canvasHeight,
                         todoJumpToken = todoJumpToken,
+                        openRequestToken = minkSpaceOpenRequestToken,
                         minkSpacePresentation = minkSpacePresentation,
                         openTodos = openTodos,
                         openVCardSettings = openVCardSettings,

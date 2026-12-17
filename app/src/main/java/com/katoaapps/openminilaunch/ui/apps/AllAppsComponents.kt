@@ -169,61 +169,87 @@ internal fun AppManagementDialog(
     onEditDockItem: (() -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = MinkDialogDefaults.properties) {
-        Surface(
+        AppManagementSurface(
+            target = target,
+            displayLabel = displayLabel,
+            actions = actions,
+            onDismiss = onDismiss,
+            onChooseIcon = onChooseIcon,
+            onAppInfo = onAppInfo,
+            onWindowPosition = onWindowPosition,
+            onEditDockItem = onEditDockItem,
             modifier = Modifier.minkDialogWidth(),
-            shape = RoundedCornerShape(Dimens.dp24),
-            tonalElevation = Dimens.dp6,
+        )
+    }
+}
+
+/** Shared app-options content for modal and launcher-owned Desktop panel hosts. */
+@Composable
+internal fun AppManagementSurface(
+    target: LauncherTarget,
+    displayLabel: String,
+    actions: DeviceActions,
+    onDismiss: () -> Unit,
+    onChooseIcon: () -> Unit,
+    onAppInfo: () -> Unit,
+    onWindowPosition: (() -> Unit)? = null,
+    onEditDockItem: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(Dimens.dp24),
+        tonalElevation = Dimens.dp6,
+    ) {
+        Column(
+            modifier = Modifier.padding(Dimens.dp18),
+            verticalArrangement = Arrangement.spacedBy(Dimens.dp10),
         ) {
-            Column(
-                modifier = Modifier.padding(Dimens.dp18),
-                verticalArrangement = Arrangement.spacedBy(Dimens.dp10),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    LauncherTargetIcon(
-                        target = target,
-                        actions = actions,
-                        size = Dimens.dp42,
-                        contentDescription = null,
-                    )
-                    Text(
-                        text = displayLabel,
-                        modifier = Modifier.weight(1f).padding(start = Dimens.dp12),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Black,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, stringResource(R.string.close))
-                    }
-                }
-                onWindowPosition?.let { onClick ->
-                    AppManagementActionRow(
-                        label = stringResource(R.string.desktop_window_position),
-                        icon = { Icon(Icons.Default.Window, contentDescription = null) },
-                        onClick = onClick,
-                    )
-                }
-                AppManagementActionRow(
-                    label = stringResource(R.string.choose_icon),
-                    icon = { Icon(Icons.Default.Palette, contentDescription = null) },
-                    onClick = onChooseIcon,
+                LauncherTargetIcon(
+                    target = target,
+                    actions = actions,
+                    size = Dimens.dp42,
+                    contentDescription = null,
                 )
-                AppManagementActionRow(
-                    label = stringResource(R.string.app_info),
-                    icon = { Icon(Icons.Default.Info, contentDescription = null) },
-                    onClick = onAppInfo,
+                Text(
+                    text = displayLabel,
+                    modifier = Modifier.weight(1f).padding(start = Dimens.dp12),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                onEditDockItem?.let { onClick ->
-                    AppManagementActionRow(
-                        label = stringResource(R.string.edit_dock_item),
-                        icon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                        onClick = onClick,
-                    )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Default.Close, stringResource(R.string.close))
                 }
+            }
+            onWindowPosition?.let { onClick ->
+                AppManagementActionRow(
+                    label = stringResource(R.string.desktop_window_position),
+                    icon = { Icon(Icons.Default.Window, contentDescription = null) },
+                    onClick = onClick,
+                )
+            }
+            AppManagementActionRow(
+                label = stringResource(R.string.choose_icon),
+                icon = { Icon(Icons.Default.Palette, contentDescription = null) },
+                onClick = onChooseIcon,
+            )
+            AppManagementActionRow(
+                label = stringResource(R.string.app_info),
+                icon = { Icon(Icons.Default.Info, contentDescription = null) },
+                onClick = onAppInfo,
+            )
+            onEditDockItem?.let { onClick ->
+                AppManagementActionRow(
+                    label = stringResource(R.string.edit_dock_item),
+                    icon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                    onClick = onClick,
+                )
             }
         }
     }

@@ -110,6 +110,7 @@ internal fun BoxScope.DesktopMiniAppSidecar(
     appAccessState: MinkAppAccessState,
     maximumHeight: Dp,
     todoJumpToken: Int,
+    openRequestToken: Int,
     minkSpacePresentation: MinkSpacePresentationState,
     openTodos: () -> Unit,
     openVCardSettings: () -> Unit,
@@ -133,6 +134,13 @@ internal fun BoxScope.DesktopMiniAppSidecar(
     }
     LaunchedEffect(state.selectedMiniApp) {
         if (state.selectedMiniApp == null) minkSpacePresentation.collapse()
+    }
+    LaunchedEffect(openRequestToken) {
+        if (openRequestToken > 0 && state.selectedMiniApp == null) {
+            availableMiniApps.firstOrNull()?.let { miniApp ->
+                state = state.toggle(miniApp)
+            }
+        }
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {

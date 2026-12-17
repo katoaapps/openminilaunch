@@ -68,18 +68,18 @@ internal fun DesktopDockSlots(
                 launcherShortcutsRevision = launcherShortcutsRevision,
                 demoModeEnabled = demoModeEnabled,
             )
-            val folderActive = interactionState.openFolderSlot == slot ||
+            val dockSlotPanelActive = interactionState.openFolderSlot == slot ||
                 DesktopPanelSelection(
                     destination = DesktopPanelDestination.FOLDER,
                     slot = slot,
                 ) in activePanelSelections
             val itemRotation by animateFloatAsState(
-                targetValue = if (folderActive) DesktopActiveRotationDegrees else 0f,
+                targetValue = if (dockSlotPanelActive) DesktopActiveRotationDegrees else 0f,
                 animationSpec = tween(durationMillis = DesktopActionRotationDurationMillis),
                 label = "${resolved.label} dock rotation",
             )
             val itemScale by animateFloatAsState(
-                targetValue = if (folderActive) 1.08f else 1f,
+                targetValue = if (dockSlotPanelActive) 1.08f else 1f,
                 animationSpec = tween(durationMillis = DesktopActionScaleDurationMillis),
                 label = "${resolved.label} dock scale",
             )
@@ -99,7 +99,9 @@ internal fun DesktopDockSlots(
                     .background(itemBackground)
                     .semantics {
                         contentDescription = resolved.label
-                        if (resolved.folder != null) selected = folderActive
+                        if (resolved.folder != null || resolved.assignedTarget != null) {
+                            selected = dockSlotPanelActive
+                        }
                     }
                     .combinedClickable(
                         onClick = {
@@ -122,27 +124,57 @@ internal fun DesktopDockSlots(
                                 )
                             }
                             if (activation == AppGridSlotActivation.OpenFolder) {
-                                if (!DesktopPanelSession.closeIfActive(
-                                        DesktopPanelDestination.FOLDER,
-                                        resolved.slot,
-                                    )
-                                ) {
-                                    openDesktopPanelOrFallback(
-                                        openPanel = {
-                                            actions.openDesktopFolderPanel(resolved.slot)
-                                        },
-                                        openHomeSurface = openHomeSurface,
-                                    )
-                                }
+                                toggleDesktopDockSlotPanel(
+                                    closeIfActive = {
+                                        DesktopPanelSession.closeIfActive(
+                                            DesktopPanelDestination.FOLDER,
+                                            resolved.slot,
+                                        )
+                                    },
+                                    openPanel = {
+                                        actions.openDesktopFolderPanel(resolved.slot)
+                                    },
+                                    openHomeSurface = openHomeSurface,
+                                )
                             } else {
-                                openHomeSurface()
+                                closeDesktopDockSlotPanelThenActivate(
+                                    closeIfActive = {
+                                        DesktopPanelSession.closeIfActive(
+                                            DesktopPanelDestination.FOLDER,
+                                            resolved.slot,
+                                        )
+                                    },
+                                    activate = openHomeSurface,
+                                )
                             }
                         },
                         onLongClick = {
                             val assignedTarget = resolved.assignedTarget
                             if (!demoModeEnabled && resolved.folder == null && assignedTarget != null) {
-                                interactionState.managingTarget = assignedTarget
-                                interactionState.managingSlot = slot
+                                toggleDesktopDockSlotPanel(
+                                    closeIfActive = {
+                                        DesktopPanelSession.closeIfActive(
+                                            DesktopPanelDestination.FOLDER,
+                                            resolved.slot,
+                                        )
+                                    },
+                                    openPanel = {
+                                        actions.openDesktopFolderPanel(resolved.slot)
+                                    },
+                                    openHomeSurface = {
+                                        interactionState.managingTarget = assignedTarget
+                                        interactionState.managingSlot = slot
+                                    },
+                                )
+                            } else if (!demoModeEnabled && resolved.folder != null) {
+                                openDesktopPanelOrFallback(
+                                    openPanel = {
+                                        actions.openDesktopFolderEditPanel(resolved.slot)
+                                    },
+                                    openHomeSurface = {
+                                        interactionState.editingSelectionSlot = resolved.slot
+                                    },
+                                )
                             } else {
                                 performAppGridSlotActivation(
                                     activation = resolved.longPressActivation(demoModeEnabled),
@@ -200,4 +232,25 @@ internal fun openDesktopPanelOrFallback(
     openHomeSurface: () -> Unit,
 ) {
     if (!openPanel()) openHomeSurface()
+}
+
+internal fun toggleDesktopDockSlotPanel(
+    closeIfActive: () -> Boolean,
+    openPanel: () -> Boolean,
+    openHomeSurface: () -> Unit,
+) {
+    if (!closeIfActive()) {
+        openDesktopPanelOrFallback(
+            openPanel = openPanel,
+            openHomeSurface = openHomeSurface,
+        )
+    }
+}
+
+internal fun closeDesktopDockSlotPanelThenActivate(
+    closeIfActive: () -> Boolean,
+    activate: () -> Unit,
+) {
+    closeIfActive()
+    activate()
 }

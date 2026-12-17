@@ -17,6 +17,7 @@ import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.conversations.openConversationCenterOnShiftEnter
 import com.katoaapps.openminilaunch.ui.magic.HomeMagicBox
 import com.katoaapps.openminilaunch.ui.magic.MagicBoxSessionState
+import com.katoaapps.openminilaunch.ui.magic.CollapsedMagicBar
 import com.katoaapps.openminilaunch.ui.keyboard.LauncherKeyboardHotkeyBarHeight
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceMiniAppCatalog
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePresentationState
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
@@ -100,11 +102,22 @@ internal fun HomeScreen(
     var drawerOpen by remember { mutableStateOf(false) }
     var quickAppsEditorOpen by remember { mutableStateOf(false) }
     var todoJumpToken by remember { mutableIntStateOf(0) }
+    var minkSpaceOpenRequestToken by remember { mutableIntStateOf(0) }
     var flyingTodo by remember { mutableStateOf<String?>(null) }
     var flightActive by remember { mutableStateOf(false) }
     var widgetCenter by remember { mutableStateOf(Offset.Zero) }
     var magicCenter by remember { mutableStateOf(Offset.Zero) }
+    var desktopMagicBoxHotkeyHandoff by remember(desktopLayout) {
+        mutableStateOf(DesktopMagicBoxHotkeyHandoff.IDLE)
+    }
     val magicExpanded = magicBoxSessionState.expanded
+    val activeDesktopPanels by DesktopPanelSession.activeSelections.collectAsState()
+    val desktopMagicBoxPanelActive = desktopLayout && activeDesktopPanels.any { selection ->
+        selection.destination == DesktopPanelDestination.MAGIC_BOX
+    }
+    val homeMagicExpanded = magicExpanded &&
+        !desktopMagicBoxPanelActive &&
+        !desktopMagicBoxHotkeyHandoff.suppressesHomeExpandedPresentation
     val classicLayout = store.homeLayoutStyle == HomeLayoutStyle.CLASSIC
     var classicUiState by remember(classicLayout) {
         mutableStateOf(ClassicLauncherUiState())
@@ -123,11 +136,11 @@ internal fun HomeScreen(
     } else {
         store.openSoftwareKeyboardOnHome
     }
-    val desktopCollapsedMagicBox = desktopLayout && !magicExpanded
+    val desktopCollapsedMagicBox = desktopLayout && !homeMagicExpanded
     val desktopConstrainedMagicHost = desktopCollapsedMagicBox && !launcherKeyboardVisible
     val showHomeMagicBox = !classicLayout ||
         classicUiState.shouldShowHomeMagicBox(
-            magicExpanded = magicExpanded,
+            magicExpanded = homeMagicExpanded,
             messageHandoffConfirmationVisible =
                 magicBoxSessionState.messageHandoffConfirmationVisible,
         )
@@ -141,9 +154,17 @@ internal fun HomeScreen(
     val lockServiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (actions.isLockServiceEnabled()) actions.lockDevice()
     }
-    LaunchedEffect(magicExpanded) { onMagicExpandedChange(magicExpanded) }
-    LaunchedEffect(magicExpanded, desktopLayout) {
-        if (desktopLayout && magicExpanded) desktopHomeState.dismissLayer()
+    LaunchedEffect(homeMagicExpanded) { onMagicExpandedChange(homeMagicExpanded) }
+    LaunchedEffect(desktopLayout, desktopMagicBoxPanelActive, magicExpanded) {
+        desktopMagicBoxHotkeyHandoff = reconcileDesktopMagicBoxHotkeyHandoff(
+            current = desktopMagicBoxHotkeyHandoff,
+            desktopLayout = desktopLayout,
+            panelActive = desktopMagicBoxPanelActive,
+            sessionExpanded = magicExpanded,
+        )
+    }
+    LaunchedEffect(homeMagicExpanded, desktopLayout) {
+        if (desktopLayout && homeMagicExpanded) desktopHomeState.dismissLayer()
     }
     LaunchedEffect(quickDrawerTourRequestToken, classicLayout) {
         if (quickDrawerTourRequestToken > 0L && !classicLayout) {
@@ -195,8 +216,30 @@ internal fun HomeScreen(
     }
 
     Box(
-        Modifier.fillMaxSize().openConversationCenterOnShiftEnter(
-            enabled = homeKeyboardInputEnabled && !classicUiState.conversationsActive &&
+        Modifier.fillMaxSize().desktopHomeKeyboardShortcuts(
+            enabled = desktopLayout && homeKeyboardInputEnabled &&
+                !desktopHomeState.layerActive && !homeMagicExpanded,
+            onCommand = { command ->
+                when (command) {
+                    DesktopHomeKeyboardCommand.OPEN_MAGIC_BOX -> {
+                        if (!actions.openDesktopMagicBoxPanel()) {
+                            magicBoxSessionState.expandedState.value = true
+                        }
+                    }
+                    DesktopHomeKeyboardCommand.OPEN_CONVERSATIONS -> {
+                        openDesktopPanelOrFallback(
+                            openPanel = actions::openDesktopConversationsPanel,
+                            openHomeSurface = openConversations,
+                        )
+                    }
+                    DesktopHomeKeyboardCommand.OPEN_MINK_SPACE -> {
+                        minkSpaceOpenRequestToken++
+                    }
+                }
+            },
+        ).openConversationCenterOnShiftEnter(
+            enabled = !desktopLayout && homeKeyboardInputEnabled &&
+                !classicUiState.conversationsActive &&
                 !desktopHomeState.layerActive,
             onOpen = openConversations,
         ),
@@ -205,7 +248,7 @@ internal fun HomeScreen(
             paneModifier
                 .homeTourTarget(HomeTourTarget.GESTURES)
                 .homePaneGestures(
-                    magicExpanded = magicExpanded,
+                    magicExpanded = homeMagicExpanded,
                     verticalGesturesEnabled = !minkSpacePresentation.isExpanded &&
                         (!classicLayout || classicUiState.verticalGesturesEnabled) &&
                         !desktopHomeState.layerActive,
@@ -249,7 +292,7 @@ internal fun HomeScreen(
             }
             val dockedMinkKeyboardHeight = if (shouldReserveDockedMinkKeyboard(
                 layoutReservesKeyboardSpace = classicLayout || twoPanelLayout || desktopLayout,
-                magicExpanded = magicExpanded,
+                magicExpanded = homeMagicExpanded,
                 launcherKeyboardVisible = launcherKeyboardVisible,
                 keyboardInputEnabled = homeKeyboardInputEnabled,
                 autoOpenKeyboardOnHome = autoOpenSoftwareKeyboardOnHome,
@@ -266,7 +309,7 @@ internal fun HomeScreen(
                 dockedMinkKeyboardHeight = dockedMinkKeyboardHeight,
             )
             val softInputRowHeight = homeSoftInputReservationHeight(
-                magicExpanded = magicExpanded,
+                magicExpanded = homeMagicExpanded,
                 bottomAlignedMinkPanel = !classicLayout && store.alignHomePanelBottom,
                 systemKeyboardHeight = (imeBottom - navigationBottom)
                     .coerceAtLeast(Dimens.dp0),
@@ -274,7 +317,7 @@ internal fun HomeScreen(
                 visibleMinkKeyboardHeight = visibleMinkKeyboardHeight,
             )
             val homeHotkeyBarHeight = if (
-                !magicExpanded &&
+                !homeMagicExpanded &&
                 !launcherKeyboardVisible &&
                 homeKeyboardInputEnabled
             ) {
@@ -284,9 +327,9 @@ internal fun HomeScreen(
             }
             Box(
                 Modifier.fillMaxSize()
-                    .blur(if (magicExpanded) Dimens.dp10 else Dimens.dp0)
+                    .blur(if (homeMagicExpanded) Dimens.dp10 else Dimens.dp0)
                     .then(
-                        if (magicExpanded) Modifier.focusProperties { canFocus = false }
+                        if (homeMagicExpanded) Modifier.focusProperties { canFocus = false }
                         else Modifier,
                     ),
             ) {
@@ -302,6 +345,7 @@ internal fun HomeScreen(
                         keyboardLift = desktopKeyboardLift,
                         magicBoxWidth = desktopMagicWidth,
                         todoJumpToken = todoJumpToken,
+                        minkSpaceOpenRequestToken = minkSpaceOpenRequestToken,
                         minkSpacePresentation = minkSpacePresentation,
                         onMinkDay = openMinkDay,
                         onUpdate = { showUpdateConfirmation = true },
@@ -320,9 +364,22 @@ internal fun HomeScreen(
                             keyboardDismissRequestToken++
                         },
                         showMinkBar = desktopCollapsedMagicBox &&
+                            !desktopMagicBoxHotkeyHandoff.suppressesHomeExpandedPresentation &&
                             !launcherKeyboardVisible &&
                             homeKeyboardInputEnabled,
-                        onMinkBarHotkey = magicBoxSessionState::requestCompanionHotkey,
+                        onMinkBarHotkey = { trigger ->
+                            routeDesktopMinkBarHotkey(
+                                trigger = trigger,
+                                openPanel = actions::openDesktopMagicBoxPanel,
+                                onHandoffChanged = { handoff ->
+                                    desktopMagicBoxHotkeyHandoff = handoff
+                                },
+                                expandHomeFallback = {
+                                    magicBoxSessionState.expandedState.value = true
+                                },
+                                requestHotkey = magicBoxSessionState::requestCompanionHotkey,
+                            )
+                        },
                     )
                 } else {
                     Column(Modifier.fillMaxSize()) {
@@ -429,7 +486,7 @@ internal fun HomeScreen(
                 destination = widgetCenter,
             )
         }
-        if (showHomeMagicBox) {
+        if (showHomeMagicBox && !desktopMagicBoxPanelActive) {
             HomeMagicBox(
                 store = store,
                 actions = actions,
@@ -451,7 +508,7 @@ internal fun HomeScreen(
                         .height(DesktopTaskbarHeight)
                         .zIndex(1f)
                 } else {
-                    Modifier.fillMaxSize().zIndex(if (magicExpanded) 20f else 0f)
+                    Modifier.fillMaxSize().zIndex(if (homeMagicExpanded) 20f else 0f)
                 },
                 collapsedModifier = if (desktopCollapsedMagicBox) {
                     if (desktopConstrainedMagicHost) {
@@ -486,6 +543,8 @@ internal fun HomeScreen(
                 },
                 collapsedSystemInsetsHandledByHost = desktopConstrainedMagicHost,
                 collapsedCompanionHotkeyBarEnabled = !desktopLayout,
+                companionHotkeyRequestConsumerEnabled = !desktopLayout ||
+                    desktopMagicBoxHotkeyHandoff.homeConsumesPendingRequest,
                 keyboardInputEnabled = homeKeyboardInputEnabled,
                 autoOpenSoftwareKeyboardOnHome = autoOpenSoftwareKeyboardOnHome,
                 homeRequestToken = homeRequestToken,
@@ -532,6 +591,43 @@ internal fun HomeScreen(
                 } else {
                     null
                 },
+                onCollapsedOpenRequest = if (desktopLayout) {
+                    actions::openDesktopMagicBoxPanel
+                } else {
+                    null
+                },
+                onExpandedFromCollapsed = if (desktopLayout) {
+                    { actions.openDesktopMagicBoxPanel() }
+                } else {
+                    null
+                },
+            )
+        } else if (desktopMagicBoxPanelActive) {
+            DesktopActiveMagicBoxBar(
+                onOpen = { actions.openDesktopMagicBoxPanel() },
+                onOpenSettings = { openSettings(SettingsDestination.MAGIC_BOX) },
+                onOpenTotalScreen = store.minkSpaceTotalScreenShortcut
+                    ?.takeIf { MinkSpaceMiniAppCatalog.get(it).supportsTotalScreen }
+                    ?.let { miniApp ->
+                        {
+                            MinkSpaceMiniAppCatalog.get(miniApp)
+                                .let(minkSpacePresentation::showTotalScreen)
+                        }
+                    },
+                modifier = Modifier.align(Alignment.BottomStart)
+                    .offset(
+                        x = DesktopTaskbarHorizontalPadding + DesktopTaskbarContentPadding +
+                            DesktopTaskbarButtonSize + DesktopTaskbarGap,
+                    )
+                    .windowInsetsPadding(
+                        WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
+                    )
+                    .padding(
+                        bottom = DesktopTaskbarBottomPadding + desktopSystemKeyboardLift,
+                    )
+                    .width(desktopMagicWidth)
+                    .height(DesktopTaskbarHeight)
+                    .zIndex(1f),
             )
         }
         SnackbarHost(
@@ -607,6 +703,32 @@ internal fun HomeScreen(
 
     pausedAppPackage?.let { packageName ->
         MinkPausedAppDialog(actions.appLabel(packageName)) { pausedAppPackage = null }
+    }
+}
+
+/** Passive taskbar representation while the canonical Magic Box editor lives in its own window. */
+@Composable
+private fun DesktopActiveMagicBoxBar(
+    onOpen: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenTotalScreen: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val focusRequester = remember { FocusRequester() }
+    Box(modifier, contentAlignment = Alignment.BottomStart) {
+        CollapsedMagicBar(
+            modifier = Modifier.fillMaxWidth()
+                .focusProperties { canFocus = false }
+                .padding(bottom = DesktopTaskbarContentPadding),
+            minimumHeight = DesktopTaskbarContentHeight,
+            armedFocusRequester = focusRequester,
+            onArmedPlaced = {},
+            onPrintableKeyDown = { _, _ -> onOpen() },
+            onOpen = onOpen,
+            onOpenSettings = onOpenSettings,
+            settingsEnabled = true,
+            onOpenTotalScreen = onOpenTotalScreen,
+        )
     }
 }
 

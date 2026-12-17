@@ -49,7 +49,10 @@ internal fun HomeMagicBox(
     collapsedMinimumHeight: Dp = Dimens.dp64,
     collapsedSystemInsetsHandledByHost: Boolean = false,
     collapsedCompanionHotkeyBarEnabled: Boolean = true,
+    companionHotkeyRequestConsumerEnabled: Boolean = true,
     launchAppTarget: ((LauncherTarget) -> Boolean)? = null,
+    onCollapsedOpenRequest: (() -> Boolean)? = null,
+    onExpandedFromCollapsed: (() -> Unit)? = null,
 ) {
     MagicBoxContent(
         store = store,
@@ -79,9 +82,12 @@ internal fun HomeMagicBox(
         appAccessState = appAccessState,
         companionHotkeyBarEnabled = true,
         collapsedCompanionHotkeyBarEnabled = collapsedCompanionHotkeyBarEnabled,
+        companionHotkeyRequestConsumerEnabled = companionHotkeyRequestConsumerEnabled,
         onCollapsedMagicCenterChanged = onCollapsedMagicCenterChanged,
         onLauncherKeyboardVisibilityChanged = onLauncherKeyboardVisibilityChanged,
         launchAppTarget = launchAppTarget,
+        onCollapsedOpenRequest = onCollapsedOpenRequest,
+        onExpandedFromCollapsed = onExpandedFromCollapsed,
     )
 }
 

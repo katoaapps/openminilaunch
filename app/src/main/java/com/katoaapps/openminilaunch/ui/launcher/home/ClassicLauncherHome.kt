@@ -101,6 +101,7 @@ import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePresentationState
 import com.katoaapps.openminilaunch.ui.onboarding.HomeTourTarget
 import com.katoaapps.openminilaunch.ui.onboarding.homeTourTarget
 import com.katoaapps.openminilaunch.ui.theme.Dimens
+import com.katoaapps.openminilaunch.ui.theme.FontAppearanceColorTheme
 import com.katoaapps.openminilaunch.ui.theme.MinkFeatureColors
 import com.katoaapps.openminilaunch.ui.theme.resolveContentColor
 import com.katoaapps.openminilaunch.ui.widgets.WidgetPage
@@ -228,20 +229,22 @@ internal fun ClassicLauncherHome(
                     ClassicLauncherPage.Conversations -> ClassicDestinationReveal(
                         triggerToken = conversationRevealToken,
                     ) {
-                        ConversationCenterScreen(
-                            store = store,
-                            actions = actions,
-                            onComposeMessage = onComposeMessage,
-                            onComposeConversationMessage = onComposeConversationMessage,
-                            goBack = {
-                                scope.launch { pagerState.animateScrollToPage(homePage) }
-                            },
-                            embedded = true,
-                            hostActive = pagerState.settledPage == page,
-                            rootRequestToken = conversationRootRequestToken,
-                            launcherKeyboardVisible = launcherKeyboardVisible,
-                            onUiStateChanged = { conversationUiState = it },
-                        )
+                        FontAppearanceColorTheme(store) {
+                            ConversationCenterScreen(
+                                store = store,
+                                actions = actions,
+                                onComposeMessage = onComposeMessage,
+                                onComposeConversationMessage = onComposeConversationMessage,
+                                goBack = {
+                                    scope.launch { pagerState.animateScrollToPage(homePage) }
+                                },
+                                embedded = true,
+                                hostActive = pagerState.settledPage == page,
+                                rootRequestToken = conversationRootRequestToken,
+                                launcherKeyboardVisible = launcherKeyboardVisible,
+                                onUiStateChanged = { conversationUiState = it },
+                            )
+                        }
                     }
                     ClassicLauncherPage.QuickApps -> QuickDrawerSurface(
                         store = store,

@@ -421,6 +421,39 @@ class DesktopAppLauncherTest {
         )
     }
 
+    @Test fun `magic box panel keeps the accepted all apps geometry`() {
+        val launchCanvas = DesktopLaunchCanvas(
+            displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+            widthClass = LauncherWindowWidthClass.MEDIUM,
+            chromeInsets = DesktopWindowChromeInsets(top = 100, bottom = 120),
+            density = 1f,
+        )
+
+        assertEquals(
+            desktopPanelBounds(launchCanvas, DesktopPanelBoundsKind.ALL_APPS),
+            desktopPanelBounds(launchCanvas, DesktopPanelBoundsKind.MAGIC_BOX),
+        )
+        assertEquals(
+            DesktopWindowBounds(12, 248, 532, 768),
+            desktopPanelBounds(launchCanvas, DesktopPanelBoundsKind.MAGIC_BOX),
+        )
+    }
+
+    @Test fun `conversation center panel is compact portrait and taskbar safe`() {
+        assertEquals(
+            DesktopWindowBounds(768, 112, 1188, 768),
+            desktopPanelBounds(
+                launchCanvas = DesktopLaunchCanvas(
+                    displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+                    widthClass = LauncherWindowWidthClass.MEDIUM,
+                    chromeInsets = DesktopWindowChromeInsets(top = 100, bottom = 120),
+                    density = 1f,
+                ),
+                kind = DesktopPanelBoundsKind.CONVERSATIONS,
+            ),
+        )
+    }
+
     @Test fun `apps opened from a superfolder keep the Home launch canvas`() {
         val homeCanvas = DesktopLaunchCanvas(
             displayBounds = DesktopWindowBounds(0, 0, 1200, 900),

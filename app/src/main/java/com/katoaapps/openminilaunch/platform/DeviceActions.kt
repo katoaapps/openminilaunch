@@ -41,6 +41,7 @@ import com.katoaapps.openminilaunch.ui.apps.AllAppsActivity
 import com.katoaapps.openminilaunch.ui.apps.PrivateAppsActivity
 import com.katoaapps.openminilaunch.ui.apps.work.WorkAppsActivity
 import com.katoaapps.openminilaunch.ui.launcher.MainActivity
+import com.katoaapps.openminilaunch.ui.launcher.home.DesktopDockSlotPanelMode
 import com.katoaapps.openminilaunch.ui.launcher.home.DesktopPanelActivity
 import com.katoaapps.openminilaunch.ui.launcher.home.DesktopPanelDestination
 import com.katoaapps.openminilaunch.ui.minkspace.media.MediaLabActivity
@@ -392,8 +393,27 @@ class DeviceActions(private val context: Context) {
         DesktopPanelDestination.WIDGETS.boundsKind,
     )
 
+    fun openDesktopMagicBoxPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.magicBoxIntent(context),
+        DesktopPanelDestination.MAGIC_BOX.boundsKind,
+    )
+
+    fun openDesktopConversationsPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.conversationsIntent(context),
+        DesktopPanelDestination.CONVERSATIONS.boundsKind,
+    )
+
     fun openDesktopFolderPanel(slot: AppGridSlot): Boolean = desktopAppLauncher.launchPanel(
         DesktopPanelActivity.folderIntent(context, slot),
+        DesktopPanelDestination.FOLDER.boundsKind,
+    )
+
+    fun openDesktopFolderEditPanel(slot: AppGridSlot): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.folderIntent(
+            context = context,
+            slot = slot,
+            mode = DesktopDockSlotPanelMode.EDIT,
+        ),
         DesktopPanelDestination.FOLDER.boundsKind,
     )
 

@@ -120,6 +120,8 @@ internal enum class DesktopPanelBoundsKind {
     FOLDER,
     ALL_APPS,
     WIDGETS,
+    MAGIC_BOX,
+    CONVERSATIONS,
 }
 
 internal fun desktopWindowChromeInsets(
@@ -202,7 +204,9 @@ private fun desktopPanelBounds(
             )
         }
 
-        DesktopPanelBoundsKind.ALL_APPS -> {
+        DesktopPanelBoundsKind.ALL_APPS,
+        DesktopPanelBoundsKind.MAGIC_BOX,
+        -> {
             val side = min(
                 min(availableWidth, availableHeight),
                 pixels(DESKTOP_ALL_APPS_PANEL_SIDE_DP, density),
@@ -224,6 +228,23 @@ private fun desktopPanelBounds(
                 bottom = availableBottom,
             )
         }
+
+        DesktopPanelBoundsKind.CONVERSATIONS -> {
+            val panelWidth = min(
+                availableWidth,
+                pixels(DESKTOP_CONVERSATIONS_PANEL_WIDTH_DP, density),
+            )
+            val panelHeight = min(
+                availableHeight,
+                pixels(DESKTOP_CONVERSATIONS_PANEL_HEIGHT_DP, density),
+            )
+            DesktopWindowBounds(
+                left = availableRight - panelWidth,
+                top = availableTop,
+                right = availableRight,
+                bottom = availableTop + panelHeight,
+            )
+        }
     }
 }
 
@@ -236,3 +257,5 @@ private const val DESKTOP_FOLDER_PANEL_WIDTH_DP = 420
 private const val DESKTOP_FOLDER_PANEL_HEIGHT_DP = 500
 private const val DESKTOP_ALL_APPS_PANEL_SIDE_DP = 520
 private const val DESKTOP_WIDGET_PANEL_WIDTH_DP = 380
+private const val DESKTOP_CONVERSATIONS_PANEL_WIDTH_DP = 420
+private const val DESKTOP_CONVERSATIONS_PANEL_HEIGHT_DP = 720

@@ -15,6 +15,7 @@ import com.katoaapps.openminilaunch.features.apps.desktopLaunchCanvas
 import com.katoaapps.openminilaunch.model.AppGridSlot
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.theme.MinkLauncherTheme
+import com.katoaapps.openminilaunch.ui.magic.collapseLauncherMagicBoxSessionIfPresent
 import com.katoaapps.openminilaunch.ui.widgets.WidgetHostActivity
 import com.katoaapps.openminilaunch.ui.widgets.WidgetHostListeningHandoff
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,6 +102,9 @@ abstract class DesktopPanelActivity : WidgetHostActivity() {
             widgetHostListening = false
         }
         WidgetHostListeningHandoff.releasePanel(sessionOwner)
+        if (isFinishing && destination == DesktopPanelDestination.MAGIC_BOX) {
+            collapseLauncherMagicBoxSessionIfPresent()
+        }
         DesktopPanelSession.detach(sessionOwner)
         super.onDestroy()
     }
@@ -125,6 +129,7 @@ abstract class DesktopPanelActivity : WidgetHostActivity() {
     companion object {
         private const val EXTRA_DESTINATION = "desktop_panel_destination"
         private const val EXTRA_SLOT = "desktop_panel_slot"
+        private const val EXTRA_DOCK_SLOT_MODE = "desktop_dock_slot_mode"
 
         fun allAppsIntent(context: Context): Intent = intentFor(
             context = context,
@@ -138,13 +143,30 @@ abstract class DesktopPanelActivity : WidgetHostActivity() {
             activityClass = DesktopWidgetsPanelActivity::class.java,
         )
 
-        fun folderIntent(context: Context, slot: AppGridSlot): Intent =
+        fun magicBoxIntent(context: Context): Intent = intentFor(
+            context = context,
+            destination = DesktopPanelDestination.MAGIC_BOX,
+            activityClass = DesktopMagicBoxPanelActivity::class.java,
+        )
+
+        fun conversationsIntent(context: Context): Intent = intentFor(
+            context = context,
+            destination = DesktopPanelDestination.CONVERSATIONS,
+            activityClass = DesktopConversationsPanelActivity::class.java,
+        )
+
+        internal fun folderIntent(
+            context: Context,
+            slot: AppGridSlot,
+            mode: DesktopDockSlotPanelMode = DesktopDockSlotPanelMode.CONTENT,
+        ): Intent =
             intentFor(
                 context = context,
                 destination = DesktopPanelDestination.FOLDER,
                 activityClass = DesktopFolderPanelActivity::class.java,
             ).apply {
                 putExtra(EXTRA_SLOT, slot.name)
+                putExtra(EXTRA_DOCK_SLOT_MODE, mode.name)
             }
 
         private fun intentFor(
@@ -166,6 +188,12 @@ abstract class DesktopPanelActivity : WidgetHostActivity() {
         internal fun requestedDesktopPanelDestination(intent: Intent?): DesktopPanelDestination? =
             desktopPanelDestination(intent?.getStringExtra(EXTRA_DESTINATION))
 
+        internal fun requestedDesktopDockSlotPanelMode(
+            intent: Intent?,
+        ): DesktopDockSlotPanelMode = desktopDockSlotPanelMode(
+            intent?.getStringExtra(EXTRA_DOCK_SLOT_MODE),
+        ) ?: DesktopDockSlotPanelMode.CONTENT
+
         private fun requestedDesktopPanel(
             intent: Intent?,
             expectedDestination: DesktopPanelDestination,
@@ -177,12 +205,20 @@ abstract class DesktopPanelActivity : WidgetHostActivity() {
                 DesktopPanelDestination.FOLDER -> requestedDesktopPanelSlot(intent) ?: return null
                 DesktopPanelDestination.ALL_APPS,
                 DesktopPanelDestination.WIDGETS,
+                DesktopPanelDestination.MAGIC_BOX,
+                DesktopPanelDestination.CONVERSATIONS,
                 -> null
+            }
+            val dockSlotMode = if (destination == DesktopPanelDestination.FOLDER) {
+                requestedDesktopDockSlotPanelMode(intent)
+            } else {
+                DesktopDockSlotPanelMode.CONTENT
             }
             return DesktopPanelRequest(
                 destination = destination,
                 slot = slot,
                 launchCanvas = launchCanvas,
+                dockSlotMode = dockSlotMode,
             )
         }
     }
@@ -200,6 +236,14 @@ class DesktopWidgetsPanelActivity : DesktopPanelActivity() {
     override val destinationWireName = DesktopPanelDestination.WIDGETS.wireName
 }
 
+class DesktopMagicBoxPanelActivity : DesktopPanelActivity() {
+    override val destinationWireName = DesktopPanelDestination.MAGIC_BOX.wireName
+}
+
+class DesktopConversationsPanelActivity : DesktopPanelActivity() {
+    override val destinationWireName = DesktopPanelDestination.CONVERSATIONS.wireName
+}
+
 internal enum class DesktopPanelDestination(
     val wireName: String,
     val boundsKind: DesktopPanelBoundsKind,
@@ -207,6 +251,8 @@ internal enum class DesktopPanelDestination(
     FOLDER("folder", DesktopPanelBoundsKind.FOLDER),
     ALL_APPS("all_apps", DesktopPanelBoundsKind.ALL_APPS),
     WIDGETS("widgets", DesktopPanelBoundsKind.WIDGETS),
+    MAGIC_BOX("magic_box", DesktopPanelBoundsKind.MAGIC_BOX),
+    CONVERSATIONS("conversations", DesktopPanelBoundsKind.CONVERSATIONS),
 }
 
 internal object DesktopPanelSession {
@@ -276,10 +322,19 @@ internal data class DesktopPanelRequest(
     val destination: DesktopPanelDestination,
     val slot: AppGridSlot?,
     val launchCanvas: DesktopLaunchCanvas,
+    val dockSlotMode: DesktopDockSlotPanelMode = DesktopDockSlotPanelMode.CONTENT,
 )
+
+internal enum class DesktopDockSlotPanelMode {
+    CONTENT,
+    EDIT,
+}
 
 internal fun desktopPanelSlot(slotName: String?): AppGridSlot? =
     AppGridSlot.values().firstOrNull { slot -> slot.name == slotName }
 
 internal fun desktopPanelDestination(wireName: String?): DesktopPanelDestination? =
     DesktopPanelDestination.entries.firstOrNull { destination -> destination.wireName == wireName }
+
+internal fun desktopDockSlotPanelMode(modeName: String?): DesktopDockSlotPanelMode? =
+    DesktopDockSlotPanelMode.entries.firstOrNull { mode -> mode.name == modeName }

@@ -17,8 +17,23 @@ class DesktopPanelActivityTest {
     @Test fun `desktop panel destination names reject unknown values`() {
         assertEquals(DesktopPanelDestination.ALL_APPS, desktopPanelDestination("all_apps"))
         assertEquals(DesktopPanelDestination.WIDGETS, desktopPanelDestination("widgets"))
+        assertEquals(DesktopPanelDestination.MAGIC_BOX, desktopPanelDestination("magic_box"))
+        assertEquals(
+            DesktopPanelDestination.CONVERSATIONS,
+            desktopPanelDestination("conversations"),
+        )
         assertEquals(null, desktopPanelDestination("future-panel"))
         assertEquals(null, desktopPanelDestination(null))
+    }
+
+    @Test fun `dock slot panel modes reject unknown values`() {
+        assertEquals(
+            DesktopDockSlotPanelMode.CONTENT,
+            desktopDockSlotPanelMode("CONTENT"),
+        )
+        assertEquals(DesktopDockSlotPanelMode.EDIT, desktopDockSlotPanelMode("EDIT"))
+        assertEquals(null, desktopDockSlotPanelMode("future-mode"))
+        assertEquals(null, desktopDockSlotPanelMode(null))
     }
 
     @Test fun `desktop panel session keeps independent surfaces active and closes only its target`() {
@@ -114,6 +129,59 @@ class DesktopPanelActivityTest {
         )
         assertEquals(2, panelAttempts)
         assertEquals(1, homeSurfaceOpens)
+    }
+
+    @Test fun `dock slot panel toggles an active slot without reopening or falling back`() {
+        var closeRequests = 0
+        var panelAttempts = 0
+        var homeSurfaceOpens = 0
+
+        toggleDesktopDockSlotPanel(
+            closeIfActive = {
+                closeRequests++
+                true
+            },
+            openPanel = {
+                panelAttempts++
+                true
+            },
+            openHomeSurface = { homeSurfaceOpens++ },
+        )
+
+        assertEquals(1, closeRequests)
+        assertEquals(0, panelAttempts)
+        assertEquals(0, homeSurfaceOpens)
+    }
+
+    @Test fun `dock slot panel retains the Home app menu as its rejected launch fallback`() {
+        var panelAttempts = 0
+        var homeSurfaceOpens = 0
+
+        toggleDesktopDockSlotPanel(
+            closeIfActive = { false },
+            openPanel = {
+                panelAttempts++
+                false
+            },
+            openHomeSurface = { homeSurfaceOpens++ },
+        )
+
+        assertEquals(1, panelAttempts)
+        assertEquals(1, homeSurfaceOpens)
+    }
+
+    @Test fun `direct dock activation closes its panel before launching the app`() {
+        val events = mutableListOf<String>()
+
+        closeDesktopDockSlotPanelThenActivate(
+            closeIfActive = {
+                events += "close panel"
+                true
+            },
+            activate = { events += "launch app" },
+        )
+
+        assertEquals(listOf("close panel", "launch app"), events)
     }
 
     @Test fun `desktop widget panel hands the shared host callback back to Home`() {

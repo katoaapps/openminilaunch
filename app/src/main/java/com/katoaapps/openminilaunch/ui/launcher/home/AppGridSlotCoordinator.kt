@@ -218,6 +218,9 @@ internal fun AppGridSlotDialogHost(
     launcherShortcutsRevision: Long,
     onPausedApp: (String) -> Unit,
     folderPresentation: AppGridFolderPresentation = AppGridFolderPresentation.STANDARD_DIALOG,
+    appManagementPresentation: DesktopAppManagementPresentation =
+        DesktopAppManagementPresentation.DIALOG,
+    onInteractionCompleted: () -> Unit = {},
     launchTarget: ((LauncherTarget) -> Boolean)? = null,
     launchWindowTarget: ((LauncherAppTarget, DesktopWindowPlacement) -> Boolean)? = null,
 ) {
@@ -300,7 +303,10 @@ internal fun AppGridSlotDialogHost(
                 store.saveAppGridSelection(slot, selection)
                 actions.syncPinnedLauncherShortcuts(store.pinnedLauncherSelectionKeys)
             },
-            onDismiss = { interactionState.editingSelectionSlot = null },
+            onDismiss = {
+                interactionState.editingSelectionSlot = null
+                onInteractionCompleted()
+            },
         )
     }
 
@@ -314,15 +320,21 @@ internal fun AppGridSlotDialogHost(
                     actions.syncPinnedLauncherShortcuts(store.pinnedLauncherSelectionKeys)
                 }
                 interactionState.pendingUnavailableTarget = null
+                onInteractionCompleted()
             },
-            onDismiss = { interactionState.pendingUnavailableTarget = null },
+            onDismiss = {
+                interactionState.pendingUnavailableTarget = null
+                onInteractionCompleted()
+            },
         )
     }
 
-    DesktopAppManagementDialogHost(
+    DesktopAppManagementHost(
         store = store,
         actions = actions,
         interactionState = interactionState,
         launchWindowTarget = launchWindowTarget,
+        presentation = appManagementPresentation,
+        onInteractionCompleted = onInteractionCompleted,
     )
 }

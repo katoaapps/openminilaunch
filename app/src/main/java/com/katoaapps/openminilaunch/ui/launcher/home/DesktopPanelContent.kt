@@ -39,8 +39,9 @@ internal fun DesktopPanelContent(
     onClose: () -> Unit,
 ) {
     when (request.destination) {
-        DesktopPanelDestination.FOLDER -> DesktopFolderPanel(
+        DesktopPanelDestination.FOLDER -> DesktopDockSlotPanel(
             slot = requireNotNull(request.slot),
+            mode = request.dockSlotMode,
             store = store,
             actions = actions,
             onClose = onClose,
@@ -57,7 +58,81 @@ internal fun DesktopPanelContent(
             actions = actions,
             onClose = onClose,
         )
+
+        DesktopPanelDestination.MAGIC_BOX -> DesktopMagicBoxPanel(
+            store = store,
+            actions = actions,
+            onClose = onClose,
+        )
+
+        DesktopPanelDestination.CONVERSATIONS -> DesktopConversationsPanel(
+            store = store,
+            actions = actions,
+            onClose = onClose,
+        )
     }
+}
+
+/** The compact Desktop task for either a folder or one configured dock target. */
+@Composable
+private fun DesktopDockSlotPanel(
+    slot: AppGridSlot,
+    mode: DesktopDockSlotPanelMode,
+    store: LauncherStore,
+    actions: DeviceActions,
+    onClose: () -> Unit,
+) {
+    if (mode == DesktopDockSlotPanelMode.EDIT) {
+        DesktopDockSlotEditorPanel(
+            slot = slot,
+            store = store,
+            actions = actions,
+            onClose = onClose,
+        )
+        return
+    }
+    when (store.appGridAssignment(slot)) {
+        is AppGridAssignment.Folder -> DesktopFolderPanel(
+            slot = slot,
+            store = store,
+            actions = actions,
+            onClose = onClose,
+        )
+        is AppGridAssignment.Target -> DesktopDirectDockTargetPanel(
+            slot = slot,
+            store = store,
+            actions = actions,
+            onClose = onClose,
+        )
+        AppGridAssignment.DefaultAction -> LaunchedEffect(slot) { onClose() }
+    }
+}
+
+@Composable
+private fun DesktopDockSlotEditorPanel(
+    slot: AppGridSlot,
+    store: LauncherStore,
+    actions: DeviceActions,
+    onClose: () -> Unit,
+) {
+    val appAccessState by rememberMinkAppAccessState(store)
+    val launcherAppsRevision by actions.launcherAppsRevision.collectAsState()
+    val launcherShortcutsRevision by actions.launcherShortcutsRevision.collectAsState()
+    val interactionState = remember(slot) {
+        AppGridSlotInteractionState().apply { editingSelectionSlot = slot }
+    }
+
+    BackHandler(onBack = onClose)
+    AppGridSlotDialogHost(
+        store = store,
+        actions = actions,
+        appAccessState = appAccessState,
+        interactionState = interactionState,
+        launcherAppsRevision = launcherAppsRevision,
+        launcherShortcutsRevision = launcherShortcutsRevision,
+        onPausedApp = {},
+        onInteractionCompleted = onClose,
+    )
 }
 
 @Composable
@@ -229,4 +304,51 @@ private fun DesktopFolderPanel(
     pausedAppPackage?.let { packageName ->
         MinkPausedAppDialog(actions.appLabel(packageName)) { pausedAppPackage = null }
     }
+}
+
+@Composable
+private fun DesktopDirectDockTargetPanel(
+    slot: AppGridSlot,
+    store: LauncherStore,
+    actions: DeviceActions,
+    onClose: () -> Unit,
+) {
+    val assignment = store.appGridAssignment(slot) as? AppGridAssignment.Target
+    if (assignment == null) {
+        LaunchedEffect(slot) { onClose() }
+        return
+    }
+
+    val appAccessState by rememberMinkAppAccessState(store)
+    val launcherAppsRevision by actions.launcherAppsRevision.collectAsState()
+    val launcherShortcutsRevision by actions.launcherShortcutsRevision.collectAsState()
+    val target = remember(
+        assignment.selectionKey,
+        launcherAppsRevision,
+        launcherShortcutsRevision,
+    ) {
+        actions.resolveLauncherSelection(assignment.selectionKey)
+    }
+    val interactionState = remember(slot, target.selectionKey) {
+        AppGridSlotInteractionState().apply {
+            managingTarget = target
+            managingSlot = slot
+        }
+    }
+
+    BackHandler(onBack = onClose)
+    AppGridSlotDialogHost(
+        store = store,
+        actions = actions,
+        appAccessState = appAccessState,
+        interactionState = interactionState,
+        launcherAppsRevision = launcherAppsRevision,
+        launcherShortcutsRevision = launcherShortcutsRevision,
+        onPausedApp = {},
+        appManagementPresentation = DesktopAppManagementPresentation.PANEL,
+        onInteractionCompleted = onClose,
+        launchWindowTarget = { app, placement ->
+            actions.launchDesktopTarget(app, DesktopAppLaunchMode.WINDOW, placement)
+        },
+    )
 }
