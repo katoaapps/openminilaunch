@@ -37,7 +37,13 @@ internal fun DesktopMagicBoxPanel(
 
     LaunchedEffect(session) {
         session.expandedState.value = true
-        snapshotFlow { session.expanded }.drop(1).first { expanded -> !expanded }
+        snapshotFlow {
+            shouldCloseDesktopMagicBoxPanel(
+                expanded = session.expanded,
+                messageHandoffConfirmationVisible =
+                    session.messageHandoffConfirmationVisible,
+            )
+        }.drop(1).first { shouldClose -> shouldClose }
         onClose()
     }
 
@@ -84,6 +90,12 @@ internal fun DesktopMagicBoxPanel(
         )
     }
 }
+
+/** A successful send keeps the Desktop task alive until its confirmation countdown completes. */
+internal fun shouldCloseDesktopMagicBoxPanel(
+    expanded: Boolean,
+    messageHandoffConfirmationVisible: Boolean,
+): Boolean = !expanded && !messageHandoffConfirmationVisible
 
 /** Desktop host for the existing Messages, Favorites, and Shortcuts feature surface. */
 @Composable

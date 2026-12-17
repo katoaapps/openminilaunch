@@ -617,8 +617,12 @@ class DeviceActions(private val context: Context) {
 
     fun chooseMessagingApp(body: String): Boolean = messagingActions.chooseMessagingApp(body)
 
-    internal fun sendSmsDirect(phone: String, body: String): DirectSmsResult {
-        return directSmsSender.send(phone, body)
+    internal fun sendSmsDirect(
+        phone: String,
+        body: String,
+        onSentResult: (DirectSmsSentResult) -> Unit,
+    ): DirectSmsResult {
+        return directSmsSender.send(phone, body, onSentResult)
     }
 
     @Suppress("DEPRECATION")

@@ -1,8 +1,10 @@
 package com.katoaapps.openminilaunch.ui.launcher.home
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.features.conversations.ConversationNotificationStore
 import com.katoaapps.openminilaunch.features.conversations.FavoriteConversationAttention
 import com.katoaapps.openminilaunch.features.conversations.NotificationConversation
 import com.katoaapps.openminilaunch.features.conversations.matchDemoFavoriteMessages
@@ -19,11 +21,23 @@ internal fun rememberPendingFavoriteAttention(
     defaultColorArgb: Int,
 ): List<FavoriteConversationAttention> {
     val favorites = rememberOrderedConversationFavorites(store, refreshKey = conversations)
-    val exactFavoriteIds = rememberMessageFavoriteIds(
+    val exactFavoriteState = rememberMessageFavoriteIds(
         messages = conversations,
         favorites = favorites,
         refreshKey = conversations,
     )
+    LaunchedEffect(
+        store.demoModeEnabled,
+        exactFavoriteState.resolved,
+        exactFavoriteState.favoriteIdByMessageId,
+    ) {
+        if (!store.demoModeEnabled && exactFavoriteState.resolved) {
+            ConversationNotificationStore.updateFavoriteConversationIds(
+                exactFavoriteState.favoriteIdByMessageId.keys,
+            )
+        }
+    }
+    val exactFavoriteIds = exactFavoriteState.favoriteIdByMessageId
     val matches = remember(
         conversations,
         favorites,

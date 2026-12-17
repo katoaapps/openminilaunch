@@ -91,6 +91,77 @@ class FavoriteMessagingClientTest {
         assertEquals(whatsapp, mapping.preferredClient)
     }
 
+    @Test fun selectingAvailableAppLinksAndPrefersIt() {
+        val messages = appClient("messages", "com.example.messages")
+
+        val mapping = FavoriteMessagingClientMapping().selectPreferred(messages)
+
+        assertEquals(listOf(messages), mapping.linkedClients)
+        assertEquals(messages, mapping.preferredClient)
+    }
+
+    @Test fun selectingAnotherAvailableAppReplacesOnlyTheAppOverride() {
+        val messages = appClient("messages", "com.example.messages")
+        val whatsapp = appClient("whatsapp", "com.example.whatsapp")
+        val discord = shortcutClient("discord")
+        val mapping = FavoriteMessagingClientMapping(
+            linkedClients = listOf(messages, discord),
+            preferredClientKey = discord.key,
+        )
+
+        val updated = mapping.selectPreferred(whatsapp)
+
+        assertEquals(listOf(discord, whatsapp), updated.linkedClients)
+        assertEquals(whatsapp, updated.preferredClient)
+    }
+
+    @Test fun askEveryTimeKeepsClientsAndClearsPreference() {
+        val messages = appClient("messages", "com.example.messages")
+        val discord = shortcutClient("discord")
+        val mapping = FavoriteMessagingClientMapping(
+            linkedClients = listOf(messages, discord),
+            preferredClientKey = messages.key,
+        )
+
+        val updated = mapping.askEveryTime()
+
+        assertEquals(listOf(messages, discord), updated.linkedClients)
+        assertNull(updated.preferredClient)
+    }
+
+    @Test fun askEveryTimeDoesNotBreakSingleClientAutoPreference() {
+        val discord = shortcutClient("discord")
+        val mapping = FavoriteMessagingClientMapping().selectPreferred(discord)
+
+        val updated = mapping.askEveryTime()
+
+        assertEquals(discord, updated.preferredClient)
+    }
+
+    @Test fun removingAppOverrideReturnsEmptyMappingToGlobalSetting() {
+        val messages = appClient("messages", "com.example.messages")
+        val mapping = FavoriteMessagingClientMapping().selectPreferred(messages)
+
+        val updated = mapping.withoutAppClient()
+
+        assertEquals(emptyList<FavoriteMessagingClient>(), updated.linkedClients)
+        assertNull(updated.preferredClient)
+    }
+
+    @Test fun removingPreferredAppAutoPrefersTheOnlyRemainingShortcut() {
+        val messages = appClient("messages", "com.example.messages")
+        val discord = shortcutClient("discord")
+        val mapping = FavoriteMessagingClientMapping(
+            linkedClients = listOf(messages, discord),
+            preferredClientKey = messages.key,
+        )
+
+        val updated = mapping.withoutAppClient()
+
+        assertEquals(listOf(discord), updated.linkedClients)
+        assertEquals(discord, updated.preferredClient)
+    }
+
     private fun appClient(id: String, packageName: String) = FavoriteMessagingClient.App(
         integrationId = id,
         packageName = packageName,

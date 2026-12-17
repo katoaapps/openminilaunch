@@ -382,6 +382,163 @@ class ConversationNotificationStoreTest {
         assertTrue(message.isGroupConversation)
     }
 
+    @Test
+    fun laterAndroidSnapshotKeepsOnlyFavoriteMessageOutsideSystemDrawer() {
+        val first = notification(
+            key = "first-key",
+            conversationId = "first-conversation",
+            postedAt = 200L,
+            messages = listOf(
+                message(
+                    id = "first-message",
+                    timestamp = 200L,
+                    conversationId = "first-conversation",
+                    notificationKey = "first-key",
+                ),
+            ),
+        )
+        val second = notification(
+            key = "second-key",
+            conversationId = "second-conversation",
+            postedAt = 300L,
+            messages = listOf(
+                message(
+                    id = "second-message",
+                    timestamp = 300L,
+                    conversationId = "second-conversation",
+                    notificationKey = "second-key",
+                ),
+            ),
+        )
+
+        try {
+            ConversationNotificationStore.clearLocalData()
+            ConversationNotificationStore.replaceActiveNotifications(listOf(first))
+            ConversationNotificationStore.updateFavoriteConversationIds(
+                setOf("first-conversation"),
+            )
+            ConversationNotificationStore.replaceActiveNotifications(listOf(second))
+
+            assertEquals(
+                setOf("first-conversation", "second-conversation"),
+                ConversationNotificationStore.currentConversations().map { it.id }.toSet(),
+            )
+        } finally {
+            ConversationNotificationStore.clearLocalData()
+        }
+    }
+
+    @Test
+    fun systemRemovalClearsOrdinaryMessageButRetainsFavoriteMessage() {
+        val ordinary = notification(
+            key = "ordinary-key",
+            conversationId = "ordinary-conversation",
+            postedAt = 200L,
+            messages = listOf(
+                message(
+                    id = "ordinary-message",
+                    timestamp = 200L,
+                    conversationId = "ordinary-conversation",
+                    notificationKey = "ordinary-key",
+                ),
+            ),
+        )
+        val favorite = notification(
+            key = "favorite-key",
+            conversationId = "favorite-conversation",
+            postedAt = 300L,
+            messages = listOf(
+                message(
+                    id = "favorite-message",
+                    timestamp = 300L,
+                    conversationId = "favorite-conversation",
+                    notificationKey = "favorite-key",
+                ),
+            ),
+        )
+
+        try {
+            ConversationNotificationStore.clearLocalData()
+            ConversationNotificationStore.replaceActiveNotifications(listOf(ordinary, favorite))
+            ConversationNotificationStore.updateFavoriteConversationIds(
+                setOf("favorite-conversation"),
+            )
+
+            ConversationNotificationStore.systemNotificationRemoved("ordinary-key")
+            ConversationNotificationStore.systemNotificationRemoved("favorite-key")
+
+            assertEquals(
+                listOf("favorite-conversation"),
+                ConversationNotificationStore.currentConversations().map { it.id },
+            )
+        } finally {
+            ConversationNotificationStore.clearLocalData()
+        }
+    }
+
+    @Test
+    fun unresolvedRemovalDefersUntilFavoriteMembershipFinishes() {
+        val ordinary = notification(
+            key = "ordinary-key",
+            conversationId = "ordinary-conversation",
+            postedAt = 200L,
+            messages = listOf(
+                message(
+                    id = "ordinary-message",
+                    timestamp = 200L,
+                    conversationId = "ordinary-conversation",
+                    notificationKey = "ordinary-key",
+                ),
+            ),
+        )
+
+        try {
+            ConversationNotificationStore.clearLocalData()
+            ConversationNotificationStore.upsertNotification(ordinary)
+            ConversationNotificationStore.systemNotificationRemoved("ordinary-key")
+
+            assertEquals(1, ConversationNotificationStore.currentConversations().size)
+
+            ConversationNotificationStore.updateFavoriteConversationIds(emptySet())
+
+            assertTrue(ConversationNotificationStore.currentConversations().isEmpty())
+        } finally {
+            ConversationNotificationStore.clearLocalData()
+        }
+    }
+
+    @Test
+    fun explicitMessagesDismissClearsRetainedCopyWithoutListenerConnection() {
+        val retained = notification(
+            key = "retained-key",
+            conversationId = "retained-conversation",
+            postedAt = 200L,
+            messages = listOf(
+                message(
+                    id = "retained-message",
+                    timestamp = 200L,
+                    conversationId = "retained-conversation",
+                    notificationKey = "retained-key",
+                ),
+            ),
+        )
+
+        try {
+            ConversationNotificationStore.clearLocalData()
+            ConversationNotificationStore.replaceActiveNotifications(listOf(retained))
+            ConversationNotificationStore.updateFavoriteConversationIds(
+                setOf("retained-conversation"),
+            )
+            ConversationNotificationStore.systemNotificationRemoved("retained-key")
+            val conversation = ConversationNotificationStore.currentConversations().single()
+
+            assertTrue(ConversationNotificationStore.dismissConversation(conversation))
+            assertTrue(ConversationNotificationStore.currentConversations().isEmpty())
+        } finally {
+            ConversationNotificationStore.clearLocalData()
+        }
+    }
+
     private fun conversation(notification: ConversationNotification) = NotificationConversation(
         id = notification.conversationId,
         name = notification.conversationName,

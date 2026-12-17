@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +76,9 @@ internal fun FavoriteMessagingClientsSection(
     modifier: Modifier = Modifier,
 ) {
     var showLinker by remember { mutableStateOf(false) }
+    LaunchedEffect(showLinker) {
+        if (showLinker) actions.refreshLauncherShortcuts()
+    }
     Column(modifier) {
         Text(
             stringResource(R.string.linked_messaging_clients),
@@ -166,43 +170,88 @@ private fun LinkMessagingClientsTile(enabled: Boolean, onClick: () -> Unit) {
 @Composable
 internal fun PreferredMessagingClientPicker(
     mapping: FavoriteMessagingClientMapping,
-    onPreferred: (FavoriteMessagingClient) -> Unit,
+    appClients: List<FavoriteMessagingClient.App>,
+    enabled: Boolean,
+    appLabel: (String) -> String,
+    onMappingChange: (FavoriteMessagingClientMapping) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val preferred = mapping.preferredClient
+    val candidates = preferredMessagingClientCandidates(mapping, appClients)
+    val canUseMessagingSetting = mapping.linkedShortcutClients.isEmpty()
+    val canAskEveryTime = mapping.linkedClients.size > 1
+    val hasSelectableChoice = enabled && (
+        canAskEveryTime ||
+            (canUseMessagingSetting && mapping.linkedClients.isNotEmpty()) ||
+            candidates.any { client -> client.key != preferred?.key }
+        )
     ExposedDropdownMenuBox(
         expanded = expanded,
-        onExpandedChange = { if (mapping.linkedClients.size > 1) expanded = it },
+        onExpandedChange = { if (hasSelectableChoice) expanded = it },
         modifier = modifier.fillMaxWidth(),
     ) {
         OutlinedTextField(
-            value = preferred?.label ?: stringResource(
-                if (mapping.linkedClients.isEmpty()) {
-                    R.string.use_messaging_setting
-                } else {
-                    R.string.ask_every_time
-                },
-            ),
+            value = preferred?.let { client ->
+                preferredMessagingClientLabel(client, appLabel)
+            } ?: stringResource(
+                    if (mapping.linkedClients.isEmpty()) {
+                        R.string.use_messaging_setting
+                    } else {
+                        R.string.ask_every_time
+                    },
+                ),
             onValueChange = {},
             readOnly = true,
             singleLine = true,
+            enabled = enabled,
             label = { Text(stringResource(R.string.preferred_messenger)) },
             trailingIcon = {
-                if (mapping.linkedClients.size > 1) {
+                if (hasSelectableChoice) {
                     ExposedDropdownMenuDefaults.TrailingIcon(expanded)
                 }
             },
             modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = mapping.linkedClients.size > 1)
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled = hasSelectableChoice)
                 .fillMaxWidth(),
         )
         ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            mapping.linkedClients.forEach { client ->
+            if (canUseMessagingSetting) {
                 DropdownMenuItem(
-                    text = { Text(client.label) },
+                    text = { Text(stringResource(R.string.use_messaging_setting)) },
                     onClick = {
-                        onPreferred(client)
+                        onMappingChange(mapping.withoutAppClient())
+                        expanded = false
+                    },
+                )
+            }
+            if (canAskEveryTime) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.ask_every_time)) },
+                    onClick = {
+                        onMappingChange(mapping.askEveryTime())
+                        expanded = false
+                    },
+                )
+            }
+            candidates.forEach { client ->
+                DropdownMenuItem(
+                    text = {
+                        val clientLabel = preferredMessagingClientLabel(client, appLabel)
+                        Text(
+                            if (client.workProfile) {
+                                stringResource(
+                                    R.string.two_part_label,
+                                    clientLabel,
+                                    stringResource(R.string.work_profile),
+                                )
+                            } else {
+                                clientLabel
+                            },
+                        )
+                    },
+                    onClick = {
+                        onMappingChange(mapping.selectPreferred(client))
                         expanded = false
                     },
                 )
@@ -210,6 +259,28 @@ internal fun PreferredMessagingClientPicker(
         }
     }
 }
+
+@Composable
+private fun preferredMessagingClientLabel(
+    client: FavoriteMessagingClient,
+    appLabel: (String) -> String,
+): String = when (client) {
+    is FavoriteMessagingClient.App -> client.label
+    is FavoriteMessagingClient.Shortcut -> stringResource(
+        R.string.linked_messaging_client_with_app,
+        client.label,
+        appLabel(client.packageName),
+    )
+}
+
+/** User-linked choices first, then the remaining installed app/profile choices without repeats. */
+internal fun preferredMessagingClientCandidates(
+    mapping: FavoriteMessagingClientMapping,
+    appClients: List<FavoriteMessagingClient.App>,
+): List<FavoriteMessagingClient> = buildList {
+    addAll(mapping.linkedClients)
+    addAll(appClients)
+}.distinctBy(FavoriteMessagingClient::key)
 
 @Composable
 private fun FavoriteMessagingClientLinker(

@@ -39,6 +39,7 @@ internal fun ConversationShortcutActionDialog(
     shortcut: LauncherShortcutTarget?,
     actions: DeviceActions,
     shortcutsRevision: Long,
+    linkedFavoriteName: String? = null,
     showAddToFavorites: Boolean,
     addToFavoritesPending: Boolean,
     showLinkToContact: Boolean,
@@ -82,6 +83,23 @@ internal fun ConversationShortcutActionDialog(
                     )
                     IconButton(onClick = onDismiss) {
                         Icon(Icons.Default.Close, stringResource(R.string.close))
+                    }
+                }
+                if (linkedFavoriteName != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.dp8),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Default.Link, contentDescription = null)
+                        Text(
+                            text = stringResource(
+                                R.string.shortcut_linked_to_favorite,
+                                linkedFavoriteName,
+                            ),
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 }
                 ConversationShortcutActionRow(

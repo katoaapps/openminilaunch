@@ -1,37 +1,41 @@
 package com.katoaapps.openminilaunch.ui.conversations
 
-import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
+import com.katoaapps.openminilaunch.model.FavoriteContactId
+import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ConversationShortcutPublisherTest {
-    @Test fun claimedShortcutsAndEmptyPublishersLeaveTheDiscoveryPool() {
-        val available = shortcut("available")
-        val claimed = shortcut("claimed")
-        val claimedOnly = ConversationShortcutPublisher(
-            packageName = "com.example.claimed",
-            userSerial = 0L,
-            workProfile = false,
-            shortcuts = listOf(claimed),
+    @Test fun linkedShortcutResolvesItsFavoriteWithoutLeavingTheDirectory() {
+        val favorite = FavoriteIntegratedContact(
+            id = FavoriteContactId.Integrated("favorite"),
+            displayName = "Kelsey",
+            endpoints = emptyList(),
         )
-        val mixed = ConversationShortcutPublisher(
-            packageName = "com.example.mixed",
-            userSerial = 0L,
-            workProfile = false,
-            shortcuts = listOf(claimed, available),
+        val owner = resolveConversationShortcutFavoriteOwner(
+            shortcutKey = "shortcut-key",
+            favoritesById = mapOf(favorite.id to favorite),
+            linkedOwnerIds = emptyMap(),
+            exactOwnerId = favorite.id,
         )
 
         assertEquals(
-            listOf(mixed.copy(shortcuts = listOf(available))),
-            listOf(claimedOnly, mixed).withoutClaimedShortcuts(setOf(claimed.selectionKey)),
+            ConversationShortcutFavoriteOwner(favorite.id, "Kelsey"),
+            owner,
         )
     }
 
-    private fun shortcut(id: String) = LauncherShortcutTarget(
-        label = id,
-        packageName = "com.example.$id",
-        shortcutId = id,
-        userSerial = 0L,
-        isWorkProfile = false,
-    )
+    @Test fun retainedRouteOwnershipStillDisablesDuplicateOwnershipWithoutAVisibleName() {
+        val routeOwner = FavoriteContactId.Android("route-owner")
+
+        assertEquals(
+            ConversationShortcutFavoriteOwner(routeOwner, null),
+            resolveConversationShortcutFavoriteOwner(
+                shortcutKey = "shortcut-key",
+                favoritesById = emptyMap(),
+                linkedOwnerIds = mapOf("shortcut-key" to routeOwner),
+                exactOwnerId = null,
+            ),
+        )
+    }
 }

@@ -135,6 +135,17 @@ internal fun ConversationCenterScreen(
         favorites = favoriteContacts,
         refreshKey = favoriteMutationRevision to shortcutsRevision,
     )
+    LaunchedEffect(
+        demoModeEnabled,
+        messageAssociations.resolved,
+        messageAssociations.favoriteIdByMessageId,
+    ) {
+        if (!demoModeEnabled && messageAssociations.resolved) {
+            ConversationNotificationStore.updateFavoriteConversationIds(
+                messageAssociations.favoriteIdByMessageId.keys,
+            )
+        }
+    }
     val favoriteMatches = remember(
         messages,
         favoriteContacts,

@@ -84,6 +84,7 @@
     <string name="sms_no_compatible_fallback">SMS を送信できなかったか、互換性のあるメッセージング アプリが見つかりませんでした</string>
     <string name="choose_sim_in_messaging_app">メッセージアプリで送信するSIMを選択してください</string>
     <string name="direct_sms_unavailable">SMS は直接利用できません。代わりにメッセージング アプリを選択してください。</string>
+    <string name="direct_sms_unconfirmed">Mink は SMS が送信されたことを確認できませんでした。再送信する前に確認してください。</string>
     <string name="choose_assistant_for_sms">Mink アシスタントを選択して直接 SMS を有効にします</string>
     <string name="no_compatible_messaging_app">互換性のあるメッセージング アプリが見つかりません</string>
     <string name="search_media_filenames">メディアファイル名の検索</string>
@@ -1211,11 +1212,14 @@
     <string name="no_android_favorites_to_link">このチャットをリンクする前に、Android の連絡先で相手をお気に入りに登録してください。</string>
     <string name="could_not_link_chat">このチャットをそのお気に入りにリンクできませんでした。</string>
     <string name="chat_linked_to_contact">チャットを %1$s にリンクしました。</string>
+    <string name="shortcut_linked_to_favorite">%1$s にリンク済み</string>
     <string name="replace_linked_chat">リンク済みのチャットを置き換えますか？</string>
     <string name="replace_linked_chat_description">このアプリとプロフィールでは、%1$s はすでに %2$s にリンクされています。置き換えますか？</string>
     <string name="replace_linked_chat_action">チャットを置き換える</string>
     <string name="choose_number_before_linking_clients">チャットをリンクする前に、上の番号を選択してください。</string>
     <string name="preferred_messenger">優先メッセンジャー</string>
+    <string name="linked_messaging_client_with_app">%1$s (%2$s)</string>
+    <string name="favorite_messaging_preference_save_failed">Mink はその優先メッセンジャーを保存できませんでした。</string>
     <string name="link_messaging_clients_description">この連絡先で使用するメインのメッセージアプリとチャットを選択します。</string>
     <string name="main_messenger_app">メインのメッセージアプリ</string>
     <string name="choose_one_label">%1$s（1つ選択）</string>

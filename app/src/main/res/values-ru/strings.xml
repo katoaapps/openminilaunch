@@ -84,6 +84,7 @@
     <string name="sms_no_compatible_fallback">Не удалось отправить SMS или найти совместимое приложение для обмена сообщениями.</string>
     <string name="choose_sim_in_messaging_app">Выберите SIM-карту в приложении для обмена сообщениями для отправки</string>
     <string name="direct_sms_unavailable">Прямой SMS недоступен. Вместо этого выберите приложение для обмена сообщениями.</string>
+    <string name="direct_sms_unconfirmed">Mink не удалось подтвердить отправку SMS. Проверьте перед повторной отправкой.</string>
     <string name="choose_assistant_for_sms">Выберите Mink Assistant, чтобы включить прямой SMS.</string>
     <string name="no_compatible_messaging_app">Совместимое приложение для обмена сообщениями не найдено</string>
     <string name="search_media_filenames">Поиск по именам медиафайлов</string>
@@ -1229,11 +1230,14 @@
     <string name="no_android_favorites_to_link">Добавьте контакт в избранное Android перед связыванием этого чата.</string>
     <string name="could_not_link_chat">Не удалось связать этот чат с выбранным контактом.</string>
     <string name="chat_linked_to_contact">Чат связан с %1$s.</string>
+    <string name="shortcut_linked_to_favorite">Связано с %1$s</string>
     <string name="replace_linked_chat">Заменить связанный чат?</string>
     <string name="replace_linked_chat_description">%1$s уже связан с %2$s для этого приложения и профиля. Заменить?</string>
     <string name="replace_linked_chat_action">Заменить чат</string>
     <string name="choose_number_before_linking_clients">Выберите номер выше, прежде чем связывать чаты.</string>
     <string name="preferred_messenger">Предпочитаемый мессенджер</string>
+    <string name="linked_messaging_client_with_app">%1$s (%2$s)</string>
+    <string name="favorite_messaging_preference_save_failed">Mink не удалось сохранить этот предпочитаемый мессенджер.</string>
     <string name="link_messaging_clients_description">Выберите основное приложение для сообщений и чаты для этого контакта.</string>
     <string name="main_messenger_app">Основное приложение для сообщений</string>
     <string name="choose_one_label">%1$s (выберите 1)</string>

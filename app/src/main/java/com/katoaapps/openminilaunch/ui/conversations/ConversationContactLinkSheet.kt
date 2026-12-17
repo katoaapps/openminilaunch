@@ -2,6 +2,7 @@
 
 package com.katoaapps.openminilaunch.ui.conversations
 
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -121,8 +122,10 @@ internal fun ConversationContactLinkSheet(
         phone: AndroidContactPhone,
         replaceExisting: Boolean = false,
     ) {
+        if (saving) return
         val preference = exactPreference
-        if (preference == null || saving) {
+        if (preference == null) {
+            Log.w(LINK_CHAT_LOG_TAG, "Conversation shortcut link rejected: INVALID_ROUTE")
             Toast.makeText(context, R.string.could_not_link_chat, Toast.LENGTH_SHORT).show()
             return
         }
@@ -149,11 +152,17 @@ internal fun ConversationContactLinkSheet(
                         existingClient = result.existingClient,
                     )
                 }
-                FavoriteConversationShortcutLinkResult.Unavailable -> Toast.makeText(
-                    context,
-                    R.string.could_not_link_chat,
-                    Toast.LENGTH_SHORT,
-                ).show()
+                is FavoriteConversationShortcutLinkResult.Unavailable -> {
+                    Log.w(
+                        LINK_CHAT_LOG_TAG,
+                        "Conversation shortcut link rejected: ${result.reason}",
+                    )
+                    Toast.makeText(
+                        context,
+                        R.string.could_not_link_chat,
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
             }
         }
     }
@@ -291,6 +300,8 @@ internal fun ConversationContactLinkSheet(
         )
     }
 }
+
+private const val LINK_CHAT_LOG_TAG = "MinkConversationLink"
 
 @Composable
 private fun FavoriteContactLinkRow(

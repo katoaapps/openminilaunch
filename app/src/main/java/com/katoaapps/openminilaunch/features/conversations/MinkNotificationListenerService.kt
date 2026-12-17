@@ -42,7 +42,6 @@ class MinkNotificationListenerService : NotificationListenerService() {
     override fun onListenerDisconnected() {
         if (connectedService === this) connectedService = null
         SystemNotificationCountStore.clear()
-        ConversationNotificationStore.replaceNotifications(emptyList())
         super.onListenerDisconnected()
     }
 
@@ -59,10 +58,10 @@ class MinkNotificationListenerService : NotificationListenerService() {
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
         SystemNotificationCountStore.remove(sbn.key)
         smartComposeRouteRuntime.notificationRemoved(sbn)
-        ConversationNotificationStore.removeNotification(sbn.key)
+        ConversationNotificationStore.systemNotificationRemoved(sbn.key)
     }
 
-    /** Reconciles Mink's in-memory view with Android's authoritative active notification set. */
+    /** Reconciles Android-owned rows while preserving Messages associated with a Mink Favorite. */
     internal fun refreshActiveNotifications(): Boolean = runCatching {
         val active = activeNotifications.orEmpty().toList()
         replaceSystemNotificationCount(active)
@@ -76,7 +75,7 @@ class MinkNotificationListenerService : NotificationListenerService() {
     }
 
     private fun replaceActiveConversations(active: List<StatusBarNotification>) {
-        ConversationNotificationStore.replaceNotifications(
+        ConversationNotificationStore.replaceActiveNotifications(
             active.mapNotNull(::toConversationNotification),
         )
     }

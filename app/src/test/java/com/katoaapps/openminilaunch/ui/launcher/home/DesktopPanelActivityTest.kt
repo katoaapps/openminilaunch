@@ -8,6 +8,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DesktopPanelActivityTest {
+    @Test fun `desktop magic box waits for a message handoff confirmation before closing`() {
+        assertFalse(
+            shouldCloseDesktopMagicBoxPanel(
+                expanded = false,
+                messageHandoffConfirmationVisible = true,
+            ),
+        )
+        assertTrue(
+            shouldCloseDesktopMagicBoxPanel(
+                expanded = false,
+                messageHandoffConfirmationVisible = false,
+            ),
+        )
+    }
+
     @Test fun `superfolder intent slot names reject unknown values`() {
         assertEquals(AppGridSlot.NOTE, desktopPanelSlot("NOTE"))
         assertEquals(null, desktopPanelSlot("future-folder"))

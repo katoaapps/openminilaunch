@@ -84,6 +84,7 @@
     <string name="sms_no_compatible_fallback">SMS পাঠাতে বা একটি সামঞ্জস্যপূর্ণ মেসেজিং অ্যাপ খুঁজে পাওয়া যায়নি</string>
     <string name="choose_sim_in_messaging_app">পাঠানোর জন্য একটি মেসেজিং অ্যাপে একটি সিম বেছে নিন</string>
     <string name="direct_sms_unavailable">সরাসরি SMS অনুপলব্ধ। পরিবর্তে একটি মেসেজিং অ্যাপ বেছে নিন।</string>
+    <string name="direct_sms_unconfirmed">Mink SMS পাঠানো হয়েছে কি না নিশ্চিত করতে পারেনি। আবার পাঠানোর আগে যাচাই করুন।</string>
     <string name="choose_assistant_for_sms">সরাসরি SMS সক্ষম করতে Mink সহকারী বেছে নিন</string>
     <string name="no_compatible_messaging_app">কোনো সামঞ্জস্যপূর্ণ মেসেজিং অ্যাপ পাওয়া যায়নি</string>
     <string name="search_media_filenames">মিডিয়া ফাইলের নাম অনুসন্ধান করুন</string>
@@ -1211,11 +1212,14 @@
     <string name="no_android_favorites_to_link">এই চ্যাট লিঙ্ক করার আগে Android পরিচিতিতে কাউকে প্রিয় করুন।</string>
     <string name="could_not_link_chat">এই চ্যাটটি ওই প্রিয় পরিচিতির সাথে লিঙ্ক করা যায়নি।</string>
     <string name="chat_linked_to_contact">চ্যাট %1$s-এর সাথে লিঙ্ক হয়েছে।</string>
+    <string name="shortcut_linked_to_favorite">%1$s-এর সাথে লিঙ্ক করা</string>
     <string name="replace_linked_chat">লিঙ্ক করা চ্যাট প্রতিস্থাপন করবেন?</string>
     <string name="replace_linked_chat_description">এই অ্যাপ ও প্রোফাইলে %1$s ইতিমধ্যে %2$s-এর সাথে লিঙ্ক করা আছে। এটি প্রতিস্থাপন করবেন?</string>
     <string name="replace_linked_chat_action">চ্যাট প্রতিস্থাপন করুন</string>
     <string name="choose_number_before_linking_clients">চ্যাট লিঙ্ক করার আগে উপরে একটি নম্বর বেছে নিন।</string>
     <string name="preferred_messenger">পছন্দের মেসেঞ্জার</string>
+    <string name="linked_messaging_client_with_app">%1$s (%2$s)</string>
+    <string name="favorite_messaging_preference_save_failed">Mink ওই পছন্দের মেসেঞ্জারটি সংরক্ষণ করতে পারেনি।</string>
     <string name="link_messaging_clients_description">এই পরিচিতির জন্য প্রধান মেসেজিং অ্যাপ এবং চ্যাট বেছে নিন।</string>
     <string name="main_messenger_app">প্রধান মেসেজিং অ্যাপ</string>
     <string name="choose_one_label">%1$s (১টি বেছে নিন)</string>

@@ -16,6 +16,23 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+internal enum class FavoriteContactRouteMutationFailure {
+    INVALID_ENDPOINT,
+    SHORTCUT_UNAVAILABLE,
+    STORE_UNAVAILABLE,
+    PERSISTENCE_FAILED,
+}
+
+internal sealed interface FavoriteContactRouteMutationResult {
+    data object Saved : FavoriteContactRouteMutationResult
+
+    data class Failed(val reason: FavoriteContactRouteMutationFailure) :
+        FavoriteContactRouteMutationResult
+}
+
+internal val FavoriteContactRouteMutationResult.saved: Boolean
+    get() = this == FavoriteContactRouteMutationResult.Saved
+
 /**
  * Stores only encrypted, local action preferences for a person.
  *
@@ -65,29 +82,53 @@ internal class FavoriteContactRouteStore internal constructor(
         }
     }
 
-    @Synchronized
     fun updateMessagingClients(
         contactId: FavoriteContactId.Android,
         endpointFingerprint: String,
         mapping: FavoriteMessagingClientMapping,
         reservedShortcutKeys: Set<String> = emptySet(),
-    ): Boolean {
-        if (endpointFingerprint.isBlank()) return false
-        val existingKeys = routes(contactId).messagingClientsByEndpoint[endpointFingerprint]
+    ): Boolean = updateMessagingClientsResult(
+        contactId = contactId,
+        endpointFingerprint = endpointFingerprint,
+        mapping = mapping,
+        reservedShortcutKeys = reservedShortcutKeys,
+    ).saved
+
+    @Synchronized
+    fun updateMessagingClientsResult(
+        contactId: FavoriteContactId.Android,
+        endpointFingerprint: String,
+        mapping: FavoriteMessagingClientMapping,
+        reservedShortcutKeys: Set<String> = emptySet(),
+    ): FavoriteContactRouteMutationResult {
+        if (endpointFingerprint.isBlank()) {
+            return FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.INVALID_ENDPOINT,
+            )
+        }
+        val current = availableRoutes()
+            ?: return FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.STORE_UNAVAILABLE,
+            )
+        val existingKeys = current[contactId.storageKey]
+            ?.messagingClientsByEndpoint
+            ?.get(endpointFingerprint)
             ?.linkedShortcutKeys
             .orEmpty()
-        val unavailableKeys = reservedShortcutKeys + linkedMessagingShortcutKeys(
-            excludingContactId = contactId,
+        val unavailableKeys = reservedShortcutKeys + current.linkedMessagingShortcutKeys(
+            excludingContactId = contactId.storageKey,
         )
         if ((mapping.linkedShortcutKeys - existingKeys).any(unavailableKeys::contains)) {
-            return false
+            return FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.SHORTCUT_UNAVAILABLE,
+            )
         }
-        return update(contactId) { current ->
-            val clientsByEndpoint = current.messagingClientsByEndpoint.toMutableMap().apply {
+        return updateLoaded(contactId, current) { routes ->
+            val clientsByEndpoint = routes.messagingClientsByEndpoint.toMutableMap().apply {
                 if (mapping.linkedClients.isEmpty()) remove(endpointFingerprint)
                 else put(endpointFingerprint, mapping)
             }
-            current.copy(
+            routes.copy(
                 // Android-contact routing now comes from its endpoint-scoped client mapping.
                 message = SmartComposeRoutePreference.Inherit,
                 messagingClientsByEndpoint = clientsByEndpoint,
@@ -99,8 +140,61 @@ internal class FavoriteContactRouteStore internal constructor(
     @Synchronized
     fun linkedMessagingShortcutKeys(
         excludingContactId: FavoriteContactId.Android? = null,
-    ): Set<String> = allRoutes().asSequence()
-        .filterNot { (storageKey, _) -> storageKey == excludingContactId?.storageKey }
+    ): Set<String> = allRoutes().linkedMessagingShortcutKeys(excludingContactId?.storageKey)
+
+    /** Exact Android Favorite owner for every linked app/profile conversation shortcut. */
+    @Synchronized
+    fun linkedMessagingShortcutOwnerIds(): Map<String, FavoriteContactId.Android> = buildMap {
+        allRoutes().forEach { (storageKey, routes) ->
+            val lookupKey = storageKey
+                .takeIf { it.startsWith(ANDROID_CONTACT_PREFIX) }
+                ?.removePrefix(ANDROID_CONTACT_PREFIX)
+                ?.takeIf(String::isNotBlank)
+                ?: return@forEach
+            val contactId = FavoriteContactId.Android(lookupKey)
+            routes.messagingClientsByEndpoint.values.forEach { mapping ->
+                mapping.linkedShortcutKeys.forEach { shortcutKey ->
+                    putIfAbsent(shortcutKey, contactId)
+                }
+            }
+        }
+    }
+
+    /**
+     * Removes routing state owned by Android contacts that are no longer system favorites.
+     *
+     * The caller must provide an authoritative Contacts-provider snapshot. Permission failures or
+     * unavailable queries must never be represented as an empty set here, because doing so would
+     * discard valid encrypted preferences.
+     */
+    @Synchronized
+    fun reconcileAndroidFavoriteOwners(
+        activeContactIds: Set<FavoriteContactId.Android>,
+    ): FavoriteContactRouteMutationResult {
+        val current = availableRoutes()
+            ?: return FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.STORE_UNAVAILABLE,
+            )
+        val activeStorageKeys = activeContactIds.mapTo(mutableSetOf()) { it.storageKey }
+        val updated = current.filterKeys { storageKey ->
+            !storageKey.startsWith(ANDROID_CONTACT_PREFIX) || storageKey in activeStorageKeys
+        }
+        if (updated == current) return FavoriteContactRouteMutationResult.Saved
+        if (!persistence.save(updated)) {
+            return FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.PERSISTENCE_FAILED,
+            )
+        }
+        cachedRoutes = updated
+        cachedRevision = bumpSharedRevision()
+        cachedRoutesAvailable = true
+        return FavoriteContactRouteMutationResult.Saved
+    }
+
+    private fun Map<String, FavoriteContactActionRoutes>.linkedMessagingShortcutKeys(
+        excludingContactId: String?,
+    ): Set<String> = asSequence()
+        .filterNot { (storageKey, _) -> storageKey == excludingContactId }
         .flatMap { (_, routes) ->
             routes.messagingClientsByEndpoint.values.asSequence()
         }
@@ -156,7 +250,7 @@ internal class FavoriteContactRouteStore internal constructor(
     ): Boolean {
         if (lookupKey.isBlank()) return false
         val contactId = FavoriteContactId.Android(lookupKey)
-        val current = allRoutes()
+        val current = availableRoutes() ?: return false
         val existing = current[contactId.storageKey] ?: FavoriteContactActionRoutes()
         val importedMappings = imported.messagingClientsByEndpoint.filterKeys { endpoint ->
             endpoint !in existing.messagingClientsByEndpoint
@@ -191,20 +285,36 @@ internal class FavoriteContactRouteStore internal constructor(
         contactId: FavoriteContactId,
         transform: (FavoriteContactActionRoutes) -> FavoriteContactActionRoutes,
     ): Boolean {
+        val current = availableRoutes() ?: return false
+        return updateLoaded(contactId, current, transform).saved
+    }
+
+    private fun updateLoaded(
+        contactId: FavoriteContactId,
+        current: Map<String, FavoriteContactActionRoutes>,
+        transform: (FavoriteContactActionRoutes) -> FavoriteContactActionRoutes,
+    ): FavoriteContactRouteMutationResult {
         val storageKey = contactId.storageKey
-        if (storageKey.isBlank()) return false
-        val current = allRoutes()
+        if (storageKey.isBlank()) {
+            return FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.INVALID_ENDPOINT,
+            )
+        }
         val updatedRoutes = transform(current[storageKey] ?: FavoriteContactActionRoutes())
         val updated = current.toMutableMap().apply {
             if (updatedRoutes.isInherited()) remove(storageKey) else put(storageKey, updatedRoutes)
         }
-        if (updated == current) return true
+        if (updated == current) return FavoriteContactRouteMutationResult.Saved
 
-        if (!persistence.save(updated)) return false
+        if (!persistence.save(updated)) {
+            return FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.PERSISTENCE_FAILED,
+            )
+        }
         cachedRoutes = updated
         cachedRevision = bumpSharedRevision()
         cachedRoutesAvailable = true
-        return true
+        return FavoriteContactRouteMutationResult.Saved
     }
 
     private fun allRoutes(): Map<String, FavoriteContactActionRoutes> {
@@ -227,6 +337,15 @@ internal class FavoriteContactRouteStore internal constructor(
     }
 
     private fun routesForProtection(): Map<String, FavoriteContactActionRoutes>? {
+        return availableRoutes()
+    }
+
+    /**
+     * Mutations and route protection retry a previously unavailable encrypted store before using it.
+     * Read-only UI may keep its empty fail-closed snapshot, but no write is derived from that
+     * snapshot and no unreadable ciphertext is overwritten.
+     */
+    private fun availableRoutes(): Map<String, FavoriteContactActionRoutes>? {
         val currentRevision = sharedRevision.get()
         cachedRoutes?.takeIf {
             cachedRevision == currentRevision && cachedRoutesAvailable

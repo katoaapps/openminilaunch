@@ -15,6 +15,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsRepository
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingContactSnapshot
+import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsLoadResult
+import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactCatalog
 import com.katoaapps.openminilaunch.features.demo.DemoFavoriteData
 import com.katoaapps.openminilaunch.model.FavoriteContact
@@ -48,10 +50,18 @@ internal fun rememberOrderedConversationFavorites(
     }
 
     val locale = context.resources.configuration.locales[0] ?: Locale.getDefault()
+    val routeStore = remember(context) { FavoriteContactRouteStore(context.applicationContext) }
     LaunchedEffect(refreshKey, resumeRevision, locale) {
         val loadedFavorites = withContext(Dispatchers.IO) {
             val androidContacts = FavoriteAndroidContactsRepository(context).use { repository ->
-                val favorites = repository.favorites()
+                val favorites = when (val result = repository.loadFavorites()) {
+                    is FavoriteAndroidContactsLoadResult.Available -> result.contacts.also {
+                        routeStore.reconcileAndroidFavoriteOwners(
+                            it.mapTo(mutableSetOf()) { contact -> contact.id },
+                        )
+                    }
+                    FavoriteAndroidContactsLoadResult.Unavailable -> emptyList()
+                }
                 val candidates = repository.portableIdentityCandidates()
                 store.favoriteAndroidAttentionReconciler.reconcilePending { candidates }
                 store.favoriteAndroidMessagingReconciler.reconcilePending(

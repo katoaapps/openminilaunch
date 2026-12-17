@@ -593,7 +593,6 @@ internal fun MagicBoxContent(
         sourceNotificationKey: String? = null,
         sentAsSms: Boolean,
     ) {
-        editorSession.showMessageHandoffConfirmation()
         messageComposeCoordinator.confirmHandoff(
             providerLabel = providerLabel,
             destinationLabel = destinationLabel,
@@ -844,6 +843,10 @@ internal fun MagicBoxContent(
         }
 
         override fun prepareForHandoff() {
+            // Every successful message route, including an Ask Every Time selection, reaches this
+            // boundary through the coordinator. Hold the Home Magic Box host long enough to show
+            // the same provider-labeled countdown in Classic and Mink layouts.
+            editorSession.showMessageHandoffConfirmation()
             clearCommand()
             keyboard?.hide()
             expanded = false

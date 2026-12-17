@@ -41,7 +41,7 @@ class MagicBoxSessionStateTest {
         assertTrue(state.expanded)
     }
 
-    @Test fun messageHandoffConfirmationVisibilityIsTransientSessionState() {
+    @Test fun successfulMessageHandoffLeasesHomeMagicBoxUntilConfirmationEnds() {
         val state = MagicBoxSessionState.empty()
 
         assertFalse(state.messageHandoffConfirmationVisible)

@@ -107,22 +107,28 @@ internal fun shouldShowConversationAttention(
 ): Boolean = latestActivityAt != null && latestActivityAt > acknowledgedThrough
 
 object ConversationNotificationStore {
-    val activeNotifications = mutableStateListOf<ConversationNotification>()
+    val retainedNotifications = mutableStateListOf<ConversationNotification>()
     private val sentReplies = mutableStateListOf<ConversationMessage>()
     private val demoReplies = mutableStateListOf<ConversationMessage>()
     private val notificationReconciler = ConversationNotificationReconciler()
+    private val systemActiveNotificationKeys = mutableSetOf<String>()
+    private var favoriteConversationIds = emptySet<String>()
+    private var favoriteMembershipResolved = false
 
     /** Clears Mink's process-local conversation projection without touching Android notifications. */
     fun clearLocalData() {
-        activeNotifications.clear()
+        retainedNotifications.clear()
         sentReplies.clear()
         demoReplies.clear()
         notificationReconciler.clear()
+        systemActiveNotificationKeys.clear()
+        favoriteConversationIds = emptySet()
+        favoriteMembershipResolved = false
     }
 
     /** Approximate logical payload size; Android owns the source notifications themselves. */
     internal fun estimatedLocalDataSizeBytes(): Long = sequenceOf(
-        activeNotifications,
+        retainedNotifications,
         sentReplies,
         demoReplies,
     ).sumOf { values -> values.joinToString(separator = "\u0000").toByteArray().size.toLong() }
@@ -147,7 +153,7 @@ object ConversationNotificationStore {
                     state = demoConversationState,
                 )
             } else {
-                activeNotifications
+                retainedNotifications
             },
             replies = if (useDemoData) demoReplies else sentReplies,
         )
@@ -178,31 +184,76 @@ object ConversationNotificationStore {
         }
         .sortedByDescending { it.latestMessage?.timestamp ?: it.latestNotification.postedAt }
 
-    internal fun replaceNotifications(items: List<ConversationNotification>) {
-        val reconciledItems = notificationReconciler.reconcile(items)
-        activeNotifications.clear()
-        activeNotifications.addAll(
-            reconciledItems.sortedByDescending(ConversationNotification::postedAt),
+    /** Replaces Android-owned rows while retaining only Messages associated with a Mink Favorite. */
+    internal fun replaceActiveNotifications(items: List<ConversationNotification>) {
+        val nextActiveKeys = items.mapTo(mutableSetOf(), ConversationNotification::key)
+        val retainedByKey = retainedNotifications.associateBy(ConversationNotification::key)
+        val activeSnapshotChanged = nextActiveKeys != systemActiveNotificationKeys ||
+            items.any { item -> retainedByKey[item.key] != item }
+        val retainedFavorites = retainedNotifications.filter { notification ->
+            notification.key !in nextActiveKeys && shouldRetainAfterSystemRemoval(notification)
+        }
+        systemActiveNotificationKeys.clear()
+        systemActiveNotificationKeys += nextActiveKeys
+        if (activeSnapshotChanged) favoriteMembershipResolved = false
+        val activeItems = notificationReconciler.reconcile(items)
+        retainedNotifications.clear()
+        retainedNotifications.addAll(
+            (retainedFavorites + activeItems)
+                .distinctBy(ConversationNotification::key)
+                .sortedByDescending(ConversationNotification::postedAt),
         )
-        val activeConversationIds = reconciledItems
-            .map(ConversationNotification::conversationId)
-            .toSet()
-        sentReplies.removeAll { it.conversationId !in activeConversationIds }
+        removeRepliesWithoutConversation()
     }
 
     internal fun upsertNotification(item: ConversationNotification) {
         if (!notificationReconciler.shouldDisplay(item)) return
-        activeNotifications.removeAll { it.key == item.key }
-        activeNotifications += item
-        activeNotifications.sortByDescending(ConversationNotification::postedAt)
+        systemActiveNotificationKeys += item.key
+        favoriteMembershipResolved = false
+        upsertReconciledNotification(item)
     }
 
-    internal fun removeNotification(key: String) {
-        val conversationId = activeNotifications.firstOrNull { it.key == key }?.conversationId
-        activeNotifications.removeAll { it.key == key }
-        if (conversationId != null && activeNotifications.none { it.conversationId == conversationId }) {
+    /** Applies the existing exact Favorite association result to notification lifetime. */
+    internal fun updateFavoriteConversationIds(conversationIds: Set<String>) {
+        favoriteConversationIds = conversationIds
+        favoriteMembershipResolved = true
+        retainedNotifications.removeAll { notification ->
+            notification.key !in systemActiveNotificationKeys &&
+                notification.conversationId !in favoriteConversationIds
+        }
+        removeRepliesWithoutConversation()
+    }
+
+    /** Android removal controls ordinary Messages but not rows associated with a Mink Favorite. */
+    internal fun systemNotificationRemoved(key: String) {
+        systemActiveNotificationKeys -= key
+        val notification = retainedNotifications.firstOrNull { it.key == key } ?: return
+        if (!shouldRetainAfterSystemRemoval(notification)) {
+            removeRetainedNotification(key)
+        }
+    }
+
+    private fun upsertReconciledNotification(item: ConversationNotification) {
+        retainedNotifications.removeAll { it.key == item.key }
+        retainedNotifications += item
+        retainedNotifications.sortByDescending(ConversationNotification::postedAt)
+    }
+
+    private fun removeRetainedNotification(key: String) {
+        val conversationId = retainedNotifications.firstOrNull { it.key == key }?.conversationId
+        retainedNotifications.removeAll { it.key == key }
+        if (conversationId != null && retainedNotifications.none { it.conversationId == conversationId }) {
             sentReplies.removeAll { it.conversationId == conversationId }
         }
+    }
+
+    private fun shouldRetainAfterSystemRemoval(notification: ConversationNotification): Boolean =
+        !favoriteMembershipResolved || notification.conversationId in favoriteConversationIds
+
+    private fun removeRepliesWithoutConversation() {
+        val retainedConversationIds = retainedNotifications
+            .mapTo(mutableSetOf(), ConversationNotification::conversationId)
+        sentReplies.removeAll { it.conversationId !in retainedConversationIds }
     }
 
     fun openConversation(context: Context, item: ConversationNotification): Boolean {
@@ -269,7 +320,7 @@ object ConversationNotificationStore {
 
     fun performAction(context: Context, action: ConversationNotificationAction): Boolean = runCatching {
         val resolvedNotification = if (action.resolvesNotification) {
-            activeNotifications.firstOrNull { it.key == action.notificationKey }
+            retainedNotifications.firstOrNull { it.key == action.notificationKey }
         } else {
             null
         }
@@ -283,24 +334,24 @@ object ConversationNotificationStore {
         }
         resolvedNotification?.let { notification ->
             notificationReconciler.suppress(notification)
-            removeNotification(notification.key)
+            systemNotificationRemoved(notification.key)
         }
         true
     }.getOrDefault(false)
 
     fun dismissConversation(conversation: NotificationConversation): Boolean {
-        val service = MinkNotificationListenerService.connectedService ?: return false
+        val service = MinkNotificationListenerService.connectedService
         var dismissedAny = false
         conversation.notifications
             .filter(ConversationNotification::isDismissible)
             .forEach { notification ->
-                val requested = runCatching {
-                    service.cancelNotification(notification.key)
-                    true
-                }.getOrDefault(false)
-                if (requested) {
+                if (retainedNotifications.any { it.key == notification.key }) {
+                    service?.let { connectedService ->
+                        runCatching { connectedService.cancelNotification(notification.key) }
+                    }
                     notificationReconciler.suppress(notification)
-                    removeNotification(notification.key)
+                    systemActiveNotificationKeys -= notification.key
+                    removeRetainedNotification(notification.key)
                     dismissedAny = true
                 }
             }
