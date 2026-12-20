@@ -156,6 +156,9 @@ internal fun DesktopHomeScaffold(
                         )
                     }
                 },
+                modifier = Modifier.desktopTalkBackTraversalGroup(
+                    DesktopTalkBackRegion.STATUS_BAR,
+                ),
             )
             Box(
                 Modifier.fillMaxWidth().weight(1f)
@@ -166,7 +169,8 @@ internal fun DesktopHomeScaffold(
                     .padding(
                         bottom = DesktopTaskbarHeight +
                             DesktopTaskbarBottomPadding + keyboardLift,
-                    ),
+                    )
+                    .desktopTalkBackTraversalGroup(DesktopTalkBackRegion.WORKSPACE),
             ) {
                 Box(
                     Modifier.fillMaxSize().then(
@@ -258,7 +262,8 @@ internal fun DesktopHomeScaffold(
                 taskbarTopInWindowPixels = taskbarTop
             },
             onPausedApp = onPausedApp,
-            modifier = Modifier.align(Alignment.BottomCenter),
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .desktopTalkBackTraversalGroup(DesktopTalkBackRegion.TASKBAR),
         )
     }
 }

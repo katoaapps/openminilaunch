@@ -53,6 +53,7 @@ internal fun DesktopStatusBar(
     onUpdate: () -> Unit,
     onNotifications: () -> Unit,
     onConversations: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val contentColor = launcherBackgroundContentColor(store, header = true)
@@ -83,7 +84,7 @@ internal fun DesktopStatusBar(
 
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides actionSize) {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding()
+            modifier.fillMaxWidth().statusBarsPadding()
                 .padding(horizontal = Dimens.dp16, vertical = Dimens.dp6),
             verticalAlignment = Alignment.CenterVertically,
         ) {

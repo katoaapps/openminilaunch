@@ -217,7 +217,9 @@ internal fun HomeScreen(
     }
 
     Box(
-        Modifier.fillMaxSize().desktopHomeKeyboardShortcuts(
+        Modifier.fillMaxSize()
+            .desktopTalkBackTraversalRoot(enabled = desktopLayout)
+            .desktopHomeKeyboardShortcuts(
             enabled = desktopLayout && homeKeyboardInputEnabled &&
                 !desktopHomeState.layerActive && !homeMagicExpanded,
             onCommand = { command ->
@@ -508,8 +510,19 @@ internal fun HomeScreen(
                         .width(desktopMagicWidth)
                         .height(DesktopTaskbarHeight)
                         .zIndex(1f)
+                        .desktopTalkBackTraversalGroup(DesktopTalkBackRegion.MAGIC_BOX)
                 } else {
-                    Modifier.fillMaxSize().zIndex(if (homeMagicExpanded) 20f else 0f)
+                    Modifier.fillMaxSize()
+                        .zIndex(if (homeMagicExpanded) 20f else 0f)
+                        .then(
+                            if (desktopLayout) {
+                                Modifier.desktopTalkBackTraversalGroup(
+                                    DesktopTalkBackRegion.MAGIC_BOX,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        )
                 },
                 collapsedModifier = if (desktopCollapsedMagicBox) {
                     if (desktopConstrainedMagicHost) {
@@ -628,7 +641,8 @@ internal fun HomeScreen(
                     )
                     .width(desktopMagicWidth)
                     .height(DesktopTaskbarHeight)
-                    .zIndex(1f),
+                    .zIndex(1f)
+                    .desktopTalkBackTraversalGroup(DesktopTalkBackRegion.MAGIC_BOX),
             )
         }
         SnackbarHost(

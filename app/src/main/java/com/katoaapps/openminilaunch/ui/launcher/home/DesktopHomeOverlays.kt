@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.katoaapps.openminilaunch.R
@@ -209,7 +210,10 @@ internal fun DesktopPopoverSurface(
             .pointerInput(Unit) { detectTapGestures {} }
             .focusRequester(focusRequester)
             .focusable()
-            .semantics { this.paneTitle = paneTitle },
+            .semantics {
+                isTraversalGroup = true
+                this.paneTitle = paneTitle
+            },
         shape = RoundedCornerShape(Dimens.dp24),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = Dimens.dp8,

@@ -1,5 +1,6 @@
 package com.katoaapps.openminilaunch.ui.launcher.home
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -7,6 +8,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.Screen
@@ -48,46 +54,48 @@ internal fun DesktopMagicBoxPanel(
     }
 
     FontAppearanceTheme(store) {
-        MagicBoxContent(
-            store = store,
-            actions = actions,
-            favoriteRowContentColor = launcherBackgroundContentColor(store),
-            sessionState = session,
-            modifier = Modifier.fillMaxSize(),
-            keyboardInputEnabled = true,
-            showSoftwareKeyboardOnStart = true,
-            captureActivityCommandHotkeys = true,
-            onOpenTodos = {
-                context.startActivity(MinkWorkspaceActivity.todosIntent(context))
-            },
-            onOpenMagicBoxSettings = {
-                context.startActivity(
-                    MinkWorkspaceActivity.intent(
-                        context,
-                        Screen.SETTINGS,
-                        SettingsDestination.MAGIC_BOX,
-                    ),
-                )
-            },
-            onOpenKeyboardSettings = {
-                context.startActivity(
-                    MinkWorkspaceActivity.intent(
-                        context,
-                        Screen.SETTINGS,
-                        SettingsDestination.KEYBOARD,
-                    ),
-                )
-            },
-            appAccessState = appAccessState,
-            companionHotkeyBarEnabled = true,
-            launchAppTarget = { target ->
-                actions.launchDesktopTarget(
-                    target,
-                    store.desktopAppLaunchMode,
-                    store.desktopWindowPlacement(target.selectionKey),
-                )
-            },
-        )
+        DesktopCommunicationPane(stringResource(R.string.magic_box)) {
+            MagicBoxContent(
+                store = store,
+                actions = actions,
+                favoriteRowContentColor = launcherBackgroundContentColor(store),
+                sessionState = session,
+                modifier = Modifier.fillMaxSize(),
+                keyboardInputEnabled = true,
+                showSoftwareKeyboardOnStart = true,
+                captureActivityCommandHotkeys = true,
+                onOpenTodos = {
+                    context.startActivity(MinkWorkspaceActivity.todosIntent(context))
+                },
+                onOpenMagicBoxSettings = {
+                    context.startActivity(
+                        MinkWorkspaceActivity.intent(
+                            context,
+                            Screen.SETTINGS,
+                            SettingsDestination.MAGIC_BOX,
+                        ),
+                    )
+                },
+                onOpenKeyboardSettings = {
+                    context.startActivity(
+                        MinkWorkspaceActivity.intent(
+                            context,
+                            Screen.SETTINGS,
+                            SettingsDestination.KEYBOARD,
+                        ),
+                    )
+                },
+                appAccessState = appAccessState,
+                companionHotkeyBarEnabled = true,
+                launchAppTarget = { target ->
+                    actions.launchDesktopTarget(
+                        target,
+                        store.desktopAppLaunchMode,
+                        store.desktopWindowPlacement(target.selectionKey),
+                    )
+                },
+            )
+        }
     }
 }
 
@@ -123,24 +131,41 @@ internal fun DesktopConversationsPanel(
     }
 
     FontAppearanceTheme(store, applyFontColor = true) {
-        ConversationCenterScreen(
-            store = store,
-            actions = actions,
-            onComposeMessage = { recipient, route ->
-                openMagicBoxOrHome(
-                    SelectedMessageRecipient.AddressRecipient(
-                        recipient = recipient,
-                        providerPackage = (route as? ContactAppRoute.Package)?.packageName,
-                        providerRouteOverridden = route != ContactAppRoute.Inherit,
-                    ),
-                )
-            },
-            onComposeConversationMessage = { conversation ->
-                openMagicBoxOrHome(
-                    SelectedMessageRecipient.ConversationRecipient(conversation),
-                )
-            },
-            goBack = onClose,
-        )
+        DesktopCommunicationPane(stringResource(R.string.conversations)) {
+            ConversationCenterScreen(
+                store = store,
+                actions = actions,
+                onComposeMessage = { recipient, route ->
+                    openMagicBoxOrHome(
+                        SelectedMessageRecipient.AddressRecipient(
+                            recipient = recipient,
+                            providerPackage = (route as? ContactAppRoute.Package)?.packageName,
+                            providerRouteOverridden = route != ContactAppRoute.Inherit,
+                        ),
+                    )
+                },
+                onComposeConversationMessage = { conversation ->
+                    openMagicBoxOrHome(
+                        SelectedMessageRecipient.ConversationRecipient(conversation),
+                    )
+                },
+                goBack = onClose,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DesktopCommunicationPane(
+    title: String,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        Modifier.fillMaxSize().semantics {
+            isTraversalGroup = true
+            paneTitle = title
+        },
+    ) {
+        content()
     }
 }
