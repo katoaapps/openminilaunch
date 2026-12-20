@@ -92,21 +92,26 @@ internal class LauncherAppRepository private constructor(context: Context) {
                 // OpenMink's existing work-style presentation and isolation behavior.
                 val workProfile = serial != personalSerial
                 val quiet = runCatching { userManager?.isQuietModeEnabled(user) == true }.getOrDefault(false)
-                runCatching { service.getActivityList(null, user) }.getOrDefault(emptyList()).map { info ->
-                    val available = !quiet && runCatching {
-                        service.isActivityEnabled(info.componentName, user)
-                    }.getOrDefault(true)
-                    LauncherAppTarget(
-                        label = info.label.toString(),
-                        packageName = info.applicationInfo.packageName,
-                        componentName = info.componentName,
-                        userSerial = serial,
-                        isWorkProfile = workProfile,
-                        isAvailable = available,
-                    ).also { target ->
-                        activityCache[target.selectionKey] = info
+                runCatching { service.getActivityList(null, user) }
+                    .getOrDefault(emptyList())
+                    .filterNot { info ->
+                        isEmbeddedSableLauncherActivity(info.componentName.className)
                     }
-                }
+                    .map { info ->
+                        val available = !quiet && runCatching {
+                            service.isActivityEnabled(info.componentName, user)
+                        }.getOrDefault(true)
+                        LauncherAppTarget(
+                            label = info.label.toString(),
+                            packageName = info.applicationInfo.packageName,
+                            componentName = info.componentName,
+                            userSerial = serial,
+                            isWorkProfile = workProfile,
+                            isAvailable = available,
+                        ).also { target ->
+                            activityCache[target.selectionKey] = info
+                        }
+                    }
             }.filterNot { it.packageName == appContext.packageName }
                 .plus(MinkPadLauncherEntry.target(appContext, personalSerial))
                 .distinctBy(LauncherAppTarget::selectionKey)
@@ -248,3 +253,14 @@ internal fun activityInfoExplicitlyRejectsFreeform(activityInfoDump: String): Bo
     activityInfoDump.lineSequence().any { line ->
         line.trim() == "resizeMode=RESIZE_MODE_UNRESIZEABLE"
     }
+
+/**
+ * Embedded Sable task hosts are published as launcher activities so Android can give every game an
+ * independent task identity. Another installed Mink host may publish the same hosts, but OpenMink
+ * already exposes one canonical in-process target per game through its Sable game catalog.
+ * Re-ingesting a sibling host's task activities would therefore duplicate the catalog in All Apps.
+ */
+internal fun isEmbeddedSableLauncherActivity(className: String): Boolean =
+    className.startsWith(EMBEDDED_SABLE_COMPONENT_PREFIX)
+
+private const val EMBEDDED_SABLE_COMPONENT_PREFIX = "org.sableos.games."

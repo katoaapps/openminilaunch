@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">Открывать приложения в окне</string>
     <string name="desktop_app_launch_bubble">Открывать приложения в пузыре</string>
     <string name="desktop_app_launch_full_screen">Открывать приложения на весь экран</string>
+    <string name="desktop_window_capability_title">Поддержка окон приложений</string>
+    <string name="desktop_window_capability_ready">Готово. Android сообщает о поддержке окон свободной формы.</string>
+    <string name="desktop_window_capability_reveal_developer_options">Параметры разработчика скрыты. Откройте системные настройки, найдите «Номер сборки» и нажмите на него 7 раз. Вернитесь в Mink, чтобы продолжить настройку окон приложений.</string>
+    <string name="desktop_window_capability_setup_required">На этом устройстве окна приложений по умолчанию не поддерживаются. В параметрах разработчика включите «Разрешить окна свободной формы»; общих параметров изменения размера недостаточно. Если именно этого пункта нет, используйте пузыри приложений или полноэкранный режим.</string>
+    <string name="desktop_window_capability_unavailable">Недоступно на этом устройстве. Используйте пузыри приложений или полноэкранный режим.</string>
+    <string name="open_launcher_settings">Открыть настройки лаунчера</string>
+    <string name="open_system_settings">Открыть системные настройки</string>
     <string name="desktop_window_position">Положение окна</string>
     <string name="desktop_window_standard">Стандартное</string>
     <string name="desktop_window_left">Открыть слева</string>

@@ -10,11 +10,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Window
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,8 +31,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.features.apps.DesktopFreeformCapability
+import com.katoaapps.openminilaunch.features.apps.DesktopFreeformSetupStep
 import com.katoaapps.openminilaunch.features.localization.SupportedAppLanguages
 import com.katoaapps.openminilaunch.model.AppFolderAnimationStyle
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
@@ -90,8 +97,21 @@ internal fun LauncherSettingsPage(
     val desktopSupported = launcherWindowWidthClass(
         configuration.smallestScreenWidthDp.toFloat(),
     ).supportsDesktopHome()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var desktopFreeformStatus by remember(actions) {
+        mutableStateOf(actions.desktopFreeformStatus())
+    }
+    DisposableEffect(lifecycleOwner, actions) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                desktopFreeformStatus = actions.desktopFreeformStatus()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val desktopLaunchOptions = buildList {
-        if (actions.supportsDesktopFreeformWindows()) {
+        if (desktopFreeformStatus.capability == DesktopFreeformCapability.READY) {
             add(
                 SettingsDropdownOption(
                     DesktopAppLaunchMode.WINDOW,
@@ -182,6 +202,39 @@ internal fun LauncherSettingsPage(
                 selectedValue = selectedLaunchMode,
                 options = desktopLaunchOptions,
                 onValueSelected = store::updateDesktopAppLaunchMode,
+            )
+            val capabilityDescription = stringResource(
+                when (desktopFreeformStatus.capability) {
+                    DesktopFreeformCapability.READY ->
+                        R.string.desktop_window_capability_ready
+                    DesktopFreeformCapability.SETUP_REQUIRED -> when (
+                        desktopFreeformStatus.setupStep
+                    ) {
+                        DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS ->
+                            R.string.desktop_window_capability_reveal_developer_options
+                        DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS, null ->
+                            R.string.desktop_window_capability_setup_required
+                    }
+                    DesktopFreeformCapability.UNAVAILABLE ->
+                        R.string.desktop_window_capability_unavailable
+                },
+            )
+            SettingsRow(
+                title = stringResource(R.string.desktop_window_capability_title),
+                subtitle = capabilityDescription,
+                icon = Icons.Default.Window,
+                enabled = desktopFreeformStatus.capability ==
+                    DesktopFreeformCapability.SETUP_REQUIRED,
+                subtitleMaxLines = 4,
+                onClick = {
+                    when (desktopFreeformStatus.setupStep) {
+                        DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS ->
+                            actions.openSystemSettings()
+                        DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS ->
+                            actions.openDesktopDeveloperOptions()
+                        null -> Unit
+                    }
+                },
             )
         }
         SectionLabel(stringResource(R.string.customize))

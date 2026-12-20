@@ -61,6 +61,9 @@ internal enum class QuickAppBuiltIn(
 
         fun fromSelectionKey(selectionKey: String): QuickAppBuiltIn? =
             entries.firstOrNull { it.selectionKey == selectionKey }
+
+        fun fromAppGridSlot(slot: AppGridSlot): QuickAppBuiltIn? =
+            entries.firstOrNull { it.appGridSlot == slot }
     }
 }
 
@@ -69,6 +72,9 @@ internal class QuickAppBuiltInCatalog(private val context: Context) {
 
     fun resolve(selectionKey: String): LauncherActionTarget? =
         QuickAppBuiltIn.fromSelectionKey(selectionKey)?.let(::target)
+
+    fun targetForSlot(slot: AppGridSlot): LauncherActionTarget? =
+        QuickAppBuiltIn.fromAppGridSlot(slot)?.let(::target)
 
     private fun target(action: QuickAppBuiltIn) = LauncherActionTarget(
         label = context.getString(action.labelRes),

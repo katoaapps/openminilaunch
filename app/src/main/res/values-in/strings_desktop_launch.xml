@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">Buka aplikasi di jendela</string>
     <string name="desktop_app_launch_bubble">Buka aplikasi di gelembung aplikasi</string>
     <string name="desktop_app_launch_full_screen">Buka aplikasi dalam layar penuh</string>
+    <string name="desktop_window_capability_title">Dukungan jendela aplikasi</string>
+    <string name="desktop_window_capability_ready">Siap. Android melaporkan dukungan jendela bentuk bebas.</string>
+    <string name="desktop_window_capability_reveal_developer_options">Opsi developer disembunyikan. Buka Setelan sistem, cari “Nomor build”, lalu ketuk 7 kali. Kembali ke Mink untuk melanjutkan penyiapan jendela aplikasi.</string>
+    <string name="desktop_window_capability_setup_required">Perangkat ini tidak mendukung jendela aplikasi secara default. Di Opsi developer, aktifkan “Aktifkan jendela bentuk bebas”; opsi pengubahan ukuran umum tidak cukup. Jika opsi persis ini tidak ada, gunakan Gelembung aplikasi atau Layar penuh.</string>
+    <string name="desktop_window_capability_unavailable">Tidak tersedia di perangkat ini. Gunakan Gelembung aplikasi atau Layar penuh.</string>
+    <string name="open_launcher_settings">Buka setelan peluncur</string>
+    <string name="open_system_settings">Buka setelan sistem</string>
     <string name="desktop_window_position">Posisi jendela</string>
     <string name="desktop_window_standard">Standar</string>
     <string name="desktop_window_left">Buka di sisi kiri</string>

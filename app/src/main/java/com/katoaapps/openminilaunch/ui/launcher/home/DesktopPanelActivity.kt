@@ -13,8 +13,12 @@ import com.katoaapps.openminilaunch.features.apps.DesktopLaunchCanvas
 import com.katoaapps.openminilaunch.features.apps.DesktopPanelBoundsKind
 import com.katoaapps.openminilaunch.features.apps.desktopLaunchCanvas
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.Screen
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.apps.DesktopFreeformGuidanceDialog
+import com.katoaapps.openminilaunch.ui.launcher.MinkWorkspaceActivity
 import com.katoaapps.openminilaunch.ui.theme.MinkLauncherTheme
+import com.katoaapps.openminilaunch.ui.settings.SettingsDestination
 import com.katoaapps.openminilaunch.ui.magic.collapseLauncherMagicBoxSessionIfPresent
 import com.katoaapps.openminilaunch.ui.widgets.WidgetHostActivity
 import com.katoaapps.openminilaunch.ui.widgets.WidgetHostListeningHandoff
@@ -62,6 +66,18 @@ abstract class DesktopPanelActivity : WidgetHostActivity() {
                         onClose = ::finishAndRemoveTask,
                     )
                 }
+                DesktopFreeformGuidanceDialog(
+                    actions = panelActions,
+                    openLauncherSettings = {
+                        startActivity(
+                            MinkWorkspaceActivity.intent(
+                                context = this@DesktopPanelActivity,
+                                screen = Screen.SETTINGS,
+                                settingsDestination = SettingsDestination.LAUNCHER,
+                            ),
+                        )
+                    },
+                )
             }
         }
     }

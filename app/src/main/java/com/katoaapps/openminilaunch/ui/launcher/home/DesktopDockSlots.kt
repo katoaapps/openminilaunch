@@ -121,6 +121,13 @@ internal fun DesktopDockSlots(
                                             store.desktopWindowPlacement(target.selectionKey),
                                         )
                                     },
+                                    launchDefaultSlot = { defaultSlot ->
+                                        actions.launchDesktopAppGridSlot(
+                                            slot = defaultSlot,
+                                            mode = store.desktopAppLaunchMode,
+                                            openDrawer = onOpenDrawer,
+                                        )
+                                    },
                                 )
                             }
                             if (activation == AppGridSlotActivation.OpenFolder) {

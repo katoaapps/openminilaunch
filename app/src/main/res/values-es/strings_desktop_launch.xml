@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">Abrir apps en una ventana</string>
     <string name="desktop_app_launch_bubble">Abrir apps en una burbuja</string>
     <string name="desktop_app_launch_full_screen">Abrir apps a pantalla completa</string>
+    <string name="desktop_window_capability_title">Compatibilidad con ventanas de apps</string>
+    <string name="desktop_window_capability_ready">Listo. Android indica que admite ventanas de formato libre.</string>
+    <string name="desktop_window_capability_reveal_developer_options">Las opciones para desarrolladores están ocultas. Abre Ajustes del sistema, busca «Número de compilación» y púlsalo 7 veces. Vuelve a Mink para continuar la configuración de ventanas.</string>
+    <string name="desktop_window_capability_setup_required">Este dispositivo no admite ventanas de apps de forma predeterminada. En Opciones para desarrolladores, activa «Habilitar ventanas de formato libre»; las opciones generales de cambio de tamaño no bastan. Si no aparece esa opción exacta, usa burbujas de apps o pantalla completa.</string>
+    <string name="desktop_window_capability_unavailable">No disponible en este dispositivo. Usa burbujas de apps o pantalla completa.</string>
+    <string name="open_launcher_settings">Abrir ajustes del iniciador</string>
+    <string name="open_system_settings">Abrir ajustes del sistema</string>
     <string name="desktop_window_position">Posición de la ventana</string>
     <string name="desktop_window_standard">Estándar</string>
     <string name="desktop_window_left">Abrir a la izquierda</string>

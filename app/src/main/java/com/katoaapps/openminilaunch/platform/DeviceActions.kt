@@ -9,6 +9,7 @@ import com.katoaapps.openminilaunch.features.ai.AiHandoffResult
 import com.katoaapps.openminilaunch.features.ai.AiProviderCatalog
 import com.katoaapps.openminilaunch.features.ai.AiProviderOption
 import com.katoaapps.openminilaunch.features.apps.DesktopAppLauncher
+import com.katoaapps.openminilaunch.features.apps.DesktopFreeformStatus
 import com.katoaapps.openminilaunch.features.apps.DesktopLaunchCanvas
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderCandidate
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
@@ -370,7 +371,31 @@ class DeviceActions(private val context: Context) {
         is LegacyLauncherShortcutTarget -> legacyShortcutRepository.launch(target)
     }
 
+    internal fun desktopFreeformStatus(): DesktopFreeformStatus =
+        desktopAppLauncher.freeformStatus()
+
+    internal val desktopFreeformGuidanceRequest: StateFlow<DesktopFreeformStatus?>
+        get() = desktopAppLauncher.freeformGuidanceRequest
+
+    internal fun dismissDesktopFreeformGuidance() =
+        desktopAppLauncher.dismissFreeformGuidance()
+
+    internal fun continueDesktopFreeformGuidance() =
+        desktopAppLauncher.continueFreeformGuidance()
+
+    internal fun cancelDesktopFreeformGuidance() =
+        desktopAppLauncher.cancelFreeformGuidance()
+
     fun supportsDesktopFreeformWindows(): Boolean = desktopAppLauncher.supportsFreeformWindows()
+
+    internal fun defaultDesktopAppLaunchMode(): DesktopAppLaunchMode =
+        resolveDefaultDesktopAppLaunchMode(
+            freeformReady = supportsDesktopFreeformWindows(),
+            appBubblesSupported = supportsAppBubbles(),
+        )
+
+    fun openDesktopDeveloperOptions(): Boolean =
+        start(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
 
     fun launchDesktopTarget(
         target: LauncherTarget,
@@ -382,6 +407,29 @@ class DeviceActions(private val context: Context) {
         placement = placement,
         launchNormally = ::launchLauncherTarget,
     )
+
+    fun launchDesktopAppGridSlot(
+        slot: AppGridSlot,
+        mode: DesktopAppLaunchMode,
+        openDrawer: () -> Unit,
+    ): Boolean {
+        val actionTarget = quickAppBuiltIns.targetForSlot(slot)
+        if (actionTarget == null) {
+            launchAppGridSlot(slot = slot, assignedTarget = null, openDrawer = openDrawer)
+            return true
+        }
+        return desktopAppLauncher.launch(
+            target = actionTarget,
+            mode = mode,
+            placement = DesktopWindowPlacement.STANDARD,
+            launchNormally = {
+                // Preserve the exact default-slot behavior. In particular, EVENT creates an event;
+                // the separately assignable Quick Apps Calendar action opens the calendar app.
+                launchAppGridSlot(slot = slot, assignedTarget = null, openDrawer = openDrawer)
+                true
+            },
+        )
+    }
 
     fun openDesktopAllAppsPanel(): Boolean = desktopAppLauncher.launchPanel(
         DesktopPanelActivity.allAppsIntent(context),

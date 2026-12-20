@@ -129,6 +129,7 @@ open class MainActivity : WidgetHostActivity(), MagicHardwareHotkeyHost {
             // LauncherApps callbacks are registered against the current Looper, so construct the
             // action boundary on the Activity thread before moving discovery back to a worker.
             val actions = DeviceActions(this@MainActivity)
+            store.applyDefaultDesktopAppLaunchMode(actions.defaultDesktopAppLaunchMode())
             store.initializeFreshQuickApps(actions.defaultQuickAppSelectionKeys())
             withContext(Dispatchers.IO) {
                 actions.removeLegacyLockAdmin()
@@ -165,6 +166,11 @@ open class MainActivity : WidgetHostActivity(), MagicHardwareHotkeyHost {
 
     override fun onStart() {
         super.onStart()
+        launcherRuntime?.let { runtime ->
+            runtime.store.applyDefaultDesktopAppLaunchMode(
+                runtime.actions.defaultDesktopAppLaunchMode(),
+            )
+        }
         activityStarted = true
         startRuntimeServicesIfReady()
     }

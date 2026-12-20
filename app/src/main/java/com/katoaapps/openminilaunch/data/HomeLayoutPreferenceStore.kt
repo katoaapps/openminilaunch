@@ -19,12 +19,19 @@ import com.katoaapps.openminilaunch.model.parseHomeLayoutStyle
 
 /** Persists which Home structure is active while both structures share the same content stores. */
 internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
+    private var defaultDesktopAppLaunchMode = DesktopAppLaunchMode.APP_BUBBLE
+    private var desktopAppLaunchModeUserSelected = prefs.getBoolean(
+        DESKTOP_APP_LAUNCH_MODE_USER_SELECTED_KEY,
+        prefs.contains(DESKTOP_APP_LAUNCH_MODE_KEY),
+    )
     var style by mutableStateOf(parseHomeLayoutStyle(prefs.getString(HOME_LAYOUT_STYLE_KEY, null)))
         private set
     var desktopAppLaunchMode by mutableStateOf(
         parseDesktopAppLaunchMode(prefs.getString(DESKTOP_APP_LAUNCH_MODE_KEY, null)),
     )
         private set
+    val desktopAppLaunchModeForBackup: DesktopAppLaunchMode?
+        get() = desktopAppLaunchMode.takeIf { desktopAppLaunchModeUserSelected }
     var desktopMiniAppBarPlacement by mutableStateOf(
         parseDesktopEdgeBarPlacement(
             sideName = prefs.getString(DESKTOP_MINI_APP_BAR_SIDE_KEY, null),
@@ -55,9 +62,17 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
     }
 
     fun updateDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
-        if (desktopAppLaunchMode == mode) return
+        desktopAppLaunchModeUserSelected = true
         desktopAppLaunchMode = mode
-        prefs.edit { putString(DESKTOP_APP_LAUNCH_MODE_KEY, mode.name) }
+        prefs.edit {
+            putString(DESKTOP_APP_LAUNCH_MODE_KEY, mode.name)
+            putBoolean(DESKTOP_APP_LAUNCH_MODE_USER_SELECTED_KEY, true)
+        }
+    }
+
+    fun applyDefaultDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
+        defaultDesktopAppLaunchMode = mode
+        if (!desktopAppLaunchModeUserSelected) desktopAppLaunchMode = mode
     }
 
     fun updateDesktopMiniAppBarPlacement(placement: DesktopEdgeBarPlacement) {
@@ -90,13 +105,15 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
 
     fun reset() {
         style = parseHomeLayoutStyle(null)
-        desktopAppLaunchMode = parseDesktopAppLaunchMode(null)
+        desktopAppLaunchModeUserSelected = false
+        desktopAppLaunchMode = defaultDesktopAppLaunchMode
         desktopMiniAppBarPlacement = DefaultDesktopMiniAppBarPlacement
         desktopMinkBarPlacement = DefaultDesktopMinkBarPlacement
         classicHomeSlot = null
         prefs.edit {
             remove(HOME_LAYOUT_STYLE_KEY)
             remove(DESKTOP_APP_LAUNCH_MODE_KEY)
+            remove(DESKTOP_APP_LAUNCH_MODE_USER_SELECTED_KEY)
             remove(DESKTOP_MINI_APP_BAR_SIDE_KEY)
             remove(DESKTOP_MINI_APP_BAR_ANCHOR_KEY)
             remove(DESKTOP_MINK_BAR_SIDE_KEY)
@@ -108,6 +125,8 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
     private companion object {
         const val HOME_LAYOUT_STYLE_KEY = "home_layout_style"
         const val DESKTOP_APP_LAUNCH_MODE_KEY = "desktop_app_launch_mode"
+        const val DESKTOP_APP_LAUNCH_MODE_USER_SELECTED_KEY =
+            "desktop_app_launch_mode_user_selected"
         const val DESKTOP_MINI_APP_BAR_SIDE_KEY = "desktop_mini_app_bar_side"
         const val DESKTOP_MINI_APP_BAR_ANCHOR_KEY = "desktop_mini_app_bar_anchor"
         const val DESKTOP_MINK_BAR_SIDE_KEY = "desktop_mink_bar_side"

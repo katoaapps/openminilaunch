@@ -10,4 +10,13 @@ enum class DesktopAppLaunchMode {
 internal fun parseDesktopAppLaunchMode(storedMode: String?): DesktopAppLaunchMode =
     storedMode
         ?.let { runCatching { enumValueOf<DesktopAppLaunchMode>(it) }.getOrNull() }
-        ?: DesktopAppLaunchMode.FULL_SCREEN
+        ?: DesktopAppLaunchMode.APP_BUBBLE
+
+internal fun resolveDefaultDesktopAppLaunchMode(
+    freeformReady: Boolean,
+    appBubblesSupported: Boolean,
+): DesktopAppLaunchMode = when {
+    freeformReady -> DesktopAppLaunchMode.WINDOW
+    appBubblesSupported -> DesktopAppLaunchMode.APP_BUBBLE
+    else -> DesktopAppLaunchMode.FULL_SCREEN
+}

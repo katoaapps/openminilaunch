@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">창에서 앱 열기</string>
     <string name="desktop_app_launch_bubble">앱 버블에서 앱 열기</string>
     <string name="desktop_app_launch_full_screen">전체 화면으로 앱 열기</string>
+    <string name="desktop_window_capability_title">앱 창 지원</string>
+    <string name="desktop_window_capability_ready">준비됨. Android에서 자유 형식 창을 지원합니다.</string>
+    <string name="desktop_window_capability_reveal_developer_options">개발자 옵션이 숨겨져 있습니다. 시스템 설정을 열고 ‘빌드 번호’를 검색한 다음 7번 탭하세요. Mink로 돌아와 앱 창 설정을 계속하세요.</string>
+    <string name="desktop_window_capability_setup_required">이 기기는 기본적으로 앱 창을 지원하지 않습니다. 개발자 옵션에서 ‘자유 형식 창 사용’을 켜세요. 일반적인 크기 조절 옵션만으로는 충분하지 않습니다. 이 정확한 옵션이 없다면 앱 버블 또는 전체 화면을 사용하세요.</string>
+    <string name="desktop_window_capability_unavailable">이 기기에서는 사용할 수 없습니다. 앱 버블 또는 전체 화면을 사용하세요.</string>
+    <string name="open_launcher_settings">런처 설정 열기</string>
+    <string name="open_system_settings">시스템 설정 열기</string>
     <string name="desktop_window_position">창 위치</string>
     <string name="desktop_window_standard">표준</string>
     <string name="desktop_window_left">왼쪽에 열기</string>

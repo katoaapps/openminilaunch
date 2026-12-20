@@ -179,6 +179,7 @@ internal fun performAppGridSlotActivation(
     openDrawer: () -> Unit,
     onPausedApp: (String) -> Unit,
     launchTarget: ((LauncherTarget) -> Boolean)? = null,
+    launchDefaultSlot: ((AppGridSlot) -> Boolean)? = null,
 ) {
     when (activation) {
         AppGridSlotActivation.None -> Unit
@@ -194,11 +195,15 @@ internal fun performAppGridSlotActivation(
             if (assignedTarget != null && resolvedSlot.slot != AppGridSlot.DRAWER) {
                 launchTarget?.invoke(assignedTarget) ?: actions.launchLauncherTarget(assignedTarget)
             } else {
-                actions.launchAppGridSlot(
-                    slot = resolvedSlot.slot,
-                    assignedTarget = resolvedSlot.assignedTargetKey,
-                    openDrawer = openDrawer,
-                )
+                if (launchDefaultSlot == null) {
+                    actions.launchAppGridSlot(
+                        slot = resolvedSlot.slot,
+                        assignedTarget = resolvedSlot.assignedTargetKey,
+                        openDrawer = openDrawer,
+                    )
+                } else {
+                    launchDefaultSlot(resolvedSlot.slot)
+                }
             }
         }
         is AppGridSlotActivation.ShowPaused -> onPausedApp(activation.packageName)

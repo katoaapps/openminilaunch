@@ -180,6 +180,8 @@ class LauncherStore private constructor(context: Context) {
     val includeAppShortcutsInDiscovery get() = appDiscoveryPreferences.includeAppShortcuts
     val homeLayoutStyle get() = homeLayoutPreferences.style
     val desktopAppLaunchMode get() = homeLayoutPreferences.desktopAppLaunchMode
+    internal val desktopAppLaunchModeForBackup
+        get() = homeLayoutPreferences.desktopAppLaunchModeForBackup
     internal val desktopMiniAppBarPlacement
         get() = homeLayoutPreferences.desktopMiniAppBarPlacement
     internal val desktopMinkBarPlacement
@@ -504,6 +506,10 @@ class LauncherStore private constructor(context: Context) {
 
     fun updateDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
         homeLayoutPreferences.updateDesktopAppLaunchMode(mode)
+    }
+
+    internal fun applyDefaultDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
+        homeLayoutPreferences.applyDefaultDesktopAppLaunchMode(mode)
     }
 
     internal fun updateDesktopMiniAppBarPlacement(placement: DesktopEdgeBarPlacement) {

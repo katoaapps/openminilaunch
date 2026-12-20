@@ -19,10 +19,12 @@ import com.katoaapps.openminilaunch.features.bubbles.AppBubbleManager
 import com.katoaapps.openminilaunch.features.minkpad.MinkPadLauncherEntry
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
+import com.katoaapps.openminilaunch.model.LauncherActionTarget
 import com.katoaapps.openminilaunch.model.LauncherAppTarget
 import com.katoaapps.openminilaunch.model.LauncherTarget
 import com.katoaapps.openminilaunch.model.LauncherWindowWidthClass
 import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
+import kotlinx.coroutines.flow.StateFlow
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -34,13 +36,45 @@ internal class DesktopAppLauncher(
     launchCanvasOverride: DesktopLaunchCanvas? = null,
 ) {
     private val appContext = context.applicationContext
+    private val freeformGuidance = DesktopFreeformGuidanceState(appContext)
+    private var pendingGuidedLaunch: PendingGuidedLaunch? = null
     private val freeformLauncher = DesktopFreeformWindowLauncher(
         context = context,
         appRepository = appRepository,
         launchCanvasOverride = launchCanvasOverride,
     )
 
-    fun supportsFreeformWindows(): Boolean = freeformLauncher.isSupported()
+    fun freeformStatus(): DesktopFreeformStatus = freeformLauncher.status()
+
+    val freeformGuidanceRequest: StateFlow<DesktopFreeformStatus?> =
+        freeformGuidance.request
+
+    fun dismissFreeformGuidance() {
+        pendingGuidedLaunch = null
+        freeformGuidance.dismiss()
+    }
+
+    fun cancelFreeformGuidance() {
+        pendingGuidedLaunch = null
+        freeformGuidance.cancel()
+    }
+
+    fun continueFreeformGuidance(): Boolean {
+        val pending = pendingGuidedLaunch
+        pendingGuidedLaunch = null
+        freeformGuidance.dismiss()
+        return pending?.let { request ->
+            launchWithFallback(
+                target = request.target,
+                mode = DesktopAppLaunchMode.APP_BUBBLE,
+                placement = request.placement,
+                launchNormally = request.launchNormally,
+            )
+        } ?: false
+    }
+
+    fun supportsFreeformWindows(): Boolean =
+        freeformStatus().capability == DesktopFreeformCapability.READY
 
     fun updateUsableVerticalBounds(
         contentTopPixels: Int?,
@@ -59,9 +93,44 @@ internal class DesktopAppLauncher(
     fun launchPanel(
         intent: Intent,
         boundsKind: DesktopPanelBoundsKind,
-    ): Boolean = freeformLauncher.launchPanel(intent, boundsKind)
+    ): Boolean {
+        val status = freeformStatus()
+        if (status.capability != DesktopFreeformCapability.READY) return false
+        return freeformLauncher.launchPanel(intent, boundsKind)
+    }
 
     fun launch(
+        target: LauncherTarget,
+        mode: DesktopAppLaunchMode,
+        placement: DesktopWindowPlacement,
+        launchNormally: (LauncherTarget) -> Boolean,
+    ): Boolean {
+        val status = freeformStatus()
+        val guidanceRequested = shouldRequestDesktopFreeformGuidance(target, status) &&
+            freeformGuidance.request(status)
+        if (shouldHoldDesktopLaunchForGuidance(guidanceRequested)) {
+            // Keep the first guided launch behind the prompt regardless of its presentation mode.
+            // Otherwise an installed app can publish an App Bubble over the dialog while a
+            // launcher-owned action can hide it behind a fullscreen Activity. After the user
+            // acknowledges the guidance, the next tap follows the established launch route.
+            pendingGuidedLaunch = PendingGuidedLaunch(
+                target = target,
+                placement = placement,
+                launchNormally = launchNormally,
+            ).takeIf {
+                status.guidanceContinuationMode() != null
+            }
+            return true
+        }
+        return launchWithFallback(
+            target = target,
+            mode = mode,
+            placement = placement,
+            launchNormally = launchNormally,
+        )
+    }
+
+    private fun launchWithFallback(
         target: LauncherTarget,
         mode: DesktopAppLaunchMode,
         placement: DesktopWindowPlacement,
@@ -95,6 +164,21 @@ internal class DesktopAppLauncher(
         ).show()
     }
 }
+
+private data class PendingGuidedLaunch(
+    val target: LauncherTarget,
+    val placement: DesktopWindowPlacement,
+    val launchNormally: (LauncherTarget) -> Boolean,
+)
+
+internal fun shouldRequestDesktopFreeformGuidance(
+    target: LauncherTarget,
+    status: DesktopFreeformStatus,
+): Boolean = (target is LauncherAppTarget || target is LauncherActionTarget) &&
+    status.capability != DesktopFreeformCapability.READY
+
+internal fun shouldHoldDesktopLaunchForGuidance(guidanceRequested: Boolean): Boolean =
+    guidanceRequested
 
 internal fun launchDesktopTargetWithFallback(
     target: LauncherTarget,
@@ -170,19 +254,29 @@ private class DesktopFreeformWindowLauncher(
         launchCanvasOverride = launchCanvas
     }
 
-    fun isSupported(): Boolean = supportsDesktopFreeformWindows(
+    fun status(): DesktopFreeformStatus = desktopFreeformStatus(
         apiLevel = Build.VERSION.SDK_INT,
         platformFeature = appContext.packageManager.hasSystemFeature(
             PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT,
         ),
-        globalSettingEnabled = runCatching {
-            Settings.Global.getInt(
+        globalSettingValue = runCatching {
+            Settings.Global.getString(
                 appContext.contentResolver,
                 FREEFORM_SUPPORT_SETTING,
+            )?.toIntOrNull()?.let { it != 0 }
+        }.getOrNull(),
+        developerOptionsAvailable = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+            .resolveActivity(appContext.packageManager) != null,
+        developerOptionsEnabled = runCatching {
+            Settings.Global.getInt(
+                appContext.contentResolver,
+                Settings.Global.DEVELOPMENT_SETTINGS_ENABLED,
                 0,
             ) != 0
         }.getOrDefault(false),
     )
+
+    fun isSupported(): Boolean = status().capability == DesktopFreeformCapability.READY
 
     fun launch(
         target: LauncherAppTarget,
@@ -386,4 +480,67 @@ internal fun supportsDesktopFreeformWindows(
     apiLevel: Int,
     platformFeature: Boolean,
     globalSettingEnabled: Boolean,
-): Boolean = apiLevel >= Build.VERSION_CODES.Q && (platformFeature || globalSettingEnabled)
+): Boolean = desktopFreeformCapability(
+    apiLevel = apiLevel,
+    platformFeature = platformFeature,
+    globalSettingValue = globalSettingEnabled,
+    developerOptionsAvailable = false,
+    developerOptionsEnabled = false,
+) == DesktopFreeformCapability.READY
+
+internal enum class DesktopFreeformCapability {
+    READY,
+    SETUP_REQUIRED,
+    UNAVAILABLE,
+}
+
+internal enum class DesktopFreeformSetupStep {
+    REVEAL_DEVELOPER_OPTIONS,
+    ENABLE_FREEFORM_WINDOWS,
+}
+
+internal data class DesktopFreeformStatus(
+    val capability: DesktopFreeformCapability,
+    val setupStep: DesktopFreeformSetupStep? = null,
+)
+
+internal fun desktopFreeformCapability(
+    apiLevel: Int,
+    platformFeature: Boolean,
+    globalSettingValue: Boolean?,
+    developerOptionsAvailable: Boolean,
+    developerOptionsEnabled: Boolean,
+): DesktopFreeformCapability = desktopFreeformStatus(
+    apiLevel = apiLevel,
+    platformFeature = platformFeature,
+    globalSettingValue = globalSettingValue,
+    developerOptionsAvailable = developerOptionsAvailable,
+    developerOptionsEnabled = developerOptionsEnabled,
+).capability
+
+internal fun desktopFreeformStatus(
+    apiLevel: Int,
+    platformFeature: Boolean,
+    globalSettingValue: Boolean?,
+    developerOptionsAvailable: Boolean,
+    developerOptionsEnabled: Boolean,
+): DesktopFreeformStatus = when {
+    apiLevel < Build.VERSION_CODES.Q -> DesktopFreeformStatus(
+        DesktopFreeformCapability.UNAVAILABLE,
+    )
+    platformFeature || globalSettingValue == true -> DesktopFreeformStatus(
+        DesktopFreeformCapability.READY,
+    )
+    !developerOptionsAvailable -> DesktopFreeformStatus(
+        DesktopFreeformCapability.UNAVAILABLE,
+    )
+    !developerOptionsEnabled -> DesktopFreeformStatus(
+        capability = DesktopFreeformCapability.SETUP_REQUIRED,
+        setupStep = DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS,
+    )
+    globalSettingValue == false -> DesktopFreeformStatus(
+        capability = DesktopFreeformCapability.SETUP_REQUIRED,
+        setupStep = DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS,
+    )
+    else -> DesktopFreeformStatus(DesktopFreeformCapability.UNAVAILABLE)
+}

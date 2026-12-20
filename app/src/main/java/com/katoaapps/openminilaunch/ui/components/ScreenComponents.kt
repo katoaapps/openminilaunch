@@ -79,6 +79,7 @@ internal fun SettingsRow(
     subtitle: String,
     icon: ImageVector,
     enabled: Boolean = true,
+    subtitleMaxLines: Int = 1,
     trailingText: String? = null,
     trailingIcon: ImageVector? = null,
     onClick: () -> Unit,
@@ -93,7 +94,12 @@ internal fun SettingsRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Muted, fontSize = Dimens.sp12, maxLines = 1)
+            Text(
+                text = subtitle,
+                color = Muted,
+                fontSize = Dimens.sp12,
+                maxLines = subtitleMaxLines,
+            )
         }
         trailingText?.let {
             Text(

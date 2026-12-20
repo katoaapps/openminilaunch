@@ -10,8 +10,10 @@ import com.katoaapps.openminilaunch.model.LauncherWindowWidthClass
 import com.katoaapps.openminilaunch.model.desktopWindowPlacementsFor
 import com.katoaapps.openminilaunch.model.parseDesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.parseDesktopWindowPlacement
+import com.katoaapps.openminilaunch.model.resolveDefaultDesktopAppLaunchMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -26,9 +28,33 @@ class DesktopAppLauncherTest {
         selectionKey = "app:0:com.example/.MainActivity",
     )
 
-    @Test fun `full screen remains the safe default for missing and unknown values`() {
-        assertEquals(DesktopAppLaunchMode.FULL_SCREEN, parseDesktopAppLaunchMode(null))
-        assertEquals(DesktopAppLaunchMode.FULL_SCREEN, parseDesktopAppLaunchMode("future-mode"))
+    @Test fun `app bubbles remain the portable default for missing and unknown values`() {
+        assertEquals(DesktopAppLaunchMode.APP_BUBBLE, parseDesktopAppLaunchMode(null))
+        assertEquals(DesktopAppLaunchMode.APP_BUBBLE, parseDesktopAppLaunchMode("future-mode"))
+    }
+
+    @Test fun `desktop defaults prefer windows then bubbles then full screen`() {
+        assertEquals(
+            DesktopAppLaunchMode.WINDOW,
+            resolveDefaultDesktopAppLaunchMode(
+                freeformReady = true,
+                appBubblesSupported = true,
+            ),
+        )
+        assertEquals(
+            DesktopAppLaunchMode.APP_BUBBLE,
+            resolveDefaultDesktopAppLaunchMode(
+                freeformReady = false,
+                appBubblesSupported = true,
+            ),
+        )
+        assertEquals(
+            DesktopAppLaunchMode.FULL_SCREEN,
+            resolveDefaultDesktopAppLaunchMode(
+                freeformReady = false,
+                appBubblesSupported = false,
+            ),
+        )
     }
 
     @Test fun `saved desktop launch modes parse by stable enum name`() {
@@ -68,6 +94,168 @@ class DesktopAppLauncherTest {
                 platformFeature = false,
                 globalSettingEnabled = false,
             ),
+        )
+    }
+
+    @Test fun `desktop freeform capability distinguishes ready setup and unavailable`() {
+        assertEquals(
+            DesktopFreeformCapability.READY,
+            desktopFreeformCapability(
+                apiLevel = 35,
+                platformFeature = true,
+                globalSettingValue = false,
+                developerOptionsAvailable = true,
+                developerOptionsEnabled = true,
+            ),
+        )
+        assertEquals(
+            DesktopFreeformCapability.READY,
+            desktopFreeformCapability(
+                apiLevel = 35,
+                platformFeature = false,
+                globalSettingValue = true,
+                developerOptionsAvailable = true,
+                developerOptionsEnabled = true,
+            ),
+        )
+        assertEquals(
+            DesktopFreeformCapability.SETUP_REQUIRED,
+            desktopFreeformCapability(
+                apiLevel = 35,
+                platformFeature = false,
+                globalSettingValue = false,
+                developerOptionsAvailable = true,
+                developerOptionsEnabled = true,
+            ),
+        )
+        assertEquals(
+            DesktopFreeformCapability.UNAVAILABLE,
+            desktopFreeformCapability(
+                apiLevel = 28,
+                platformFeature = true,
+                globalSettingValue = true,
+                developerOptionsAvailable = true,
+                developerOptionsEnabled = true,
+            ),
+        )
+        assertEquals(
+            DesktopFreeformCapability.UNAVAILABLE,
+            desktopFreeformCapability(
+                apiLevel = 35,
+                platformFeature = false,
+                globalSettingValue = null,
+                developerOptionsAvailable = false,
+                developerOptionsEnabled = false,
+            ),
+        )
+    }
+
+    @Test fun `desktop freeform setup identifies the next developer options step`() {
+        assertEquals(
+            DesktopFreeformStatus(
+                capability = DesktopFreeformCapability.SETUP_REQUIRED,
+                setupStep = DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS,
+            ),
+            desktopFreeformStatus(
+                apiLevel = 35,
+                platformFeature = false,
+                globalSettingValue = false,
+                developerOptionsAvailable = true,
+                developerOptionsEnabled = false,
+            ),
+        )
+        assertEquals(
+            DesktopFreeformStatus(
+                capability = DesktopFreeformCapability.SETUP_REQUIRED,
+                setupStep = DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS,
+            ),
+            desktopFreeformStatus(
+                apiLevel = 35,
+                platformFeature = false,
+                globalSettingValue = false,
+                developerOptionsAvailable = true,
+                developerOptionsEnabled = true,
+            ),
+        )
+        assertEquals(
+            DesktopFreeformStatus(DesktopFreeformCapability.UNAVAILABLE),
+            desktopFreeformStatus(
+                apiLevel = 35,
+                platformFeature = false,
+                globalSettingValue = null,
+                developerOptionsAvailable = true,
+                developerOptionsEnabled = true,
+            ),
+        )
+    }
+
+    @Test fun `desktop guidance uses the revised one-time preference keys`() {
+        assertEquals(
+            "desktop_window_guidance_v4_reveal_developer_options_seen",
+            DesktopFreeformStatus(
+                capability = DesktopFreeformCapability.SETUP_REQUIRED,
+                setupStep = DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS,
+            ).guidancePreferenceKey(),
+        )
+        assertEquals(
+            "desktop_window_guidance_v4_enable_freeform_windows_seen",
+            DesktopFreeformStatus(
+                capability = DesktopFreeformCapability.SETUP_REQUIRED,
+                setupStep = DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS,
+            ).guidancePreferenceKey(),
+        )
+        assertEquals(
+            "desktop_window_guidance_v5_unavailable_seen",
+            DesktopFreeformStatus(DesktopFreeformCapability.UNAVAILABLE)
+                .guidancePreferenceKey(),
+        )
+    }
+
+    @Test fun `desktop guidance pauses installed apps and launcher owned actions that need setup`() {
+        val unavailable = DesktopFreeformStatus(DesktopFreeformCapability.UNAVAILABLE)
+        val ready = DesktopFreeformStatus(DesktopFreeformCapability.READY)
+        val launcherAction = LauncherActionTarget(
+            label = "Launcher action",
+            packageName = "com.example.action",
+            selectionKey = "action:example",
+        )
+
+        assertTrue(shouldRequestDesktopFreeformGuidance(app, unavailable))
+        assertFalse(shouldRequestDesktopFreeformGuidance(app, ready))
+        assertTrue(shouldRequestDesktopFreeformGuidance(launcherAction, unavailable))
+        assertTrue(shouldHoldDesktopLaunchForGuidance(guidanceRequested = true))
+        assertFalse(shouldHoldDesktopLaunchForGuidance(guidanceRequested = false))
+        assertEquals(
+            DesktopAppLaunchMode.APP_BUBBLE,
+            unavailable.guidanceContinuationMode(),
+        )
+        assertNull(
+            DesktopFreeformStatus(
+                capability = DesktopFreeformCapability.SETUP_REQUIRED,
+                setupStep = DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS,
+            ).guidanceContinuationMode(),
+        )
+    }
+
+    @Test fun `desktop guidance button destination matches its actual settings surface`() {
+        assertEquals(
+            DesktopFreeformGuidanceDestination.SYSTEM_SETTINGS,
+            DesktopFreeformStatus(
+                capability = DesktopFreeformCapability.SETUP_REQUIRED,
+                setupStep = DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS,
+            ).guidanceDestination(),
+        )
+        assertEquals(
+            DesktopFreeformGuidanceDestination.SYSTEM_SETTINGS,
+            DesktopFreeformStatus(
+                capability = DesktopFreeformCapability.SETUP_REQUIRED,
+                setupStep = DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS,
+            ).guidanceDestination(),
+        )
+        assertEquals(
+            DesktopFreeformGuidanceDestination.LAUNCHER_SETTINGS,
+            DesktopFreeformStatus(DesktopFreeformCapability.UNAVAILABLE)
+                .guidanceDestination(),
         )
     }
 

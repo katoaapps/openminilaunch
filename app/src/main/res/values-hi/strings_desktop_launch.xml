@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">ऐप को विंडो में खोलें</string>
     <string name="desktop_app_launch_bubble">ऐप को ऐप बबल में खोलें</string>
     <string name="desktop_app_launch_full_screen">ऐप को फ़ुल स्क्रीन में खोलें</string>
+    <string name="desktop_window_capability_title">ऐप विंडो सहायता</string>
+    <string name="desktop_window_capability_ready">तैयार। Android फ़्रीफ़ॉर्म विंडो सहायता की रिपोर्ट करता है।</string>
+    <string name="desktop_window_capability_reveal_developer_options">डेवलपर विकल्प छिपे हुए हैं। सिस्टम सेटिंग खोलें, “बिल्ड नंबर” खोजें और उस पर 7 बार टैप करें। ऐप विंडो सेटअप जारी रखने के लिए Mink पर लौटें।</string>
+    <string name="desktop_window_capability_setup_required">यह डिवाइस डिफ़ॉल्ट रूप से ऐप विंडो का समर्थन नहीं करता। डेवलपर विकल्पों में “फ़्रीफ़ॉर्म विंडो चालू करें” ऑन करें; सामान्य आकार बदलने के विकल्प पर्याप्त नहीं हैं। अगर यही विकल्प मौजूद नहीं है, तो ऐप बबल या फ़ुल स्क्रीन इस्तेमाल करें।</string>
+    <string name="desktop_window_capability_unavailable">इस डिवाइस पर उपलब्ध नहीं। इसके बजाय ऐप बबल या फ़ुल स्क्रीन इस्तेमाल करें।</string>
+    <string name="open_launcher_settings">लॉन्चर की सेटिंग खोलें</string>
+    <string name="open_system_settings">सिस्टम सेटिंग खोलें</string>
     <string name="desktop_window_position">विंडो की जगह</string>
     <string name="desktop_window_standard">मानक</string>
     <string name="desktop_window_left">बाईं ओर खोलें</string>

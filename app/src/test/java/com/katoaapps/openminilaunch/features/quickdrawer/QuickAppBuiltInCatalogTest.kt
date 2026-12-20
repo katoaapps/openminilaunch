@@ -29,4 +29,13 @@ class QuickAppBuiltInCatalogTest {
         }
         assertNull(QuickAppBuiltIn.fromSelectionKey("internal:quick-app:unknown"))
     }
+
+    @Test
+    fun defaultExternalSlotsResolveThroughBuiltInTargets() {
+        QuickAppBuiltIn.entries.filter { it.appGridSlot != null }.forEach { action ->
+            assertEquals(action, QuickAppBuiltIn.fromAppGridSlot(action.appGridSlot!!))
+        }
+        assertNull(QuickAppBuiltIn.fromAppGridSlot(AppGridSlot.EXTRA))
+        assertNull(QuickAppBuiltIn.fromAppGridSlot(AppGridSlot.DRAWER))
+    }
 }

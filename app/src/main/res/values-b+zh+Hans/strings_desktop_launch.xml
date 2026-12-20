@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">在窗口中打开应用</string>
     <string name="desktop_app_launch_bubble">在应用气泡中打开应用</string>
     <string name="desktop_app_launch_full_screen">全屏打开应用</string>
+    <string name="desktop_window_capability_title">应用窗口支持</string>
+    <string name="desktop_window_capability_ready">已就绪。Android 报告支持自由窗口。</string>
+    <string name="desktop_window_capability_reveal_developer_options">开发者选项已隐藏。打开系统设置，搜索“版本号”，然后点按 7 次。返回 Mink 继续设置应用窗口。</string>
+    <string name="desktop_window_capability_setup_required">此设备默认不支持应用窗口。请在开发者选项中开启“启用自由窗口”；通用的调整大小选项并不足够。如果找不到这个确切选项，请使用应用气泡或全屏。</string>
+    <string name="desktop_window_capability_unavailable">此设备不可用。请改用应用气泡或全屏。</string>
+    <string name="open_launcher_settings">打开启动器设置</string>
+    <string name="open_system_settings">打开系统设置</string>
     <string name="desktop_window_position">窗口位置</string>
     <string name="desktop_window_standard">标准</string>
     <string name="desktop_window_left">在左侧打开</string>

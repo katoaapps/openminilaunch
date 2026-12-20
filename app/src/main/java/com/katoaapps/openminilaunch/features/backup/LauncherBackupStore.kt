@@ -63,7 +63,7 @@ internal fun LauncherStore.createPortableBackup(
             folderIndicatorStyle = folderIndicatorStyle,
             folderAnimationStyle = folderAnimationStyle,
             homeLayoutStyle = homeLayoutStyle,
-            desktopAppLaunchMode = desktopAppLaunchMode,
+            desktopAppLaunchMode = desktopAppLaunchModeForBackup,
             desktopMiniAppBarPlacement = desktopMiniAppBarPlacement,
             desktopMinkBarPlacement = desktopMinkBarPlacement,
             classicHomeSlot = ClassicHomeSlotBackup(classicHomeSlot),

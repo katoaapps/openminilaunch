@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">فتح التطبيقات في نافذة</string>
     <string name="desktop_app_launch_bubble">فتح التطبيقات في فقاعة تطبيق</string>
     <string name="desktop_app_launch_full_screen">فتح التطبيقات بملء الشاشة</string>
+    <string name="desktop_window_capability_title">دعم نوافذ التطبيقات</string>
+    <string name="desktop_window_capability_ready">جاهز. يُبلغ Android عن دعم النوافذ حرة الشكل.</string>
+    <string name="desktop_window_capability_reveal_developer_options">خيارات المطوّر مخفية. افتح إعدادات النظام، وابحث عن «رقم الإصدار»، ثم اضغط عليه 7 مرات. ارجع إلى Mink لمتابعة إعداد نوافذ التطبيقات.</string>
+    <string name="desktop_window_capability_setup_required">لا يدعم هذا الجهاز نوافذ التطبيقات افتراضيًا. من خيارات المطوّر، فعّل «تمكين النوافذ حرة الشكل»؛ خيارات تغيير الحجم العامة لا تكفي. إذا لم يظهر هذا الخيار تحديدًا، فاستخدم فقاعات التطبيقات أو ملء الشاشة.</string>
+    <string name="desktop_window_capability_unavailable">غير متاح على هذا الجهاز. استخدم فقاعات التطبيقات أو ملء الشاشة بدلاً من ذلك.</string>
+    <string name="open_launcher_settings">فتح إعدادات المشغّل</string>
+    <string name="open_system_settings">فتح إعدادات النظام</string>
     <string name="desktop_window_position">موضع النافذة</string>
     <string name="desktop_window_standard">قياسي</string>
     <string name="desktop_window_left">فتح في الجانب الأيسر</string>

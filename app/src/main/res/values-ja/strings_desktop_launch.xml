@@ -4,6 +4,13 @@
     <string name="desktop_app_launch_window">ウィンドウでアプリを開く</string>
     <string name="desktop_app_launch_bubble">アプリバブルでアプリを開く</string>
     <string name="desktop_app_launch_full_screen">全画面でアプリを開く</string>
+    <string name="desktop_window_capability_title">アプリウィンドウのサポート</string>
+    <string name="desktop_window_capability_ready">準備完了。Android はフリーフォーム ウィンドウに対応しています。</string>
+    <string name="desktop_window_capability_reveal_developer_options">開発者向けオプションは非表示です。システム設定を開き、「ビルド番号」を検索して 7 回タップしてください。Mink に戻るとアプリウィンドウの設定を続けられます。</string>
+    <string name="desktop_window_capability_setup_required">このデバイスでは、アプリウィンドウはデフォルトでサポートされていません。開発者向けオプションで「フリーフォーム ウィンドウを有効にする」をオンにしてください。一般的なサイズ変更オプションだけでは不十分です。この項目自体がない場合は、アプリバブルまたは全画面を使用してください。</string>
+    <string name="desktop_window_capability_unavailable">このデバイスでは利用できません。代わりにアプリバブルまたは全画面を使用してください。</string>
+    <string name="open_launcher_settings">ランチャー設定を開く</string>
+    <string name="open_system_settings">システム設定を開く</string>
     <string name="desktop_window_position">ウィンドウの位置</string>
     <string name="desktop_window_standard">標準</string>
     <string name="desktop_window_left">左側で開く</string>

@@ -14,6 +14,7 @@ import com.katoaapps.openminilaunch.model.resolveLauncherKeyboardHeightDp
 import com.katoaapps.openminilaunch.features.updates.GitHubReleaseChecker
 import com.katoaapps.openminilaunch.features.updates.isNewerRelease
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.ui.apps.DesktopFreeformGuidanceDialog
 import com.katoaapps.openminilaunch.ui.conversations.openConversationCenterOnShiftEnter
 import com.katoaapps.openminilaunch.ui.magic.HomeMagicBox
 import com.katoaapps.openminilaunch.ui.magic.MagicBoxSessionState
@@ -703,6 +704,13 @@ internal fun HomeScreen(
 
     pausedAppPackage?.let { packageName ->
         MinkPausedAppDialog(actions.appLabel(packageName)) { pausedAppPackage = null }
+    }
+
+    if (desktopLayout) {
+        DesktopFreeformGuidanceDialog(
+            actions = actions,
+            openLauncherSettings = { openSettings(SettingsDestination.LAUNCHER) },
+        )
     }
 }
 
