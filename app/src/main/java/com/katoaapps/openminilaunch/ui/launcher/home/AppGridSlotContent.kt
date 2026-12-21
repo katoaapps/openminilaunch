@@ -30,10 +30,11 @@ internal fun AppGridSlotContent(
     builtInIconColor: Color,
     describeContent: Boolean,
 ) {
+    val folderToOpen = resolved.contents.folderToOpen
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
-            resolved.folder != null -> AppFolderIcon(
-                targetKeys = resolved.folder.orderedTargetKeys,
+            folderToOpen != null -> AppFolderIcon(
+                targetKeys = folderToOpen.orderedTargetKeys,
                 actions = actions,
                 size = folderSize,
                 backgroundColor = folderBackgroundColor,

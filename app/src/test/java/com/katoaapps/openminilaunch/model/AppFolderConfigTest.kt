@@ -1,7 +1,6 @@
 package com.katoaapps.openminilaunch.model
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppFolderConfigTest {
@@ -47,17 +46,18 @@ class AppFolderConfigTest {
     }
 
     @Test
-    fun `folder collection keeps only valid multi target folders`() {
+    fun `restore keeps valid single and multi target folders with their metadata`() {
         val folders = listOf(
             AppFolderConfig(" valid ", "  ", listOf("maps", "messages")),
             AppFolderConfig("single", "Single", listOf("maps")),
+            AppFolderConfig("empty", "Empty", emptyList()),
             AppFolderConfig("", "Missing id", listOf("maps", "messages")),
         ).normalizedAppFolders()
 
-        assertEquals(1, folders.size)
-        assertEquals("valid", folders.single().id)
-        assertEquals(null, folders.single().customName)
-        assertTrue(folders.single().orderedTargetKeys.size >= 2)
+        assertEquals(listOf("valid", "single"), folders.map { it.id })
+        assertEquals(null, folders.first().customName)
+        assertEquals("Single", folders.last().customName)
+        assertEquals(listOf("maps"), folders.last().orderedTargetKeys)
     }
 
     @Test

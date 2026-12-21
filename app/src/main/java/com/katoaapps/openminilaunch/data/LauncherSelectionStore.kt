@@ -20,6 +20,7 @@ import com.katoaapps.openminilaunch.model.normalized
 import com.katoaapps.openminilaunch.model.placePinnedTarget
 import com.katoaapps.openminilaunch.model.pruneAppGridTargets
 import com.katoaapps.openminilaunch.model.targetKeyOrNull
+import com.katoaapps.openminilaunch.model.withRetainedTargets
 import java.util.UUID
 
 internal class LauncherSelectionStore(private val persistence: LauncherStorePersistence) {
@@ -138,25 +139,21 @@ internal class LauncherSelectionStore(private val persistence: LauncherStorePers
         val existingFolder = (appGridAssignments[slot] as? AppGridAssignment.Folder)
             ?.folderId
             ?.let(::appFolder)
+        val retainedFolder = existingFolder?.withRetainedTargets(targets)
         val assignment = when {
-            existingFolder?.retainAsContainer == true -> {
-                val folder = existingFolder.copy(orderedTargetKeys = targets)
-                val existingIndex = appFolders.indexOfFirst { it.id == folder.id }
-                appFolders[existingIndex] = folder
-                AppGridAssignment.Folder(folder.id)
+            retainedFolder != null -> {
+                val existingIndex = appFolders.indexOfFirst { it.id == retainedFolder.id }
+                appFolders[existingIndex] = retainedFolder
+                AppGridAssignment.Folder(retainedFolder.id)
             }
             targets.isEmpty() -> null
             targets.size == 1 -> AppGridAssignment.Target(targets.single())
             else -> {
                 val folder = AppFolderConfig(
-                    id = existingFolder?.id ?: UUID.randomUUID().toString(),
-                    customName = existingFolder?.customName,
+                    id = UUID.randomUUID().toString(),
                     orderedTargetKeys = targets,
-                    colorMode = existingFolder?.colorMode ?: AppFolderColorMode.DEFAULT,
-                    colorArgb = existingFolder?.colorArgb,
                 )
-                val existingIndex = appFolders.indexOfFirst { it.id == folder.id }
-                if (existingIndex >= 0) appFolders[existingIndex] = folder else appFolders += folder
+                appFolders += folder
                 AppGridAssignment.Folder(folder.id)
             }
         }

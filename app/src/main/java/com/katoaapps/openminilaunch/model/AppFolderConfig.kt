@@ -16,7 +16,7 @@ data class AppFolderConfig(
     val orderedTargetKeys: List<String>,
     val colorMode: AppFolderColorMode = AppFolderColorMode.DEFAULT,
     val colorArgb: Int? = null,
-    /** Keeps intentional purpose pages as folders when they contain fewer than two apps. */
+    /** Keeps an intentional purpose page even when its saved target list is empty. */
     val retainAsContainer: Boolean = false,
 )
 
@@ -39,6 +39,10 @@ internal fun AppFolderConfig.normalized(): AppFolderConfig {
     )
 }
 
+/** A nonempty folder keeps its identity even when Home presents its only target directly. */
+internal fun AppFolderConfig.withRetainedTargets(targetKeys: List<String>): AppFolderConfig? =
+    if (targetKeys.isNotEmpty() || retainAsContainer) copy(orderedTargetKeys = targetKeys) else null
+
 internal fun appFolderColorMode(
     storedMode: String?,
     colorArgb: Int?,
@@ -50,6 +54,6 @@ internal fun Iterable<AppFolderConfig>.normalizedAppFolders(): List<AppFolderCon
     map(AppFolderConfig::normalized)
         .filter { folder ->
             folder.id.isNotBlank() &&
-                (folder.retainAsContainer || folder.orderedTargetKeys.size >= 2)
+                (folder.retainAsContainer || folder.orderedTargetKeys.isNotEmpty())
         }
         .distinctBy(AppFolderConfig::id)

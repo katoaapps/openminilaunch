@@ -580,13 +580,20 @@ class LauncherBackupCodecTest {
             colorArgb = 0xFF123456.toInt(),
             retainAsContainer = true,
         )
+        val singleTargetFolder = folder.copy(
+            id = "folder-2",
+            customName = "Maps",
+            orderedTargetKeys = listOf(folder.orderedTargetKeys.first()),
+            retainAsContainer = false,
+        )
         val original = sample.copy(
             launcher = sample.launcher.copy(
                 appGridAssignments = mapOf(
                     AppGridSlot.NOTE to AppGridAssignment.Target("app:0:com.example.notes/.MainActivity"),
                     AppGridSlot.EVENT to AppGridAssignment.Folder(folder.id),
+                    AppGridSlot.EXTRA to AppGridAssignment.Folder(singleTargetFolder.id),
                 ),
-                appFolders = listOf(folder),
+                appFolders = listOf(folder, singleTargetFolder),
             ),
         )
 
