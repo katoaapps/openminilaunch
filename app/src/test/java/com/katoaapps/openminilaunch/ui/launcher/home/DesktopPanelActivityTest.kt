@@ -121,6 +121,57 @@ class DesktopPanelActivityTest {
         assertTrue(DesktopPanelSession.activeSelections.value.isEmpty())
     }
 
+    @Test fun `replacement takes over the destination and ignores stale callbacks from its old owner`() {
+        val destination = DesktopPanelDestination.FOLDER
+        val previous = Any()
+        val replacement = Any()
+        var previousCloseRequests = 0
+        var replacementCloseRequests = 0
+
+        DesktopPanelSession.attach(previous, destination, AppGridSlot.NOTE) { previousCloseRequests++ }
+        try {
+            DesktopPanelSession.attach(replacement, destination, AppGridSlot.EVENT) {
+                replacementCloseRequests++
+            }
+            DesktopPanelSession.update(previous, destination, AppGridSlot.NOTE)
+            DesktopPanelSession.detach(previous)
+
+            assertEquals(
+                setOf(DesktopPanelSelection(destination, AppGridSlot.EVENT)),
+                DesktopPanelSession.activeSelections.value,
+            )
+            assertFalse(DesktopPanelSession.closeIfActive(destination, AppGridSlot.NOTE))
+            assertTrue(DesktopPanelSession.closeIfActive(destination, AppGridSlot.EVENT))
+            assertEquals(0, previousCloseRequests)
+            assertEquals(1, replacementCloseRequests)
+        } finally {
+            DesktopPanelSession.detach(previous)
+            DesktopPanelSession.detach(replacement)
+        }
+        assertFalse(DesktopPanelSession.closeIfActive(destination))
+        assertTrue(DesktopPanelSession.activeSelections.value.isEmpty())
+    }
+
+    @Test fun `a live folder retargets in place and stays selected until its owner detaches`() {
+        val destination = DesktopPanelDestination.FOLDER
+        val owner = Any()
+        var closeRequests = 0
+        DesktopPanelSession.attach(owner, destination, AppGridSlot.NOTE) { closeRequests++ }
+        try {
+            DesktopPanelSession.update(owner, destination, AppGridSlot.EVENT)
+            assertFalse(DesktopPanelSession.closeIfActive(destination, AppGridSlot.NOTE))
+            assertTrue(DesktopPanelSession.closeIfActive(destination, AppGridSlot.EVENT))
+            assertEquals(1, closeRequests)
+            assertEquals(
+                setOf(DesktopPanelSelection(destination, AppGridSlot.EVENT)),
+                DesktopPanelSession.activeSelections.value,
+            )
+        } finally {
+            DesktopPanelSession.detach(owner)
+        }
+        assertTrue(DesktopPanelSession.activeSelections.value.isEmpty())
+    }
+
     @Test fun `superfolder uses the Home surface only when panel launch is rejected`() {
         var panelAttempts = 0
         var homeSurfaceOpens = 0
@@ -212,5 +263,55 @@ class DesktopPanelActivityTest {
             WidgetHostListeningHandoff.detachHome(homeOwner)
         }
         assertEquals(listOf(false, true, false), suppressionStates)
+    }
+
+    @Test fun `Home attaching behind an open widget panel starts suppressed and its replacement gets the handback`() {
+        val oldHome = Any()
+        val newHome = Any()
+        val panel = Any()
+        val oldHomeStates = mutableListOf<Boolean>()
+        val newHomeStates = mutableListOf<Boolean>()
+        try {
+            assertTrue(WidgetHostListeningHandoff.acquirePanel(panel))
+            WidgetHostListeningHandoff.attachHome(oldHome, oldHomeStates::add)
+            WidgetHostListeningHandoff.attachHome(newHome, newHomeStates::add)
+            WidgetHostListeningHandoff.detachHome(oldHome)
+            WidgetHostListeningHandoff.releasePanel(panel)
+            WidgetHostListeningHandoff.releasePanel(panel)
+
+            assertEquals(listOf(true), oldHomeStates)
+            assertEquals(listOf(true, false), newHomeStates)
+        } finally {
+            WidgetHostListeningHandoff.releasePanel(panel)
+            WidgetHostListeningHandoff.detachHome(oldHome)
+            WidgetHostListeningHandoff.detachHome(newHome)
+        }
+    }
+
+    @Test fun `overlapping widget panels cannot take or release the current listening lease`() {
+        val home = Any()
+        val panel = Any()
+        val nextPanel = Any()
+        val homeStates = mutableListOf<Boolean>()
+        WidgetHostListeningHandoff.attachHome(home, homeStates::add)
+        try {
+            assertTrue(WidgetHostListeningHandoff.acquirePanel(panel))
+            assertTrue(WidgetHostListeningHandoff.acquirePanel(panel))
+            assertFalse(WidgetHostListeningHandoff.acquirePanel(nextPanel))
+            WidgetHostListeningHandoff.releasePanel(nextPanel)
+            assertEquals(listOf(false, true), homeStates)
+
+            WidgetHostListeningHandoff.releasePanel(panel)
+            assertTrue(WidgetHostListeningHandoff.acquirePanel(nextPanel))
+            WidgetHostListeningHandoff.releasePanel(panel)
+            assertEquals(listOf(false, true, false, true), homeStates)
+
+            WidgetHostListeningHandoff.releasePanel(nextPanel)
+            assertEquals(listOf(false, true, false, true, false), homeStates)
+        } finally {
+            WidgetHostListeningHandoff.releasePanel(panel)
+            WidgetHostListeningHandoff.releasePanel(nextPanel)
+            WidgetHostListeningHandoff.detachHome(home)
+        }
     }
 }

@@ -20,7 +20,7 @@ import com.katoaapps.openminilaunch.model.parseDesktopEdgeBarPlacement
 import com.katoaapps.openminilaunch.model.parseCompactHomeLayoutStyle
 import com.katoaapps.openminilaunch.model.parseHomeLayoutStyle
 
-/** Persists which Home structure is active while both structures share the same content stores. */
+/** Persists separate compact and larger Home layouts over the same launcher content. */
 internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
     private val initialStyle = parseHomeLayoutStyle(prefs.getString(HOME_LAYOUT_STYLE_KEY, null))
     private var defaultDesktopAppLaunchMode = DesktopAppLaunchMode.APP_BUBBLE
@@ -67,9 +67,7 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
         private set
 
     fun update(style: HomeLayoutStyle) {
-        if (this.style == style) return
-        this.style = style
-        prefs.edit { putString(HOME_LAYOUT_STYLE_KEY, style.name) }
+        updateLayouts(style, compactStyle)
     }
 
     fun updateCompact(style: CompactHomeLayoutStyle) {
@@ -79,8 +77,18 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
     }
 
     fun updateAllScreenSizes(style: HomeLayoutStyle) {
-        update(style)
-        updateCompact(defaultCompactHomeLayoutStyle(style))
+        updateLayouts(style, defaultCompactHomeLayoutStyle(style))
+    }
+
+    private fun updateLayouts(style: HomeLayoutStyle, compactStyle: CompactHomeLayoutStyle) {
+        if (this.style == style && this.compactStyle == compactStyle) return
+        this.style = style
+        this.compactStyle = compactStyle
+        prefs.edit {
+            putString(HOME_LAYOUT_STYLE_KEY, style.name)
+            // Persist inherited compact choices before a new larger layout can change the fallback.
+            putString(COMPACT_HOME_LAYOUT_STYLE_KEY, compactStyle.name)
+        }
     }
 
     fun updateDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
