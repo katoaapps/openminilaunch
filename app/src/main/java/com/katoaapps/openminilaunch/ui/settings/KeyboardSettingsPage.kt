@@ -49,13 +49,15 @@ import kotlin.math.roundToInt
 @Composable
 internal fun KeyboardSettingsPage(store: LauncherStore, goBack: () -> Unit) {
     val preferences = store.launcherKeyboardPreferences
-    val desktopHome = store.homeLayoutStyle == HomeLayoutStyle.DESKTOP
+    val configuration = LocalConfiguration.current
+    val desktopHome = store.homeLayoutStyleForWindow(
+        configuration.smallestScreenWidthDp,
+    ) == HomeLayoutStyle.DESKTOP
     val openKeyboardOnHome = if (desktopHome) {
         store.openSoftwareKeyboardOnDesktopHome
     } else {
         store.openSoftwareKeyboardOnHome
     }
-    val configuration = LocalConfiguration.current
     var previewValue by remember { mutableStateOf(TextFieldValue("Mink makes every screen feel familiar.")) }
     var primaryPicker by remember { mutableStateOf(false) }
     var secondaryPicker by remember { mutableStateOf(false) }

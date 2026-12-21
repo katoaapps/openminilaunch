@@ -42,14 +42,7 @@ internal fun desktopWindowBounds(
 
     return when (placement) {
         DesktopWindowPlacement.STANDARD -> {
-            val horizontalInset = width / STANDARD_WINDOW_INSET_FACTOR
-            val verticalInset = height / STANDARD_WINDOW_INSET_FACTOR
-            DesktopWindowBounds(
-                left = displayBounds.left + horizontalInset,
-                top = availableBounds.top + verticalInset,
-                right = displayBounds.right - horizontalInset,
-                bottom = availableBounds.bottom - verticalInset,
-            )
+            standardDesktopWindowBounds(displayBounds, availableBounds)
         }
         DesktopWindowPlacement.LEFT -> DesktopWindowBounds(
             left = displayBounds.left,
@@ -118,6 +111,7 @@ internal fun desktopWindowBounds(
 
 internal enum class DesktopPanelBoundsKind {
     FOLDER,
+    FOLDER_MANAGE,
     ALL_APPS,
     WIDGETS,
     MAGIC_BOX,
@@ -204,6 +198,21 @@ private fun desktopPanelBounds(
             )
         }
 
+        DesktopPanelBoundsKind.FOLDER_MANAGE -> {
+            val standardTop = (displayBounds.top + reservedTopPixels.coerceAtLeast(0))
+                .coerceAtMost(displayBounds.bottom - 1)
+            standardDesktopWindowBounds(
+                displayBounds = displayBounds,
+                availableBounds = DesktopWindowBounds(
+                    left = displayBounds.left,
+                    top = standardTop,
+                    right = displayBounds.right,
+                    bottom = (displayBounds.bottom - reservedBottomPixels.coerceAtLeast(0))
+                        .coerceAtLeast(standardTop + 1),
+                ),
+            )
+        }
+
         DesktopPanelBoundsKind.ALL_APPS,
         DesktopPanelBoundsKind.MAGIC_BOX,
         -> {
@@ -246,6 +255,22 @@ private fun desktopPanelBounds(
             )
         }
     }
+}
+
+private fun standardDesktopWindowBounds(
+    displayBounds: DesktopWindowBounds,
+    availableBounds: DesktopWindowBounds,
+): DesktopWindowBounds {
+    val width = displayBounds.right - displayBounds.left
+    val height = availableBounds.bottom - availableBounds.top
+    val horizontalInset = width / STANDARD_WINDOW_INSET_FACTOR
+    val verticalInset = height / STANDARD_WINDOW_INSET_FACTOR
+    return DesktopWindowBounds(
+        left = displayBounds.left + horizontalInset,
+        top = availableBounds.top + verticalInset,
+        right = displayBounds.right - horizontalInset,
+        bottom = availableBounds.bottom - verticalInset,
+    )
 }
 
 private fun pixels(dp: Int, density: Float): Int =

@@ -179,6 +179,7 @@ class LauncherStore private constructor(context: Context) {
     val latestGitHubReleaseTag get() = updatePreferences.latestReleaseTag
     val includeAppShortcutsInDiscovery get() = appDiscoveryPreferences.includeAppShortcuts
     val homeLayoutStyle get() = homeLayoutPreferences.style
+    val compactHomeLayoutStyle get() = homeLayoutPreferences.compactStyle
     val desktopAppLaunchMode get() = homeLayoutPreferences.desktopAppLaunchMode
     internal val desktopAppLaunchModeForBackup
         get() = homeLayoutPreferences.desktopAppLaunchModeForBackup
@@ -442,6 +443,21 @@ class LauncherStore private constructor(context: Context) {
     fun updateHomeLayoutStyle(style: HomeLayoutStyle) {
         homeLayoutPreferences.update(style)
     }
+
+    fun updateCompactHomeLayoutStyle(style: CompactHomeLayoutStyle) {
+        homeLayoutPreferences.updateCompact(style)
+    }
+
+    fun updateHomeLayoutStyleForAllScreenSizes(style: HomeLayoutStyle) {
+        homeLayoutPreferences.updateAllScreenSizes(style)
+    }
+
+    fun homeLayoutStyleForWindow(smallestWidthDp: Int): HomeLayoutStyle =
+        resolveHomeLayoutStyle(
+            largerScreenStyle = homeLayoutStyle,
+            compactScreenStyle = compactHomeLayoutStyle,
+            widthClass = launcherWindowWidthClass(smallestWidthDp.toFloat()),
+        )
 
     fun updateClassicHomeSlot(slot: AppGridSlot?) {
         homeLayoutPreferences.updateClassicHomeSlot(slot)
@@ -726,6 +742,7 @@ class LauncherStore private constructor(context: Context) {
         savedDesktopWindowPlacements,
         fontAppearance,
         homeLayoutStyle,
+        compactHomeLayoutStyle,
         desktopAppLaunchMode,
         classicHomeSlot,
         folderIndicatorStyle,

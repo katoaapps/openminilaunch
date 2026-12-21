@@ -7,6 +7,7 @@ import com.katoaapps.openminilaunch.features.profile.ProfileState
 import com.katoaapps.openminilaunch.data.conversationShortcutProviderKey
 import com.katoaapps.openminilaunch.model.FontSource
 import com.katoaapps.openminilaunch.model.IconSource
+import com.katoaapps.openminilaunch.model.defaultCompactHomeLayoutStyle
 
 internal fun LauncherStore.createPortableBackup(
     appVersion: String,
@@ -63,6 +64,7 @@ internal fun LauncherStore.createPortableBackup(
             folderIndicatorStyle = folderIndicatorStyle,
             folderAnimationStyle = folderAnimationStyle,
             homeLayoutStyle = homeLayoutStyle,
+            compactHomeLayoutStyle = compactHomeLayoutStyle,
             desktopAppLaunchMode = desktopAppLaunchModeForBackup,
             desktopMiniAppBarPlacement = desktopMiniAppBarPlacement,
             desktopMinkBarPlacement = desktopMinkBarPlacement,
@@ -161,7 +163,13 @@ internal fun LauncherStore.restorePortableBackup(
     updateIncludeAppShortcutsInDiscovery(settings.includeAppShortcutsInDiscovery)
     settings.folderIndicatorStyle?.let(::updateFolderIndicatorStyle)
     settings.folderAnimationStyle?.let(::updateFolderAnimationStyle)
-    settings.homeLayoutStyle?.let(::updateHomeLayoutStyle)
+    settings.homeLayoutStyle?.let { restoredStyle ->
+        updateHomeLayoutStyle(restoredStyle)
+        if (settings.compactHomeLayoutStyle == null) {
+            updateCompactHomeLayoutStyle(defaultCompactHomeLayoutStyle(restoredStyle))
+        }
+    }
+    settings.compactHomeLayoutStyle?.let(::updateCompactHomeLayoutStyle)
     settings.desktopAppLaunchMode?.let(::updateDesktopAppLaunchMode)
     settings.desktopMiniAppBarPlacement?.let(::updateDesktopMiniAppBarPlacement)
     settings.desktopMinkBarPlacement?.let(::updateDesktopMinkBarPlacement)

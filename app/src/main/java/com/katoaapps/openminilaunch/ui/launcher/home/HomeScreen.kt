@@ -8,7 +8,6 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.ContactAppRoute
-import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.model.resolveLauncherKeyboardHeightDp
 import com.katoaapps.openminilaunch.features.updates.GitHubReleaseChecker
@@ -85,6 +84,7 @@ internal fun HomeScreen(
     collapsedBarOffsetX: androidx.compose.ui.unit.Dp = Dimens.dp0,
     twoPanelLayout: Boolean = false,
     desktopLayout: Boolean = false,
+    classicLayout: Boolean = false,
     onPaneInteracted: () -> Unit = {},
     onHorizontalDrag: ((Float) -> Unit)? = null,
     onHorizontalDragFinished: ((Float, Long) -> Unit)? = null,
@@ -119,7 +119,6 @@ internal fun HomeScreen(
     val homeMagicExpanded = magicExpanded &&
         !desktopMagicBoxPanelActive &&
         !desktopMagicBoxHotkeyHandoff.suppressesHomeExpandedPresentation
-    val classicLayout = store.homeLayoutStyle == HomeLayoutStyle.CLASSIC
     var classicUiState by remember(classicLayout) {
         mutableStateOf(ClassicLauncherUiState())
     }

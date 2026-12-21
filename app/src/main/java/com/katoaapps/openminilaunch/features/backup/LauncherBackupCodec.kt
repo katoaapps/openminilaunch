@@ -14,6 +14,7 @@ import com.katoaapps.openminilaunch.model.AppFolderColorMode
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.CompactHomeLayoutStyle
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
 import com.katoaapps.openminilaunch.model.DesktopEdgeBarSide
@@ -502,6 +503,7 @@ internal object LauncherBackupCodec {
             settings.folderIndicatorStyle != null ||
             settings.folderAnimationStyle != null ||
             settings.homeLayoutStyle != null ||
+            settings.compactHomeLayoutStyle != null ||
             settings.desktopAppLaunchMode != null ||
             settings.desktopMiniAppBarPlacement != null ||
             settings.desktopMinkBarPlacement != null ||
@@ -511,6 +513,9 @@ internal object LauncherBackupCodec {
                 settings.folderIndicatorStyle?.let { put("folderIndicatorStyle", it.name) }
                 settings.folderAnimationStyle?.let { put("folderAnimationStyle", it.name) }
                 settings.homeLayoutStyle?.let { put("homeLayoutStyle", it.name) }
+                settings.compactHomeLayoutStyle?.let {
+                    put("compactHomeLayoutStyle", it.name)
+                }
                 settings.desktopAppLaunchMode?.let { put("desktopAppLaunchMode", it.name) }
                 settings.desktopMiniAppBarPlacement?.let { placement ->
                     put("desktopMiniAppBarPlacement", encodeDesktopEdgeBarPlacement(placement))
@@ -688,6 +693,8 @@ internal object LauncherBackupCodec {
                 ?.enumValueOrNull<AppFolderAnimationStyle>("folderAnimationStyle"),
             homeLayoutStyle = appGrid
                 ?.enumValueOrNull<HomeLayoutStyle>("homeLayoutStyle"),
+            compactHomeLayoutStyle = appGrid
+                ?.enumValueOrNull<CompactHomeLayoutStyle>("compactHomeLayoutStyle"),
             desktopAppLaunchMode = appGrid
                 ?.enumValueOrNull<DesktopAppLaunchMode>("desktopAppLaunchMode"),
             desktopMiniAppBarPlacement = appGrid

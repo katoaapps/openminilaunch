@@ -1135,6 +1135,8 @@
     <string name="demo_scene_reset">डेमो दृश्य रीसेट किया गया</string>
     <string name="could_not_rename_favorite">इस पसंदीदा का नाम नहीं बदला जा सका।</string>
     <string name="home_layout">होम लेआउट</string>
+    <string name="home_layout_compact_screens">कॉम्पैक्ट स्क्रीन</string>
+    <string name="home_layout_larger_screens">मध्यम और बड़ी स्क्रीन</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">सोच-समझकर किए जाने वाले कामों के लिए आधुनिक UI</string>
     <string name="home_layout_classic">क्लासिक</string>

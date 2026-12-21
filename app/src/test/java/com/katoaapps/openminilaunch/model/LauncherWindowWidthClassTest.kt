@@ -22,4 +22,40 @@ class LauncherWindowWidthClassTest {
         assertTrue(LauncherWindowWidthClass.EXPANDED.supportsDesktopHome())
         assertTrue(LauncherWindowWidthClass.EXTRA_WIDE.supportsDesktopHome())
     }
+
+    @Test
+    fun compactWindowsUseTheirOwnHomeLayout() {
+        assertEquals(
+            HomeLayoutStyle.CLASSIC,
+            resolveHomeLayoutStyle(
+                largerScreenStyle = HomeLayoutStyle.DESKTOP,
+                compactScreenStyle = CompactHomeLayoutStyle.CLASSIC,
+                widthClass = LauncherWindowWidthClass.COMPACT,
+            ),
+        )
+        assertEquals(
+            HomeLayoutStyle.DESKTOP,
+            resolveHomeLayoutStyle(
+                largerScreenStyle = HomeLayoutStyle.DESKTOP,
+                compactScreenStyle = CompactHomeLayoutStyle.CLASSIC,
+                widthClass = LauncherWindowWidthClass.MEDIUM,
+            ),
+        )
+    }
+
+    @Test
+    fun oldHomeChoicesKeepTheirCompactBehavior() {
+        assertEquals(
+            CompactHomeLayoutStyle.MINK,
+            defaultCompactHomeLayoutStyle(HomeLayoutStyle.MINK),
+        )
+        assertEquals(
+            CompactHomeLayoutStyle.CLASSIC,
+            defaultCompactHomeLayoutStyle(HomeLayoutStyle.CLASSIC),
+        )
+        assertEquals(
+            CompactHomeLayoutStyle.MINK,
+            defaultCompactHomeLayoutStyle(HomeLayoutStyle.DESKTOP),
+        )
+    }
 }

@@ -1135,6 +1135,8 @@
     <string name="demo_scene_reset">デモシーンをリセットしました</string>
     <string name="could_not_rename_favorite">このお気に入りの名前を変更できませんでした。</string>
     <string name="home_layout">ホームのレイアウト</string>
+    <string name="home_layout_compact_screens">コンパクト画面</string>
+    <string name="home_layout_larger_screens">中型以上の画面</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">意図した操作のためのモダン UI</string>
     <string name="home_layout_classic">クラシック</string>

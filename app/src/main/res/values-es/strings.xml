@@ -1135,6 +1135,8 @@
     <string name="demo_scene_reset">Escena de demostración restablecida</string>
     <string name="could_not_rename_favorite">No se pudo cambiar el nombre de este favorito.</string>
     <string name="home_layout">DISEÑO DE INICIO</string>
+    <string name="home_layout_compact_screens">PANTALLAS COMPACTAS</string>
+    <string name="home_layout_larger_screens">PANTALLAS MEDIANAS Y GRANDES</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">Interfaz moderna para acciones intencionales</string>
     <string name="home_layout_classic">Clásico</string>

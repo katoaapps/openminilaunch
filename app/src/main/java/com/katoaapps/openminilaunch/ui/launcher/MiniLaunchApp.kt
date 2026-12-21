@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -96,6 +97,7 @@ internal fun MiniLaunchApp(
     closeWorkspace: () -> Unit,
     onWorkspaceScreenChanged: (Screen) -> Unit,
 ) {
+    val configuration = LocalConfiguration.current
     var screen by rememberSaveable {
         mutableStateOf(workspaceRequest?.screen ?: Screen.HOME)
     }
@@ -560,7 +562,9 @@ internal fun MiniLaunchApp(
         if (showHomeFeatureTour && !showTutorial && !showUpdateNotice) {
             HomeFeatureTour(
                 registry = homeTourTargetRegistry,
-                layoutStyle = store.homeLayoutStyle,
+                layoutStyle = store.homeLayoutStyleForWindow(
+                    configuration.smallestScreenWidthDp,
+                ),
                 onComplete = {
                     store.markUpdateSeen(HOME_FEATURE_TOUR_ID)
                     showHomeFeatureTour = false

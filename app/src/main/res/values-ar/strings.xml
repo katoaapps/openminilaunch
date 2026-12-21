@@ -1171,6 +1171,8 @@
     <string name="demo_scene_reset">تمت إعادة ضبط مشهد العرض</string>
     <string name="could_not_rename_favorite">تعذّر إعادة تسمية هذه المفضلة.</string>
     <string name="home_layout">تخطيط الشاشة الرئيسية</string>
+    <string name="home_layout_compact_screens">الشاشات المدمجة</string>
+    <string name="home_layout_larger_screens">الشاشات المتوسطة والأكبر</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">واجهة حديثة للإجراءات المقصودة</string>
     <string name="home_layout_classic">كلاسيكي</string>

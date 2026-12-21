@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.CompactHomeLayoutStyle
 import com.katoaapps.openminilaunch.model.DefaultDesktopMiniAppBarPlacement
 import com.katoaapps.openminilaunch.model.DefaultDesktopMinkBarPlacement
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
@@ -13,18 +14,28 @@ import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.appGridSlotFromStoredName
 import com.katoaapps.openminilaunch.model.configurableAppGridSlots
+import com.katoaapps.openminilaunch.model.defaultCompactHomeLayoutStyle
 import com.katoaapps.openminilaunch.model.parseDesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.parseDesktopEdgeBarPlacement
+import com.katoaapps.openminilaunch.model.parseCompactHomeLayoutStyle
 import com.katoaapps.openminilaunch.model.parseHomeLayoutStyle
 
 /** Persists which Home structure is active while both structures share the same content stores. */
 internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
+    private val initialStyle = parseHomeLayoutStyle(prefs.getString(HOME_LAYOUT_STYLE_KEY, null))
     private var defaultDesktopAppLaunchMode = DesktopAppLaunchMode.APP_BUBBLE
     private var desktopAppLaunchModeUserSelected = prefs.getBoolean(
         DESKTOP_APP_LAUNCH_MODE_USER_SELECTED_KEY,
         prefs.contains(DESKTOP_APP_LAUNCH_MODE_KEY),
     )
-    var style by mutableStateOf(parseHomeLayoutStyle(prefs.getString(HOME_LAYOUT_STYLE_KEY, null)))
+    var style by mutableStateOf(initialStyle)
+        private set
+    var compactStyle by mutableStateOf(
+        parseCompactHomeLayoutStyle(
+            storedStyle = prefs.getString(COMPACT_HOME_LAYOUT_STYLE_KEY, null),
+            fallback = defaultCompactHomeLayoutStyle(initialStyle),
+        ),
+    )
         private set
     var desktopAppLaunchMode by mutableStateOf(
         parseDesktopAppLaunchMode(prefs.getString(DESKTOP_APP_LAUNCH_MODE_KEY, null)),
@@ -59,6 +70,17 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
         if (this.style == style) return
         this.style = style
         prefs.edit { putString(HOME_LAYOUT_STYLE_KEY, style.name) }
+    }
+
+    fun updateCompact(style: CompactHomeLayoutStyle) {
+        if (compactStyle == style) return
+        compactStyle = style
+        prefs.edit { putString(COMPACT_HOME_LAYOUT_STYLE_KEY, style.name) }
+    }
+
+    fun updateAllScreenSizes(style: HomeLayoutStyle) {
+        update(style)
+        updateCompact(defaultCompactHomeLayoutStyle(style))
     }
 
     fun updateDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
@@ -105,6 +127,7 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
 
     fun reset() {
         style = parseHomeLayoutStyle(null)
+        compactStyle = defaultCompactHomeLayoutStyle(style)
         desktopAppLaunchModeUserSelected = false
         desktopAppLaunchMode = defaultDesktopAppLaunchMode
         desktopMiniAppBarPlacement = DefaultDesktopMiniAppBarPlacement
@@ -112,6 +135,7 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
         classicHomeSlot = null
         prefs.edit {
             remove(HOME_LAYOUT_STYLE_KEY)
+            remove(COMPACT_HOME_LAYOUT_STYLE_KEY)
             remove(DESKTOP_APP_LAUNCH_MODE_KEY)
             remove(DESKTOP_APP_LAUNCH_MODE_USER_SELECTED_KEY)
             remove(DESKTOP_MINI_APP_BAR_SIDE_KEY)
@@ -124,6 +148,7 @@ internal class HomeLayoutPreferenceStore(private val prefs: SharedPreferences) {
 
     private companion object {
         const val HOME_LAYOUT_STYLE_KEY = "home_layout_style"
+        const val COMPACT_HOME_LAYOUT_STYLE_KEY = "compact_home_layout_style"
         const val DESKTOP_APP_LAUNCH_MODE_KEY = "desktop_app_launch_mode"
         const val DESKTOP_APP_LAUNCH_MODE_USER_SELECTED_KEY =
             "desktop_app_launch_mode_user_selected"

@@ -19,6 +19,7 @@ import com.katoaapps.openminilaunch.model.AppFolderColorMode
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.CompactHomeLayoutStyle
 import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
 import com.katoaapps.openminilaunch.model.DesktopEdgeBarSide
@@ -94,6 +95,7 @@ class LauncherBackupCodecTest {
                 sample.copy(
                     settings = sample.settings.copy(
                         homeLayoutStyle = HomeLayoutStyle.CLASSIC,
+                        compactHomeLayoutStyle = CompactHomeLayoutStyle.MINK,
                         classicHomeSlot = ClassicHomeSlotBackup(AppGridSlot.FILES),
                     ),
                 ),
@@ -101,15 +103,24 @@ class LauncherBackupCodecTest {
         )
 
         assertEquals(HomeLayoutStyle.CLASSIC, restored.settings.homeLayoutStyle)
+        assertEquals(
+            CompactHomeLayoutStyle.MINK,
+            restored.settings.compactHomeLayoutStyle,
+        )
         assertEquals(AppGridSlot.FILES, restored.settings.classicHomeSlot?.slot)
     }
 
     @Test fun oldBackupLeavesHomeLayoutPreferenceAlone() {
         val json = JSONObject(LauncherBackupCodec.encode(sampleBackup(twoPanelMode = true)))
         json.getJSONObject("settings").optJSONObject("appGrid")?.remove("homeLayoutStyle")
+        json.getJSONObject("settings").optJSONObject("appGrid")
+            ?.remove("compactHomeLayoutStyle")
         json.getJSONObject("settings").optJSONObject("appGrid")?.remove("classicHomeSlot")
 
         assertNull(LauncherBackupCodec.decode(json.toString()).settings.homeLayoutStyle)
+        assertNull(
+            LauncherBackupCodec.decode(json.toString()).settings.compactHomeLayoutStyle,
+        )
         assertNull(LauncherBackupCodec.decode(json.toString()).settings.classicHomeSlot)
     }
 

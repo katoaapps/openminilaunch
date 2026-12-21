@@ -1135,6 +1135,8 @@
     <string name="demo_scene_reset">演示场景已重置</string>
     <string name="could_not_rename_favorite">无法重命名此收藏联系人。</string>
     <string name="home_layout">主屏幕布局</string>
+    <string name="home_layout_compact_screens">紧凑屏幕</string>
+    <string name="home_layout_larger_screens">中型及更大屏幕</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">为有意识操作打造的现代界面</string>
     <string name="home_layout_classic">经典</string>

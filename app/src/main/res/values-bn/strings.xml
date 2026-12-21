@@ -1135,6 +1135,8 @@
     <string name="demo_scene_reset">ডেমো দৃশ্য রিসেট হয়েছে</string>
     <string name="could_not_rename_favorite">এই পছন্দের নাম পরিবর্তন করা যায়নি।</string>
     <string name="home_layout">হোম লেআউট</string>
+    <string name="home_layout_compact_screens">কমপ্যাক্ট স্ক্রিন</string>
+    <string name="home_layout_larger_screens">মাঝারি ও বড় স্ক্রিন</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">উদ্দেশ্যমূলক কাজের জন্য আধুনিক UI</string>
     <string name="home_layout_classic">ক্লাসিক</string>

@@ -26,8 +26,6 @@ import com.katoaapps.openminilaunch.model.CommunicationRecipient
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
-import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
-import com.katoaapps.openminilaunch.model.supportsDesktopHome
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.launcher.home.HomeScreen
 import com.katoaapps.openminilaunch.ui.launcher.home.HomeBackground
@@ -101,10 +99,11 @@ internal fun LauncherHomePager(
             density = density.density,
             fold = fold,
         )
-        val classicLayout = store.homeLayoutStyle == HomeLayoutStyle.CLASSIC
-        val desktopLayout = store.homeLayoutStyle == HomeLayoutStyle.DESKTOP &&
-            launcherWindowWidthClass(configuration.smallestScreenWidthDp.toFloat())
-                .supportsDesktopHome()
+        val activeHomeLayout = store.homeLayoutStyleForWindow(
+            configuration.smallestScreenWidthDp,
+        )
+        val classicLayout = activeHomeLayout == HomeLayoutStyle.CLASSIC
+        val desktopLayout = activeHomeLayout == HomeLayoutStyle.DESKTOP
         val twoPanelActive = geometry != null && !classicLayout && !desktopLayout
 
         LaunchedEffect(classicLayout, desktopLayout) {
@@ -226,6 +225,7 @@ internal fun LauncherHomePager(
                 onQuickDrawerTourRequestHandled = onQuickDrawerTourRequestHandled,
                 magicBoxSessionState = magicBoxSessionState,
                 minkSpacePresentation = minkSpacePresentation,
+                classicLayout = true,
             )
         } else if (desktopLayout) {
             HomeScreen(

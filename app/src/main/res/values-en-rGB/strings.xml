@@ -1135,6 +1135,8 @@
     <string name="demo_scene_reset">Demo scene reset</string>
     <string name="could_not_rename_favorite">Couldn’t rename this favourite.</string>
     <string name="home_layout">HOME LAYOUT</string>
+    <string name="home_layout_compact_screens">COMPACT SCREENS</string>
+    <string name="home_layout_larger_screens">MEDIUM AND LARGER SCREENS</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">Modern UI for intentional actions</string>
     <string name="home_layout_classic">Classic</string>

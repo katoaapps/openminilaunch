@@ -1135,6 +1135,8 @@
     <string name="demo_scene_reset">데모 장면이 재설정되었습니다</string>
     <string name="could_not_rename_favorite">이 즐겨찾기의 이름을 변경할 수 없습니다.</string>
     <string name="home_layout">홈 레이아웃</string>
+    <string name="home_layout_compact_screens">컴팩트 화면</string>
+    <string name="home_layout_larger_screens">중형 이상 화면</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">의도적인 동작을 위한 현대적인 UI</string>
     <string name="home_layout_classic">클래식</string>

@@ -594,6 +594,21 @@ class DesktopAppLauncherTest {
         )
     }
 
+    @Test fun `superfolder management uses standard taskbar-safe window bounds`() {
+        assertEquals(
+            DesktopWindowBounds(150, 185, 1050, 695),
+            desktopPanelBounds(
+                launchCanvas = DesktopLaunchCanvas(
+                    displayBounds = DesktopWindowBounds(0, 0, 1200, 900),
+                    widthClass = LauncherWindowWidthClass.MEDIUM,
+                    chromeInsets = DesktopWindowChromeInsets(top = 100, bottom = 120),
+                    density = 1f,
+                ),
+                kind = DesktopPanelBoundsKind.FOLDER_MANAGE,
+            ),
+        )
+    }
+
     @Test fun `widgets panel is tall at the right of the Home canvas`() {
         assertEquals(
             DesktopWindowBounds(808, 112, 1188, 768),

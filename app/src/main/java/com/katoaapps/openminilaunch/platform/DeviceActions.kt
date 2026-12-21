@@ -11,6 +11,7 @@ import com.katoaapps.openminilaunch.features.ai.AiProviderOption
 import com.katoaapps.openminilaunch.features.apps.DesktopAppLauncher
 import com.katoaapps.openminilaunch.features.apps.DesktopFreeformStatus
 import com.katoaapps.openminilaunch.features.apps.DesktopLaunchCanvas
+import com.katoaapps.openminilaunch.features.apps.DesktopPanelBoundsKind
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderCandidate
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
 import com.katoaapps.openminilaunch.features.apps.HomeFolderPurpose
@@ -462,7 +463,7 @@ class DeviceActions(private val context: Context) {
             slot = slot,
             mode = DesktopDockSlotPanelMode.EDIT,
         ),
-        DesktopPanelDestination.FOLDER.boundsKind,
+        DesktopPanelBoundsKind.FOLDER_MANAGE,
     )
 
     fun launchLauncherSelection(selectionKey: String): Boolean =

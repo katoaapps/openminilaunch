@@ -1153,6 +1153,8 @@
     <string name="demo_scene_reset">Демо-сцена сброшена</string>
     <string name="could_not_rename_favorite">Не удалось переименовать избранное.</string>
     <string name="home_layout">МАКЕТ ГЛАВНОГО ЭКРАНА</string>
+    <string name="home_layout_compact_screens">КОМПАКТНЫЕ ЭКРАНЫ</string>
+    <string name="home_layout_larger_screens">СРЕДНИЕ И БОЛЬШИЕ ЭКРАНЫ</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">Современный интерфейс для осознанных действий</string>
     <string name="home_layout_classic">Классический</string>
