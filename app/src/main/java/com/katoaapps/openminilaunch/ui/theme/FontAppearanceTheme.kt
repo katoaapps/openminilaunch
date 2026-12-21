@@ -1,5 +1,6 @@
 package com.katoaapps.openminilaunch.ui.theme
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
@@ -45,15 +46,7 @@ internal fun FontAppearanceTheme(
         null
     }
     val colors = remember(currentColors, chosenColor) {
-        chosenColor?.let { color ->
-            currentColors.copy(
-                onBackground = color,
-                onSurface = color,
-                onSurfaceVariant = color.copy(alpha = .72f),
-                outline = color.copy(alpha = .48f),
-                outlineVariant = color.copy(alpha = .24f),
-            )
-        } ?: currentColors
+        currentColors.withFontContentColor(chosenColor)
     }
     CompositionLocalProvider(
         LocalDensity provides scaledDensity,
@@ -62,6 +55,36 @@ internal fun FontAppearanceTheme(
         MaterialTheme(colorScheme = colors, typography = typography, content = content)
     }
 }
+
+/** Applies only the configured font color when font family and scale already come from a parent. */
+@Composable
+internal fun FontAppearanceColorTheme(
+    store: LauncherStore,
+    content: @Composable () -> Unit,
+) {
+    val appearance = store.fontAppearance
+    val currentColors = MaterialTheme.colorScheme
+    val chosenColor = resolveUserSelectedContentColor(
+        background = currentColors.background,
+        selected = appearance.colorArgb?.let(::Color),
+    )
+    val colors = remember(currentColors, chosenColor) {
+        currentColors.withFontContentColor(chosenColor)
+    }
+    CompositionLocalProvider(LocalMutedColor provides chosenColor.copy(alpha = .68f)) {
+        MaterialTheme(colorScheme = colors, content = content)
+    }
+}
+
+private fun ColorScheme.withFontContentColor(color: Color?): ColorScheme = color?.let {
+    copy(
+        onBackground = it,
+        onSurface = it,
+        onSurfaceVariant = it.copy(alpha = .72f),
+        outline = it.copy(alpha = .48f),
+        outlineVariant = it.copy(alpha = .24f),
+    )
+} ?: this
 
 private fun Typography.withFontFamily(family: FontFamily) = copy(
     displayLarge = displayLarge.withFontFamily(family),

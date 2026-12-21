@@ -9,6 +9,8 @@ import android.os.Process
 import android.os.UserManager
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.katoaapps.openminilaunch.features.notifications.SystemNotificationCountStore
+import com.katoaapps.openminilaunch.features.notifications.isCountedSystemNotification
 import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.model.ProviderAddressType
 
@@ -32,33 +34,48 @@ class MinkNotificationListenerService : NotificationListenerService() {
         connectedService = this
         val active = runCatching { activeNotifications.orEmpty().toList() }.getOrDefault(emptyList())
         val snoozed = runCatching { snoozedNotifications.orEmpty().toList() }.getOrDefault(emptyList())
+        replaceSystemNotificationCount(active)
         replaceActiveConversations(active)
         smartComposeRouteRuntime.prime(active = active, snoozed = snoozed)
     }
 
     override fun onListenerDisconnected() {
         if (connectedService === this) connectedService = null
-        ConversationNotificationStore.replaceNotifications(emptyList())
+        SystemNotificationCountStore.clear()
         super.onListenerDisconnected()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        if (isCountedSystemNotification(sbn.notification.flags)) {
+            SystemNotificationCountStore.upsert(sbn.key)
+        } else {
+            SystemNotificationCountStore.remove(sbn.key)
+        }
         smartComposeRouteRuntime.notificationPosted(sbn)
         toConversationNotification(sbn)?.let(ConversationNotificationStore::upsertNotification)
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        SystemNotificationCountStore.remove(sbn.key)
         smartComposeRouteRuntime.notificationRemoved(sbn)
-        ConversationNotificationStore.removeNotification(sbn.key)
+        ConversationNotificationStore.systemNotificationRemoved(sbn.key)
     }
 
-    /** Reconciles Mink's in-memory view with Android's authoritative active notification set. */
+    /** Reconciles Android-owned rows while preserving Messages associated with a Mink Favorite. */
     internal fun refreshActiveNotifications(): Boolean = runCatching {
-        replaceActiveConversations(activeNotifications.orEmpty().toList())
+        val active = activeNotifications.orEmpty().toList()
+        replaceSystemNotificationCount(active)
+        replaceActiveConversations(active)
     }.isSuccess
 
+    private fun replaceSystemNotificationCount(active: List<StatusBarNotification>) {
+        SystemNotificationCountStore.replace(
+            active.filter { isCountedSystemNotification(it.notification.flags) }.map { it.key },
+        )
+    }
+
     private fun replaceActiveConversations(active: List<StatusBarNotification>) {
-        ConversationNotificationStore.replaceNotifications(
+        ConversationNotificationStore.replaceActiveNotifications(
             active.mapNotNull(::toConversationNotification),
         )
     }

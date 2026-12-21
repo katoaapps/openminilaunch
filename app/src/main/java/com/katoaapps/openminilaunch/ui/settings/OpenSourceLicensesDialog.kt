@@ -36,6 +36,8 @@ private val OFFLINE_ATTRIBUTION_ASSETS = listOf(
     "licenses/sable-games/NOTICE.txt",
     "licenses/sable-games/THIRD_PARTY_NOTICES.txt",
     "licenses/sable-games/LICENSE.txt",
+    "licenses/taskbar/NOTICE.txt",
+    "licenses/taskbar/LICENSE.txt",
 )
 
 @Composable

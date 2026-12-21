@@ -9,6 +9,7 @@ import com.katoaapps.openminilaunch.features.conversations.ConversationNotificat
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.AndroidSmartComposeRouteRuntime
 import com.katoaapps.openminilaunch.model.FontSource
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
+import com.katoaapps.openminilaunch.model.CompactHomeLayoutStyle
 import com.katoaapps.openminilaunch.model.IconSource
 import com.katoaapps.openminilaunch.model.WidgetEntry
 import java.io.File
@@ -147,12 +148,22 @@ internal class LauncherLocalDataInspector(
 
     private fun appearanceItems(): List<LauncherLocalDataInspectionItem> = listOf(
         LauncherLocalDataInspectionItem(
-            title = appContext.getString(R.string.home_layout),
+            title = appContext.getString(R.string.home_layout_compact_screens),
             detail = appContext.getString(
-                if (store.homeLayoutStyle == HomeLayoutStyle.CLASSIC) {
+                if (store.compactHomeLayoutStyle == CompactHomeLayoutStyle.CLASSIC) {
                     R.string.home_layout_classic
                 } else {
                     R.string.home_layout_mink
+                },
+            ),
+        ),
+        LauncherLocalDataInspectionItem(
+            title = appContext.getString(R.string.home_layout_larger_screens),
+            detail = appContext.getString(
+                when (store.homeLayoutStyle) {
+                    HomeLayoutStyle.MINK -> R.string.home_layout_mink
+                    HomeLayoutStyle.CLASSIC -> R.string.home_layout_classic
+                    HomeLayoutStyle.DESKTOP -> R.string.home_layout_desktop
                 },
             ),
         ),

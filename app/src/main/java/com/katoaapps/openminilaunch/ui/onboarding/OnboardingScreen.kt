@@ -224,7 +224,7 @@ internal fun OnboardingScreen(
                 )
                 OnboardingStep.LAYOUT -> OnboardingHomeLayoutSetupPage(
                     selected = store.homeLayoutStyle,
-                    onSelect = store::updateHomeLayoutStyle,
+                    onSelect = store::updateHomeLayoutStyleForAllScreenSizes,
                 )
                 OnboardingStep.THEME -> OnboardingThemeSetupPage(
                     store = store,

@@ -57,6 +57,7 @@ class LauncherStore private constructor(context: Context) {
     private val appDiscoveryPreferences = AppDiscoveryPreferenceStore(prefs)
     private val appGridPreferences = AppGridPreferenceStore(prefs)
     private val homeLayoutPreferences = HomeLayoutPreferenceStore(prefs)
+    private val desktopWindowPlacements = DesktopWindowPlacementStore(prefs)
     private val appBubblePreferences = AppBubblePreferenceStore(prefs)
     private val privateContainerPreferences = PrivateContainerPreferenceStore(prefs)
     private val quickDrawerPreferences = QuickDrawerPreferenceStore(prefs)
@@ -113,6 +114,8 @@ class LauncherStore private constructor(context: Context) {
     val onboardingComplete get() = generalPreferences.onboardingComplete
     val hasOpenedClockFromDate get() = generalPreferences.hasOpenedClockFromDate
     val openSoftwareKeyboardOnHome get() = generalPreferences.openSoftwareKeyboardOnHome
+    val openSoftwareKeyboardOnDesktopHome
+        get() = generalPreferences.openSoftwareKeyboardOnDesktopHome
     internal val launcherKeyboardPreferences get() = launcherKeyboardPreferenceStore.preferences
     val themePreference get() = appearancePreferences.themePreference
     val palettePreference get() = appearancePreferences.palettePreference
@@ -176,6 +179,15 @@ class LauncherStore private constructor(context: Context) {
     val latestGitHubReleaseTag get() = updatePreferences.latestReleaseTag
     val includeAppShortcutsInDiscovery get() = appDiscoveryPreferences.includeAppShortcuts
     val homeLayoutStyle get() = homeLayoutPreferences.style
+    val compactHomeLayoutStyle get() = homeLayoutPreferences.compactStyle
+    val desktopAppLaunchMode get() = homeLayoutPreferences.desktopAppLaunchMode
+    internal val desktopAppLaunchModeForBackup
+        get() = homeLayoutPreferences.desktopAppLaunchModeForBackup
+    internal val desktopMiniAppBarPlacement
+        get() = homeLayoutPreferences.desktopMiniAppBarPlacement
+    internal val desktopMinkBarPlacement
+        get() = homeLayoutPreferences.desktopMinkBarPlacement
+    internal val savedDesktopWindowPlacements get() = desktopWindowPlacements.placements
     val classicHomeSlot get() = homeLayoutPreferences.classicHomeSlot
     val folderIndicatorStyle get() = appGridPreferences.folderIndicatorStyle
     val folderAnimationStyle get() = appGridPreferences.folderAnimationStyle
@@ -337,7 +349,8 @@ class LauncherStore private constructor(context: Context) {
     fun pruneLauncherTargets(shouldRemove: (String) -> Boolean): Boolean {
         val selectionsChanged = launcherSelections.pruneLauncherTargets(shouldRemove)
         val iconsChanged = launcherIconOverrides.prune(shouldRemove)
-        return selectionsChanged || iconsChanged
+        val windowPlacementsChanged = desktopWindowPlacements.prune(shouldRemove)
+        return selectionsChanged || iconsChanged || windowPlacementsChanged
     }
 
     fun setAppIconOverride(selectionKey: String, override: LauncherIconOverride?) {
@@ -346,6 +359,22 @@ class LauncherStore private constructor(context: Context) {
 
     internal fun replaceAppIconOverrides(overrides: Map<String, LauncherIconOverride>) {
         launcherIconOverrides.replace(overrides)
+    }
+
+    fun desktopWindowPlacement(selectionKey: String): DesktopWindowPlacement =
+        desktopWindowPlacements.placement(selectionKey)
+
+    fun updateDesktopWindowPlacement(
+        selectionKey: String,
+        placement: DesktopWindowPlacement,
+    ) {
+        desktopWindowPlacements.set(selectionKey, placement)
+    }
+
+    internal fun replaceDesktopWindowPlacements(
+        placements: Map<String, DesktopWindowPlacement>,
+    ) {
+        desktopWindowPlacements.replace(placements)
     }
 
     fun confirmSystemDefaultsForUnselectedShortcuts() {
@@ -415,6 +444,21 @@ class LauncherStore private constructor(context: Context) {
         homeLayoutPreferences.update(style)
     }
 
+    fun updateCompactHomeLayoutStyle(style: CompactHomeLayoutStyle) {
+        homeLayoutPreferences.updateCompact(style)
+    }
+
+    fun updateHomeLayoutStyleForAllScreenSizes(style: HomeLayoutStyle) {
+        homeLayoutPreferences.updateAllScreenSizes(style)
+    }
+
+    fun homeLayoutStyleForWindow(smallestWidthDp: Int): HomeLayoutStyle =
+        resolveHomeLayoutStyle(
+            largerScreenStyle = homeLayoutStyle,
+            compactScreenStyle = compactHomeLayoutStyle,
+            widthClass = launcherWindowWidthClass(smallestWidthDp.toFloat()),
+        )
+
     fun updateClassicHomeSlot(slot: AppGridSlot?) {
         homeLayoutPreferences.updateClassicHomeSlot(slot)
     }
@@ -470,6 +514,26 @@ class LauncherStore private constructor(context: Context) {
 
     fun updateOpenSoftwareKeyboardOnHome(enabled: Boolean) {
         generalPreferences.updateOpenSoftwareKeyboardOnHome(enabled)
+    }
+
+    fun updateOpenSoftwareKeyboardOnDesktopHome(enabled: Boolean) {
+        generalPreferences.updateOpenSoftwareKeyboardOnDesktopHome(enabled)
+    }
+
+    fun updateDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
+        homeLayoutPreferences.updateDesktopAppLaunchMode(mode)
+    }
+
+    internal fun applyDefaultDesktopAppLaunchMode(mode: DesktopAppLaunchMode) {
+        homeLayoutPreferences.applyDefaultDesktopAppLaunchMode(mode)
+    }
+
+    internal fun updateDesktopMiniAppBarPlacement(placement: DesktopEdgeBarPlacement) {
+        homeLayoutPreferences.updateDesktopMiniAppBarPlacement(placement)
+    }
+
+    internal fun updateDesktopMinkBarPlacement(placement: DesktopEdgeBarPlacement) {
+        homeLayoutPreferences.updateDesktopMinkBarPlacement(placement)
     }
 
     internal fun updateLauncherKeyboardPreferences(preferences: LauncherKeyboardPreferences) {
@@ -675,8 +739,11 @@ class LauncherStore private constructor(context: Context) {
         useSystemHomeWallpaper,
         iconAppearance,
         appIconOverrides,
+        savedDesktopWindowPlacements,
         fontAppearance,
         homeLayoutStyle,
+        compactHomeLayoutStyle,
+        desktopAppLaunchMode,
         classicHomeSlot,
         folderIndicatorStyle,
         folderAnimationStyle,
@@ -697,6 +764,7 @@ class LauncherStore private constructor(context: Context) {
         appearancePreferences.reset()
         iconAppearancePreferences.reset()
         launcherIconOverrides.clear()
+        desktopWindowPlacements.clear()
         fontAppearancePreferences.reset()
         homeLayoutPreferences.reset()
         appGridPreferences.reset()

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">Abrir apps por…</string>
+    <string name="desktop_app_launch_window">Abrir apps em uma janela</string>
+    <string name="desktop_app_launch_bubble">Abrir apps em uma bolha</string>
+    <string name="desktop_app_launch_full_screen">Abrir apps em tela cheia</string>
+    <string name="desktop_window_capability_title">Suporte a janelas de apps</string>
+    <string name="desktop_window_capability_ready">Pronto. O Android informa que oferece suporte a janelas de formato livre.</string>
+    <string name="desktop_window_capability_reveal_developer_options">As Opções do desenvolvedor estão ocultas. Abra as Configurações do sistema, procure “Número da versão” e toque 7 vezes. Volte ao Mink para continuar a configuração das janelas.</string>
+    <string name="desktop_window_capability_setup_required">Este dispositivo não oferece suporte a janelas de apps por padrão. Nas Opções do desenvolvedor, ative “Ativar janelas de formato livre”; as opções gerais de redimensionamento não são suficientes. Se essa opção específica não aparecer, use Bolhas de apps ou Tela cheia.</string>
+    <string name="desktop_window_capability_unavailable">Indisponível neste dispositivo. Use Bolhas de apps ou Tela cheia.</string>
+    <string name="open_launcher_settings">Abrir configurações do launcher</string>
+    <string name="open_system_settings">Abrir configurações do sistema</string>
+    <string name="desktop_window_position">Posição da janela</string>
+    <string name="desktop_window_standard">Padrão</string>
+    <string name="desktop_window_left">Abrir à esquerda</string>
+    <string name="desktop_window_right">Abrir à direita</string>
+    <string name="desktop_window_center">Abrir no centro</string>
+    <string name="desktop_window_upper_center">Abrir no centro superior</string>
+    <string name="desktop_window_bottom_center">Abrir no centro inferior</string>
+    <string name="edit_dock_item">Editar item do dock</string>
+</resources>

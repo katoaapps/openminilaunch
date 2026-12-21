@@ -18,7 +18,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import com.katoaapps.openminilaunch.ui.launcher.MainActivity
 
 private enum class WidgetBindingStage { IDLE, BOUND, CONFIGURING, AWAITING_CONFIRMATION }
 
@@ -51,7 +50,7 @@ internal fun rememberWidgetBindingController(
     onBound: (Int, AppWidgetProviderInfo) -> Unit,
     onFailed: (WidgetBindingFailure) -> Unit = {},
 ): WidgetBindingController {
-    val activity = LocalContext.current as MainActivity
+    val activity = LocalContext.current as WidgetHostActivity
     val manager = remember(activity) { AppWidgetManager.getInstance(activity) }
     val host = activity.appWidgetHost
     val currentOnBound by rememberUpdatedState(onBound)

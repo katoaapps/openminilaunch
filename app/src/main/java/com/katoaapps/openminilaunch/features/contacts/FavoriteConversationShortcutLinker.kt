@@ -18,7 +18,16 @@ internal sealed interface FavoriteConversationShortcutLinkResult {
     data class NeedsReplacement(val existingClient: FavoriteMessagingClient.Shortcut) :
         FavoriteConversationShortcutLinkResult
 
-    data object Unavailable : FavoriteConversationShortcutLinkResult
+    data class Unavailable(val reason: Failure) : FavoriteConversationShortcutLinkResult
+
+    enum class Failure {
+        INVALID_ROUTE,
+        RESERVED_SHORTCUT,
+        INVALID_ENDPOINT,
+        SHORTCUT_UNAVAILABLE,
+        STORE_UNAVAILABLE,
+        PERSISTENCE_FAILED,
+    }
 }
 
 /**
@@ -42,10 +51,16 @@ internal class FavoriteConversationShortcutLinker(
         if (
             !target.isExactConversation ||
             target.packageName != shortcut.packageName ||
-            target.userSerial != shortcut.userSerial ||
-            shortcut.selectionKey in reservedShortcutKeys
+            target.userSerial != shortcut.userSerial
         ) {
-            return FavoriteConversationShortcutLinkResult.Unavailable
+            return FavoriteConversationShortcutLinkResult.Unavailable(
+                FavoriteConversationShortcutLinkResult.Failure.INVALID_ROUTE,
+            )
+        }
+        if (shortcut.selectionKey in reservedShortcutKeys) {
+            return FavoriteConversationShortcutLinkResult.Unavailable(
+                FavoriteConversationShortcutLinkResult.Failure.RESERVED_SHORTCUT,
+            )
         }
 
         val endpointFingerprint = favoritePhoneFingerprint(
@@ -78,17 +93,29 @@ internal class FavoriteConversationShortcutLinker(
             preferenceTarget = target,
         )
         val nextMapping = mapping.toggle(client)
-        return if (
-            routes.updateMessagingClients(
+        return when (
+            val result = routes.updateMessagingClientsResult(
                 contactId = contact.id,
                 endpointFingerprint = endpointFingerprint,
                 mapping = nextMapping,
                 reservedShortcutKeys = reservedShortcutKeys,
             )
         ) {
-            FavoriteConversationShortcutLinkResult.Linked(contact)
-        } else {
-            FavoriteConversationShortcutLinkResult.Unavailable
+            FavoriteContactRouteMutationResult.Saved ->
+                FavoriteConversationShortcutLinkResult.Linked(contact)
+            is FavoriteContactRouteMutationResult.Failed ->
+                FavoriteConversationShortcutLinkResult.Unavailable(
+                    when (result.reason) {
+                        FavoriteContactRouteMutationFailure.INVALID_ENDPOINT ->
+                            FavoriteConversationShortcutLinkResult.Failure.INVALID_ENDPOINT
+                        FavoriteContactRouteMutationFailure.SHORTCUT_UNAVAILABLE ->
+                            FavoriteConversationShortcutLinkResult.Failure.SHORTCUT_UNAVAILABLE
+                        FavoriteContactRouteMutationFailure.STORE_UNAVAILABLE ->
+                            FavoriteConversationShortcutLinkResult.Failure.STORE_UNAVAILABLE
+                        FavoriteContactRouteMutationFailure.PERSISTENCE_FAILED ->
+                            FavoriteConversationShortcutLinkResult.Failure.PERSISTENCE_FAILED
+                    },
+                )
         }
     }
 }

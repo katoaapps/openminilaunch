@@ -116,6 +116,7 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.4.0")
     implementation("com.google.zxing:core:3.5.4")
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
+    implementation("org.lsposed.hiddenapibypass:hiddenapibypass:3.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     debugImplementation("androidx.compose.ui:ui-tooling:1.7.8")

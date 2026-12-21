@@ -105,6 +105,7 @@
     <string name="sms_no_compatible_fallback">Couldn’t send SMS or find a compatible messaging app</string>
     <string name="choose_sim_in_messaging_app">Choose a SIM in a messaging app to send</string>
     <string name="direct_sms_unavailable">Direct SMS unavailable. Choose a messaging app instead.</string>
+    <string name="direct_sms_unconfirmed">Mink couldn’t confirm that the SMS was sent. Check before sending again.</string>
     <string name="choose_assistant_for_sms">Choose Mink Assistant to enable direct SMS</string>
     <string name="no_compatible_messaging_app">No compatible messaging app found</string>
     <string name="search_media_filenames">Search media filenames</string>
@@ -140,6 +141,8 @@
     <string name="app_bubble_work_profile_unsupported">Work-profile apps are not supported in the first app bubble beta.</string>
     <string name="app_bubble_launch_failed">This app could not be opened in a bubble. Try opening it normally.</string>
     <string name="app_bubble_opened_normally">%1$s opened normally. It may not support app bubbles.</string>
+    <string name="desktop_window_fallback_to_bubble">%1$s can’t open in a window. Trying an app bubble.</string>
+    <string name="desktop_app_bubble_fallback_to_normal">%1$s couldn’t open in an app bubble. Opening it normally.</string>
     <string name="keyboard">KEYBOARD</string>
     <string name="open_keyboard_on_home">Open keyboard on Home</string>
     <string name="open_keyboard_on_home_description">On phones without a physical keyboard, show the software keyboard beneath the regular Home screen.</string>
@@ -640,6 +643,7 @@
     <string name="permissions">Permissions</string>
     <string name="settings_permissions_summary">Manage private device access in one place</string>
     <string name="system_settings">System Settings</string>
+    <string name="system_controls">System controls</string>
     <string name="settings_system_summary">Open Android device settings</string>
     <string name="about">About</string>
     <string name="settings_about_summary">Help, legal information and tutorial</string>
@@ -657,10 +661,15 @@
     <string name="status_optional">Optional</string>
     <string name="customize">CUSTOMIZE</string>
     <string name="home_layout">HOME LAYOUT</string>
+    <string name="home_layout_compact_screens">COMPACT SCREENS</string>
+    <string name="home_layout_larger_screens">MEDIUM AND LARGER SCREENS</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">Modern UI for intentional actions</string>
     <string name="home_layout_classic">Classic</string>
     <string name="home_layout_classic_description">BlackBerry-inspired classic launcher UI</string>
+    <string name="home_layout_desktop">Desktop</string>
+    <string name="home_layout_desktop_description">Focused shelf for medium and larger windows</string>
+    <string name="home_layout_desktop_compact_description">Available when this window is at least medium width</string>
     <string name="classic_folder_number">Folder %1$d</string>
     <string name="classic_empty_folder">Add apps to make this page yours.</string>
     <string name="appearance">Appearance</string>
@@ -1247,11 +1256,14 @@
     <string name="no_android_favorites_to_link">Star a contact in Android Contacts before linking this chat.</string>
     <string name="could_not_link_chat">This chat couldn’t be linked to that favorite.</string>
     <string name="chat_linked_to_contact">Chat linked to %1$s.</string>
+    <string name="shortcut_linked_to_favorite">Linked to %1$s</string>
     <string name="replace_linked_chat">Replace linked chat?</string>
     <string name="replace_linked_chat_description">%1$s is already linked to %2$s for this app and profile. Replace it?</string>
     <string name="replace_linked_chat_action">Replace chat</string>
     <string name="choose_number_before_linking_clients">Choose a preferred number before linking chats.</string>
     <string name="preferred_messenger">Preferred messenger</string>
+    <string name="linked_messaging_client_with_app">%1$s (%2$s)</string>
+    <string name="favorite_messaging_preference_save_failed">Mink couldn’t save that preferred messenger.</string>
     <string name="link_messaging_clients_description">Choose a main messenger app and chats for this contact.</string>
     <string name="main_messenger_app">Main Messenger App</string>
     <string name="choose_one_label">%1$s (Choose 1)</string>

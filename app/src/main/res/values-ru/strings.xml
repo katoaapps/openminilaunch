@@ -84,6 +84,7 @@
     <string name="sms_no_compatible_fallback">Не удалось отправить SMS или найти совместимое приложение для обмена сообщениями.</string>
     <string name="choose_sim_in_messaging_app">Выберите SIM-карту в приложении для обмена сообщениями для отправки</string>
     <string name="direct_sms_unavailable">Прямой SMS недоступен. Вместо этого выберите приложение для обмена сообщениями.</string>
+    <string name="direct_sms_unconfirmed">Mink не удалось подтвердить отправку SMS. Проверьте перед повторной отправкой.</string>
     <string name="choose_assistant_for_sms">Выберите Mink Assistant, чтобы включить прямой SMS.</string>
     <string name="no_compatible_messaging_app">Совместимое приложение для обмена сообщениями не найдено</string>
     <string name="search_media_filenames">Поиск по именам медиафайлов</string>
@@ -119,6 +120,8 @@
     <string name="app_bubble_work_profile_unsupported">Рабочие приложения не поддерживаются в первой бета-версии пузырей.</string>
     <string name="app_bubble_launch_failed">Не удалось открыть приложение в пузыре. Попробуйте открыть его обычно.</string>
     <string name="app_bubble_opened_normally">%1$s открылось в обычном режиме. Возможно, приложение не поддерживает пузыри.</string>
+    <string name="desktop_window_fallback_to_bubble">Не удалось открыть %1$s в окне. Пробуем пузырь приложения.</string>
+    <string name="desktop_app_bubble_fallback_to_normal">Не удалось открыть %1$s в пузыре приложения. Открываем в обычном режиме.</string>
     <string name="keyboard">КЛАВИАТУРА</string>
     <string name="open_keyboard_on_home">Открыть клавиатуру на главном экране</string>
     <string name="open_keyboard_on_home_description">На телефонах без физической клавиатуры отображайте программную клавиатуру под обычным главным экраном.</string>
@@ -554,6 +557,7 @@
     <string name="permissions">Разрешения</string>
     <string name="settings_permissions_summary">Управляйте доступом к частным устройствам в одном месте</string>
     <string name="system_settings">Системные настройки</string>
+    <string name="system_controls">Системные элементы управления</string>
     <string name="settings_system_summary">Открыть настройки устройства Android</string>
     <string name="about">О</string>
     <string name="settings_about_summary">Помощь, юридическая информация и руководство</string>
@@ -1149,10 +1153,15 @@
     <string name="demo_scene_reset">Демо-сцена сброшена</string>
     <string name="could_not_rename_favorite">Не удалось переименовать избранное.</string>
     <string name="home_layout">МАКЕТ ГЛАВНОГО ЭКРАНА</string>
+    <string name="home_layout_compact_screens">КОМПАКТНЫЕ ЭКРАНЫ</string>
+    <string name="home_layout_larger_screens">СРЕДНИЕ И БОЛЬШИЕ ЭКРАНЫ</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">Современный интерфейс для осознанных действий</string>
     <string name="home_layout_classic">Классический</string>
     <string name="home_layout_classic_description">Классический интерфейс лаунчера в стиле BlackBerry</string>
+    <string name="home_layout_desktop">Рабочий стол</string>
+    <string name="home_layout_desktop_description">Компактная панель для средних и больших окон</string>
+    <string name="home_layout_desktop_compact_description">Доступно, когда ширина окна не меньше средней</string>
     <string name="classic_folder_number">Папка %1$d</string>
     <string name="classic_empty_folder">Добавьте приложения, чтобы настроить эту страницу.</string>
     <string name="home_folder_connect">Связь</string>
@@ -1223,11 +1232,14 @@
     <string name="no_android_favorites_to_link">Добавьте контакт в избранное Android перед связыванием этого чата.</string>
     <string name="could_not_link_chat">Не удалось связать этот чат с выбранным контактом.</string>
     <string name="chat_linked_to_contact">Чат связан с %1$s.</string>
+    <string name="shortcut_linked_to_favorite">Связано с %1$s</string>
     <string name="replace_linked_chat">Заменить связанный чат?</string>
     <string name="replace_linked_chat_description">%1$s уже связан с %2$s для этого приложения и профиля. Заменить?</string>
     <string name="replace_linked_chat_action">Заменить чат</string>
     <string name="choose_number_before_linking_clients">Выберите номер выше, прежде чем связывать чаты.</string>
     <string name="preferred_messenger">Предпочитаемый мессенджер</string>
+    <string name="linked_messaging_client_with_app">%1$s (%2$s)</string>
+    <string name="favorite_messaging_preference_save_failed">Mink не удалось сохранить этот предпочитаемый мессенджер.</string>
     <string name="link_messaging_clients_description">Выберите основное приложение для сообщений и чаты для этого контакта.</string>
     <string name="main_messenger_app">Основное приложение для сообщений</string>
     <string name="choose_one_label">%1$s (выберите 1)</string>

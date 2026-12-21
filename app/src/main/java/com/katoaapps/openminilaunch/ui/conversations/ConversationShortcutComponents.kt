@@ -9,8 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -28,8 +33,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.apps.launcherDiscoveryLabel
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
@@ -42,10 +49,20 @@ internal fun ConversationShortcutTile(
     actions: DeviceActions,
     shortcutsRevision: Long,
     onActions: (Offset) -> Unit,
+    linkedToFavorite: Boolean = false,
+    linkedFavoriteName: String? = null,
     keyboardSelected: Boolean = false,
     onCenterChanged: (Offset) -> Unit = {},
 ) {
     val primaryDescription = launcherDiscoveryLabel(shortcut, actions::appLabel)
+    val linkedDescription = if (linkedToFavorite) {
+        stringResource(
+            R.string.shortcut_linked_to_favorite,
+            linkedFavoriteName ?: stringResource(R.string.favorites),
+        )
+    } else {
+        null
+    }
     var center by remember { mutableStateOf(Offset.Zero) }
     val shape = RoundedCornerShape(Dimens.dp18)
     Column(
@@ -68,7 +85,8 @@ internal fun ConversationShortcutTile(
             )
             .clickable(role = Role.Button) { onActions(center) }
             .semantics {
-                contentDescription = primaryDescription
+                contentDescription = listOfNotNull(primaryDescription, linkedDescription)
+                    .joinToString(separator = ". ")
                 role = Role.Button
                 selected = keyboardSelected
             }
@@ -87,6 +105,24 @@ internal fun ConversationShortcutTile(
                 appsRevision = 0L,
                 modifier = Modifier.scale(1.28f),
             )
+            if (linkedToFavorite) {
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(Dimens.dp20),
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Link,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.dp12),
+                        )
+                    }
+                }
+            }
         }
         Text(
             text = shortcut.label,
@@ -99,5 +135,18 @@ internal fun ConversationShortcutTile(
                 .fillMaxWidth()
                 .padding(horizontal = Dimens.dp4),
         )
+        if (linkedDescription != null) {
+            Text(
+                text = linkedDescription,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelSmall,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = Dimens.dp2),
+            )
+        }
     }
 }

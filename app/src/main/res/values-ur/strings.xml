@@ -84,6 +84,7 @@
     <string name="sms_no_compatible_fallback">SMS نہیں بھیج سکا یا ہم آہنگ میسجنگ ایپ نہیں مل سکی</string>
     <string name="choose_sim_in_messaging_app">بھیجنے کے لیے میسجنگ ایپ میں ایک سم کا انتخاب کریں۔</string>
     <string name="direct_sms_unavailable">براہ راست SMS دستیاب نہیں ہے۔ اس کے بجائے ایک میسجنگ ایپ کا انتخاب کریں۔</string>
+    <string name="direct_sms_unconfirmed">Mink یہ تصدیق نہیں کر سکا کہ SMS بھیجا گیا تھا۔ دوبارہ بھیجنے سے پہلے چیک کریں۔</string>
     <string name="choose_assistant_for_sms">براہ راست SMS کو فعال کرنے کے لیے Mink اسسٹنٹ کا انتخاب کریں</string>
     <string name="no_compatible_messaging_app">کوئی مطابقت پذیر میسجنگ ایپ نہیں ملی</string>
     <string name="search_media_filenames">میڈیا فائل کے نام تلاش کریں۔</string>
@@ -119,6 +120,8 @@
     <string name="app_bubble_work_profile_unsupported">پہلے ایپ ببل بیٹا میں ورک پروفائل ایپس سپورٹ نہیں ہوتیں۔</string>
     <string name="app_bubble_launch_failed">یہ ایپ ببل میں نہیں کھل سکی۔ اسے معمول کے مطابق کھولنے کی کوشش کریں۔</string>
     <string name="app_bubble_opened_normally">%1$s معمول کے مطابق کھلی۔ ممکن ہے یہ ایپ ایپ ببلز کو سپورٹ نہ کرے۔</string>
+    <string name="desktop_window_fallback_to_bubble">%1$s کو ونڈو میں نہیں کھولا جا سکتا۔ ایپ ببل آزمایا جا رہا ہے۔</string>
+    <string name="desktop_app_bubble_fallback_to_normal">%1$s کو ایپ ببل میں نہیں کھولا جا سکا۔ اسے معمول کے مطابق کھولا جا رہا ہے۔</string>
     <string name="keyboard">کی بورڈ</string>
     <string name="open_keyboard_on_home">ہوم پر کی بورڈ کھولیں۔</string>
     <string name="open_keyboard_on_home_description">فزیکل کی بورڈ کے بغیر فون پر، باقاعدہ ہوم اسکرین کے نیچے سافٹ ویئر کی بورڈ دکھائیں۔</string>
@@ -554,6 +557,7 @@
     <string name="permissions">اجازتیں</string>
     <string name="settings_permissions_summary">ایک جگہ پر نجی ڈیوائس تک رسائی کا نظم کریں۔</string>
     <string name="system_settings">سسٹم کی ترتیبات</string>
+    <string name="system_controls">سسٹم کنٹرولز</string>
     <string name="settings_system_summary">Android ڈیوائس کی ترتیبات کھولیں</string>
     <string name="about">کے بارے میں</string>
     <string name="settings_about_summary">مدد، قانونی معلومات اور سبق</string>
@@ -1131,10 +1135,15 @@
     <string name="demo_scene_reset">ڈیمو منظر ری سیٹ ہو گیا</string>
     <string name="could_not_rename_favorite">اس پسندیدہ کا نام تبدیل نہیں کیا جا سکا۔</string>
     <string name="home_layout">ہوم لے آؤٹ</string>
+    <string name="home_layout_compact_screens">کمپیکٹ اسکرینز</string>
+    <string name="home_layout_larger_screens">درمیانی اور بڑی اسکرینز</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">سوچے سمجھے کاموں کے لیے جدید UI</string>
     <string name="home_layout_classic">کلاسک</string>
     <string name="home_layout_classic_description">BlackBerry سے متاثر کلاسک لانچر UI</string>
+    <string name="home_layout_desktop">ڈیسک ٹاپ</string>
+    <string name="home_layout_desktop_description">درمیانی اور بڑی ونڈوز کے لیے مرکوز شیلف</string>
+    <string name="home_layout_desktop_compact_description">اس ونڈو کی چوڑائی کم از کم درمیانی ہونے پر دستیاب</string>
     <string name="classic_folder_number">فولڈر %1$d</string>
     <string name="classic_empty_folder">اس صفحے کو اپنا بنانے کے لیے ایپس شامل کریں۔</string>
     <string name="home_folder_connect">رابطہ</string>
@@ -1205,11 +1214,14 @@
     <string name="no_android_favorites_to_link">اس چیٹ کو لنک کرنے سے پہلے Android روابط میں کسی رابطے کو پسندیدہ بنائیں۔</string>
     <string name="could_not_link_chat">اس چیٹ کو اس پسندیدہ رابطے سے لنک نہیں کیا جا سکا۔</string>
     <string name="chat_linked_to_contact">چیٹ %1$s سے لنک ہو گئی۔</string>
+    <string name="shortcut_linked_to_favorite">%1$s سے لنک شدہ</string>
     <string name="replace_linked_chat">لنک شدہ چیٹ تبدیل کریں؟</string>
     <string name="replace_linked_chat_description">اس ایپ اور پروفائل کے لیے %1$s پہلے ہی %2$s سے لنک ہے۔ اسے تبدیل کریں؟</string>
     <string name="replace_linked_chat_action">چیٹ تبدیل کریں</string>
     <string name="choose_number_before_linking_clients">چیٹس لنک کرنے سے پہلے اوپر ایک نمبر منتخب کریں۔</string>
     <string name="preferred_messenger">ترجیحی میسنجر</string>
+    <string name="linked_messaging_client_with_app">%1$s (%2$s)</string>
+    <string name="favorite_messaging_preference_save_failed">Mink اس ترجیحی میسنجر کو محفوظ نہیں کر سکا۔</string>
     <string name="link_messaging_clients_description">اس رابطے کے لیے مرکزی میسجنگ ایپ اور چیٹس منتخب کریں۔</string>
     <string name="main_messenger_app">مرکزی میسجنگ ایپ</string>
     <string name="choose_one_label">%1$s (1 منتخب کریں)</string>

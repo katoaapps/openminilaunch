@@ -84,6 +84,7 @@
     <string name="sms_no_compatible_fallback">Impossible d\'envoyer SMS ou de trouver une application de messagerie compatible</string>
     <string name="choose_sim_in_messaging_app">Choisissez une carte SIM dans une application de messagerie pour envoyer</string>
     <string name="direct_sms_unavailable">Direct SMS indisponible. Choisissez plutôt une application de messagerie.</string>
+    <string name="direct_sms_unconfirmed">Mink n’a pas pu confirmer l’envoi du SMS. Vérifiez avant de le renvoyer.</string>
     <string name="choose_assistant_for_sms">Choisissez l\'assistant Mink pour activer directement SMS</string>
     <string name="no_compatible_messaging_app">Aucune application de messagerie compatible trouvée</string>
     <string name="search_media_filenames">Rechercher des noms de fichiers multimédias</string>
@@ -119,6 +120,8 @@
     <string name="app_bubble_work_profile_unsupported">Les apps du profil professionnel ne sont pas prises en charge dans la première bêta.</string>
     <string name="app_bubble_launch_failed">Impossible d’ouvrir cette app dans une bulle. Essayez de l’ouvrir normalement.</string>
     <string name="app_bubble_opened_normally">%1$s s’est ouverte normalement. Cette app ne prend peut-être pas en charge les bulles d’app.</string>
+    <string name="desktop_window_fallback_to_bubble">%1$s ne peut pas s’ouvrir dans une fenêtre. Essai dans une bulle d’app.</string>
+    <string name="desktop_app_bubble_fallback_to_normal">Impossible d’ouvrir %1$s dans une bulle d’app. Ouverture normale.</string>
     <string name="keyboard">CLAVIER</string>
     <string name="open_keyboard_on_home">Ouvrir le clavier sur Accueil</string>
     <string name="open_keyboard_on_home_description">Sur les téléphones sans clavier physique, affichez le clavier logiciel sous l\'écran d\'accueil standard.</string>
@@ -554,6 +557,7 @@
     <string name="permissions">Autorisations</string>
     <string name="settings_permissions_summary">Gérez l\'accès aux appareils privés en un seul endroit</string>
     <string name="system_settings">Paramètres système</string>
+    <string name="system_controls">Commandes système</string>
     <string name="settings_system_summary">Ouvrir les paramètres de l’appareil Android</string>
     <string name="about">À propos</string>
     <string name="settings_about_summary">Aide, informations juridiques et tutoriel</string>
@@ -1131,10 +1135,15 @@
     <string name="demo_scene_reset">Scène de démonstration réinitialisée</string>
     <string name="could_not_rename_favorite">Impossible de renommer ce favori.</string>
     <string name="home_layout">DISPOSITION DE L’ACCUEIL</string>
+    <string name="home_layout_compact_screens">ÉCRANS COMPACTS</string>
+    <string name="home_layout_larger_screens">ÉCRANS MOYENS ET PLUS GRANDS</string>
     <string name="home_layout_mink">Mink</string>
     <string name="home_layout_mink_description">Interface moderne pour des actions intentionnelles</string>
     <string name="home_layout_classic">Classique</string>
     <string name="home_layout_classic_description">Interface de lanceur classique inspirée de BlackBerry</string>
+    <string name="home_layout_desktop">Bureau</string>
+    <string name="home_layout_desktop_description">Étagère ciblée pour les fenêtres moyennes et plus grandes</string>
+    <string name="home_layout_desktop_compact_description">Disponible lorsque cette fenêtre atteint au moins une largeur moyenne</string>
     <string name="classic_folder_number">Dossier %1$d</string>
     <string name="classic_empty_folder">Ajoutez des applis pour personnaliser cette page.</string>
     <string name="home_folder_connect">Connexions</string>
@@ -1205,11 +1214,14 @@
     <string name="no_android_favorites_to_link">Ajoutez un contact aux favoris dans Contacts Android avant d’associer cette discussion.</string>
     <string name="could_not_link_chat">Cette discussion n’a pas pu être associée à ce favori.</string>
     <string name="chat_linked_to_contact">Discussion associée à %1$s.</string>
+    <string name="shortcut_linked_to_favorite">Associé à %1$s</string>
     <string name="replace_linked_chat">Remplacer la discussion associée ?</string>
     <string name="replace_linked_chat_description">%1$s est déjà associé à %2$s pour cette application et ce profil. Le remplacer ?</string>
     <string name="replace_linked_chat_action">Remplacer la discussion</string>
     <string name="choose_number_before_linking_clients">Choisissez un numéro ci-dessus avant d’associer des discussions.</string>
     <string name="preferred_messenger">Messagerie préférée</string>
+    <string name="linked_messaging_client_with_app">%1$s (%2$s)</string>
+    <string name="favorite_messaging_preference_save_failed">Mink n’a pas pu enregistrer cette messagerie préférée.</string>
     <string name="link_messaging_clients_description">Choisissez une application de messagerie principale et des discussions pour ce contact.</string>
     <string name="main_messenger_app">Application de messagerie principale</string>
     <string name="choose_one_label">%1$s (1 choix)</string>

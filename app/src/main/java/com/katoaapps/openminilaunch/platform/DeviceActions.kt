@@ -8,10 +8,14 @@ import com.katoaapps.openminilaunch.features.ai.AiHandoffMode
 import com.katoaapps.openminilaunch.features.ai.AiHandoffResult
 import com.katoaapps.openminilaunch.features.ai.AiProviderCatalog
 import com.katoaapps.openminilaunch.features.ai.AiProviderOption
-import com.katoaapps.openminilaunch.features.apps.LauncherAppRepository
+import com.katoaapps.openminilaunch.features.apps.DesktopAppLauncher
+import com.katoaapps.openminilaunch.features.apps.DesktopFreeformStatus
+import com.katoaapps.openminilaunch.features.apps.DesktopLaunchCanvas
+import com.katoaapps.openminilaunch.features.apps.DesktopPanelBoundsKind
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderCandidate
 import com.katoaapps.openminilaunch.features.apps.FreshHomeFolderSeed
 import com.katoaapps.openminilaunch.features.apps.HomeFolderPurpose
+import com.katoaapps.openminilaunch.features.apps.LauncherAppRepository
 import com.katoaapps.openminilaunch.features.apps.HomeFolderCapabilityDiscovery
 import com.katoaapps.openminilaunch.features.apps.freshHomeFolderSeeds
 import com.katoaapps.openminilaunch.features.apps.LauncherPackageRemoval
@@ -39,6 +43,9 @@ import com.katoaapps.openminilaunch.ui.apps.AllAppsActivity
 import com.katoaapps.openminilaunch.ui.apps.PrivateAppsActivity
 import com.katoaapps.openminilaunch.ui.apps.work.WorkAppsActivity
 import com.katoaapps.openminilaunch.ui.launcher.MainActivity
+import com.katoaapps.openminilaunch.ui.launcher.home.DesktopDockSlotPanelMode
+import com.katoaapps.openminilaunch.ui.launcher.home.DesktopPanelActivity
+import com.katoaapps.openminilaunch.ui.launcher.home.DesktopPanelDestination
 import com.katoaapps.openminilaunch.ui.minkspace.media.MediaLabActivity
 import com.katoaapps.openminilaunch.todoFeatureRuntime
 
@@ -73,6 +80,11 @@ class DeviceActions(private val context: Context) {
     private val permissionSettings = PermissionSettingsNavigator(context)
     private val appBubbleManager = AppBubbleManager.get(context)
     private val launcherAppRepository = LauncherAppRepository.get(context)
+    private val desktopAppLauncher = DesktopAppLauncher(
+        context,
+        launcherAppRepository,
+        appBubbleManager,
+    )
     private val launcherShortcutRepository = LauncherShortcutRepository.get(context)
     private val legacyShortcutRepository = LegacyLauncherShortcutRepository.get(context)
     private val privateSpaceRepository = PrivateSpaceRepository.get(context)
@@ -121,6 +133,20 @@ class DeviceActions(private val context: Context) {
     }
 
     fun openHomeSettings(): Boolean = start(Intent(Settings.ACTION_HOME_SETTINGS))
+
+    fun updateDesktopUsableVerticalBounds(
+        contentTopPixels: Int?,
+        taskbarTopPixels: Int?,
+    ) {
+        desktopAppLauncher.updateUsableVerticalBounds(
+            contentTopPixels = contentTopPixels,
+            taskbarTopPixels = taskbarTopPixels,
+        )
+    }
+
+    internal fun useDesktopLaunchCanvas(launchCanvas: DesktopLaunchCanvas) {
+        desktopAppLauncher.setLaunchCanvasOverride(launchCanvas)
+    }
 
     fun lockDevice(): Boolean = isLockServiceEnabled() && LockScreenAccessibilityService.lockScreen()
 
@@ -346,6 +372,100 @@ class DeviceActions(private val context: Context) {
         is LegacyLauncherShortcutTarget -> legacyShortcutRepository.launch(target)
     }
 
+    internal fun desktopFreeformStatus(): DesktopFreeformStatus =
+        desktopAppLauncher.freeformStatus()
+
+    internal val desktopFreeformGuidanceRequest: StateFlow<DesktopFreeformStatus?>
+        get() = desktopAppLauncher.freeformGuidanceRequest
+
+    internal fun dismissDesktopFreeformGuidance() =
+        desktopAppLauncher.dismissFreeformGuidance()
+
+    internal fun continueDesktopFreeformGuidance() =
+        desktopAppLauncher.continueFreeformGuidance()
+
+    internal fun cancelDesktopFreeformGuidance() =
+        desktopAppLauncher.cancelFreeformGuidance()
+
+    fun supportsDesktopFreeformWindows(): Boolean = desktopAppLauncher.supportsFreeformWindows()
+
+    internal fun defaultDesktopAppLaunchMode(): DesktopAppLaunchMode =
+        resolveDefaultDesktopAppLaunchMode(
+            freeformReady = supportsDesktopFreeformWindows(),
+            appBubblesSupported = supportsAppBubbles(),
+        )
+
+    fun openDesktopDeveloperOptions(): Boolean =
+        start(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+
+    fun launchDesktopTarget(
+        target: LauncherTarget,
+        mode: DesktopAppLaunchMode,
+        placement: DesktopWindowPlacement = DesktopWindowPlacement.STANDARD,
+    ): Boolean = desktopAppLauncher.launch(
+        target = target,
+        mode = mode,
+        placement = placement,
+        launchNormally = ::launchLauncherTarget,
+    )
+
+    fun launchDesktopAppGridSlot(
+        slot: AppGridSlot,
+        mode: DesktopAppLaunchMode,
+        openDrawer: () -> Unit,
+    ): Boolean {
+        val actionTarget = quickAppBuiltIns.targetForSlot(slot)
+        if (actionTarget == null) {
+            launchAppGridSlot(slot = slot, assignedTarget = null, openDrawer = openDrawer)
+            return true
+        }
+        return desktopAppLauncher.launch(
+            target = actionTarget,
+            mode = mode,
+            placement = DesktopWindowPlacement.STANDARD,
+            launchNormally = {
+                // Preserve the exact default-slot behavior. In particular, EVENT creates an event;
+                // the separately assignable Quick Apps Calendar action opens the calendar app.
+                launchAppGridSlot(slot = slot, assignedTarget = null, openDrawer = openDrawer)
+                true
+            },
+        )
+    }
+
+    fun openDesktopAllAppsPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.allAppsIntent(context),
+        DesktopPanelDestination.ALL_APPS.boundsKind,
+    )
+
+    fun openDesktopWidgetsPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.widgetsIntent(context),
+        DesktopPanelDestination.WIDGETS.boundsKind,
+    )
+
+    fun openDesktopMagicBoxPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.magicBoxIntent(context),
+        DesktopPanelDestination.MAGIC_BOX.boundsKind,
+    )
+
+    fun openDesktopConversationsPanel(): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.conversationsIntent(context),
+        DesktopPanelDestination.CONVERSATIONS.boundsKind,
+    )
+
+    fun openDesktopFolderPanel(slot: AppGridSlot): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.folderIntent(context, slot),
+        DesktopPanelDestination.FOLDER.boundsKind,
+    )
+
+    fun openDesktopFolderEditPanel(slot: AppGridSlot): Boolean = desktopAppLauncher.launchPanel(
+        DesktopPanelActivity.folderIntent(
+            context = context,
+            slot = slot,
+            mode = DesktopDockSlotPanelMode.EDIT,
+        ),
+        DesktopPanelBoundsKind.FOLDER_MANAGE,
+    )
+
     fun launchLauncherSelection(selectionKey: String): Boolean =
         launchLauncherTarget(resolveLauncherSelection(selectionKey))
 
@@ -546,8 +666,12 @@ class DeviceActions(private val context: Context) {
 
     fun chooseMessagingApp(body: String): Boolean = messagingActions.chooseMessagingApp(body)
 
-    internal fun sendSmsDirect(phone: String, body: String): DirectSmsResult {
-        return directSmsSender.send(phone, body)
+    internal fun sendSmsDirect(
+        phone: String,
+        body: String,
+        onSentResult: (DirectSmsSentResult) -> Unit,
+    ): DirectSmsResult {
+        return directSmsSender.send(phone, body, onSentResult)
     }
 
     @Suppress("DEPRECATION")
@@ -778,12 +902,15 @@ class DeviceActions(private val context: Context) {
         ConversationNotificationStore.notificationAccessSettingsIntent(),
     )
 
-    fun expandNotificationShade() {
-        runCatching {
-            val statusBar = context.getSystemService("statusbar")
-            statusBar.javaClass.getMethod("expandNotificationsPanel").invoke(statusBar)
-        }
-    }
+    fun expandNotificationShade(): Boolean = expandStatusBarPanel("expandNotificationsPanel")
+
+    fun expandSystemControlPanel(): Boolean = expandStatusBarPanel("expandSettingsPanel")
+
+    private fun expandStatusBarPanel(methodName: String): Boolean = runCatching {
+        val statusBar = context.getSystemService("statusbar")
+        statusBar.javaClass.getMethod(methodName).invoke(statusBar)
+        true
+    }.getOrDefault(false)
 
     private fun canResolve(intent: Intent): Boolean = intent.resolveActivity(context.packageManager) != null
 

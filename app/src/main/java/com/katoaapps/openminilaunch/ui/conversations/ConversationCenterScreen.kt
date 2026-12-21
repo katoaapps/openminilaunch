@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
@@ -133,6 +135,17 @@ internal fun ConversationCenterScreen(
         favorites = favoriteContacts,
         refreshKey = favoriteMutationRevision to shortcutsRevision,
     )
+    LaunchedEffect(
+        demoModeEnabled,
+        messageAssociations.resolved,
+        messageAssociations.favoriteIdByMessageId,
+    ) {
+        if (!demoModeEnabled && messageAssociations.resolved) {
+            ConversationNotificationStore.updateFavoriteConversationIds(
+                messageAssociations.favoriteIdByMessageId.keys,
+            )
+        }
+    }
     val favoriteMatches = remember(
         messages,
         favoriteContacts,
@@ -309,110 +322,120 @@ internal fun ConversationCenterScreen(
         selectedMessageId = null
     }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(Modifier.widthIn(max = Dimens.dp720).fillMaxWidth().fillMaxHeight()) {
-            if (selectedMessage != null) {
-                MessageWindow(
-                    message = selectedMessage,
-                    displayName = favoriteContactsByMessage[selectedMessage.id]
-                        ?.displayName
-                        ?: selectedMessage.name,
-                    favoriteContact = favoriteContactsByMessage[selectedMessage.id],
-                    actions = actions,
-                    shortcutsRevision = shortcutsRevision,
-                    pendingFavoriteShortcutKeys = pendingFavoriteShortcutKeys,
-                    linkedToFavorite = selectedMessage.id in
-                        messageAssociations.linkedAndroidFavoriteIdByMessageId,
-                    onAddToFavorites = ::addShortcutToFavorites,
-                    onLinkToFavorite = {
-                        messageAssociations.linkedAndroidFavoriteIdByMessageId[selectedMessage.id]
-                            ?.let(::openLinkedFavorite)
-                            ?: selectedMessage.launcherShortcutTarget(actions)?.let { shortcut ->
-                                shortcutToLink = shortcut
-                            }
-                    },
-                    goBack = { selectedMessageId = null },
-                    embedded = embedded,
-                    launcherKeyboardVisible = launcherKeyboardVisible,
-                    onKeyboardVisibilityChanged = { visible ->
-                        conversationKeyboardVisible = visible
-                    },
-                )
-            } else {
-                Column(
-                    Modifier.fillMaxSize().then(
-                        if (embedded) Modifier else Modifier.statusBarsPadding().navigationBarsPadding(),
-                    ),
-                ) {
-                    if (!embedded) PageHeader(stringResource(R.string.conversations), goBack)
-                    ConversationSectionTabs(
-                        selected = selectedSection,
-                        onSelected = { selectedSection = it },
-                        onSectionCenterChanged = { section, center ->
-                            if (section == ConversationSection.FAVORITES) {
-                                favoriteTabCenter = center
-                            }
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+        contentColor = MaterialTheme.colorScheme.onBackground,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(Modifier.widthIn(max = Dimens.dp720).fillMaxWidth().fillMaxHeight()) {
+                if (selectedMessage != null) {
+                    MessageWindow(
+                        message = selectedMessage,
+                        displayName = favoriteContactsByMessage[selectedMessage.id]
+                            ?.displayName
+                            ?: selectedMessage.name,
+                        favoriteContact = favoriteContactsByMessage[selectedMessage.id],
+                        actions = actions,
+                        shortcutsRevision = shortcutsRevision,
+                        pendingFavoriteShortcutKeys = pendingFavoriteShortcutKeys,
+                        linkedToFavorite = selectedMessage.id in
+                            messageAssociations.linkedAndroidFavoriteIdByMessageId,
+                        onAddToFavorites = ::addShortcutToFavorites,
+                        onLinkToFavorite = {
+                            messageAssociations.linkedAndroidFavoriteIdByMessageId[selectedMessage.id]
+                                ?.let(::openLinkedFavorite)
+                                ?: selectedMessage.launcherShortcutTarget(actions)?.let { shortcut ->
+                                    shortcutToLink = shortcut
+                                }
+                        },
+                        goBack = { selectedMessageId = null },
+                        embedded = embedded,
+                        launcherKeyboardVisible = launcherKeyboardVisible,
+                        onKeyboardVisibilityChanged = { visible ->
+                            conversationKeyboardVisible = visible
                         },
                     )
-                    when (selectedSection) {
-                        ConversationSection.FAVORITES -> FavoriteContactsPane(
-                            store = store,
-                            actions = actions,
-                            onComposeMessage = onComposeMessage,
-                            onComposeConversationMessage = onComposeConversationMessage,
-                            requestedAndroidContactId = requestedFavoriteContactId,
-                            requestedContactToken = requestedFavoriteContactToken,
-                            onRequestedContactHandled = {
-                                requestedFavoriteContactId = null
+                } else {
+                    Column(
+                        Modifier.fillMaxSize().then(
+                            if (embedded) {
+                                Modifier
+                            } else {
+                                Modifier.statusBarsPadding().navigationBarsPadding()
+                            },
+                        ),
+                    ) {
+                        if (!embedded) PageHeader(stringResource(R.string.conversations), goBack)
+                        ConversationSectionTabs(
+                            selected = selectedSection,
+                            onSelected = { selectedSection = it },
+                            onSectionCenterChanged = { section, center ->
+                                if (section == ConversationSection.FAVORITES) {
+                                    favoriteTabCenter = center
+                                }
                             },
                         )
-                        ConversationSection.SHORTCUTS -> ConversationShortcutsPane(
-                            store = store,
-                            actions = actions,
-                            favorites = favoriteContacts,
-                            shortcutsRevision = shortcutsRevision,
-                            pendingFavoriteShortcutKeys = pendingFavoriteShortcutKeys,
-                            onAddToFavorites = ::addShortcutToFavorites,
-                            onLinkToFavorite = { shortcut -> shortcutToLink = shortcut },
-                        )
-                        ConversationSection.MESSAGES -> when {
-                            !accessGranted && !demoModeEnabled -> {
-                                MessageAccessEmptyState { showAccessDisclosure = true }
-                            }
-                            messages.isEmpty() -> NoMessagesEmptyState()
-                            else -> MessageList(
-                                messages = orderedMessages,
-                                favoriteRowStyles = favoriteRowStyles,
-                                favoriteContacts = favoriteContactsByMessage,
-                                linkedAndroidFavoriteIds =
-                                    messageAssociations.linkedAndroidFavoriteIdByMessageId,
+                        when (selectedSection) {
+                            ConversationSection.FAVORITES -> FavoriteContactsPane(
+                                store = store,
                                 actions = actions,
-                                onMessage = { selectedMessageId = it.id },
+                                onComposeMessage = onComposeMessage,
+                                onComposeConversationMessage = onComposeConversationMessage,
+                                requestedAndroidContactId = requestedFavoriteContactId,
+                                requestedContactToken = requestedFavoriteContactToken,
+                                onRequestedContactHandled = {
+                                    requestedFavoriteContactId = null
+                                },
                             )
+                            ConversationSection.SHORTCUTS -> ConversationShortcutsPane(
+                                store = store,
+                                actions = actions,
+                                favorites = favoriteContacts,
+                                shortcutsRevision = shortcutsRevision,
+                                pendingFavoriteShortcutKeys = pendingFavoriteShortcutKeys,
+                                onAddToFavorites = ::addShortcutToFavorites,
+                                onLinkToFavorite = { shortcut -> shortcutToLink = shortcut },
+                            )
+                            ConversationSection.MESSAGES -> when {
+                                !accessGranted && !demoModeEnabled -> {
+                                    MessageAccessEmptyState { showAccessDisclosure = true }
+                                }
+                                messages.isEmpty() -> NoMessagesEmptyState()
+                                else -> MessageList(
+                                    messages = orderedMessages,
+                                    favoriteRowStyles = favoriteRowStyles,
+                                    favoriteContacts = favoriteContactsByMessage,
+                                    linkedAndroidFavoriteIds =
+                                        messageAssociations.linkedAndroidFavoriteIdByMessageId,
+                                    actions = actions,
+                                    onMessage = { selectedMessageId = it.id },
+                                )
+                            }
                         }
                     }
                 }
             }
-        }
-        favoriteShortcutFlight?.takeIf { favoriteShortcutFlightActive }?.let { flight ->
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
-                FavoriteShortcutFlightChip(
-                    shortcut = flight.shortcut,
-                    actions = actions,
-                    shortcutsRevision = shortcutsRevision,
-                    progress = favoriteShortcutFlightProgress,
-                    start = flight.start,
-                    destination = favoriteTabCenter,
+            favoriteShortcutFlight?.takeIf { favoriteShortcutFlightActive }?.let { flight ->
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+                    FavoriteShortcutFlightChip(
+                        shortcut = flight.shortcut,
+                        actions = actions,
+                        shortcutsRevision = shortcutsRevision,
+                        progress = favoriteShortcutFlightProgress,
+                        start = flight.start,
+                        destination = favoriteTabCenter,
+                    )
+                }
+            }
+            if (showFeatureTour && hostActive) {
+                ConversationTourPreview(
+                    step = activeTourStep,
+                    registry = conversationTourRegistry,
+                    embedded = embedded,
+                    goBack = goBack,
                 )
             }
-        }
-        if (showFeatureTour && hostActive) {
-            ConversationTourPreview(
-                step = activeTourStep,
-                registry = conversationTourRegistry,
-                embedded = embedded,
-                goBack = goBack,
-            )
         }
     }
 

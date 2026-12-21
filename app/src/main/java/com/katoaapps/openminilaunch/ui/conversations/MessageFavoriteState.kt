@@ -24,11 +24,22 @@ import kotlinx.coroutines.withContext
 internal data class MessageContactAssociationState(
     val favoriteIdByMessageId: Map<String, FavoriteContactId>,
     val linkedAndroidFavoriteIdByMessageId: Map<String, FavoriteContactId.Android>,
+    val resolved: Boolean,
+)
+
+internal data class MessageFavoriteIdState(
+    val favoriteIdByMessageId: Map<String, FavoriteContactId>,
+    val resolved: Boolean,
 )
 
 private data class PersistedMessageFavoriteResolution(
     val favoriteId: FavoriteContactId,
     val linkedAndroidClient: Boolean,
+)
+
+private data class PersistedMessageFavoriteResolutionState(
+    val resolutions: Map<String, PersistedMessageFavoriteResolution> = emptyMap(),
+    val resolved: Boolean = false,
 )
 
 /** Resolves favorite ownership without crossing app or profile provider boundaries. */
@@ -37,32 +48,40 @@ internal fun rememberMessageFavoriteIds(
     messages: List<NotificationConversation>,
     favorites: List<FavoriteContact>,
     refreshKey: Any?,
-): Map<String, FavoriteContactId> = rememberMessageFavoriteResolutions(
-    messages = messages,
-    favorites = favorites,
-    refreshKey = refreshKey,
-).mapValues { (_, resolution) -> resolution.favoriteId }
+): MessageFavoriteIdState {
+    val state = rememberMessageFavoriteResolutions(
+        messages = messages,
+        favorites = favorites,
+        refreshKey = refreshKey,
+    )
+    return MessageFavoriteIdState(
+        favoriteIdByMessageId = state.resolutions.mapValues { (_, resolution) ->
+            resolution.favoriteId
+        },
+        resolved = state.resolved,
+    )
+}
 
 @Composable
 private fun rememberMessageFavoriteResolutions(
     messages: List<NotificationConversation>,
     favorites: List<FavoriteContact>,
     refreshKey: Any?,
-): Map<String, PersistedMessageFavoriteResolution> {
+): PersistedMessageFavoriteResolutionState {
     val context = LocalContext.current
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
     val routeRevision by favoriteRoutes.revision.collectAsState()
     val defaultSmsPackage = Telephony.Sms.getDefaultSmsPackage(context)
     val matches by produceState(
-        initialValue = emptyMap(),
+        initialValue = PersistedMessageFavoriteResolutionState(),
         messages,
         favorites,
         refreshKey,
         routeRevision,
         defaultSmsPackage,
     ) {
-        value = withContext(Dispatchers.IO) {
+        val resolutions = withContext(Dispatchers.IO) {
             messages.mapNotNull { message ->
                 val shortcut = message.exactMessageShortcut()
                 val linkedAndroidFavoriteId = shortcut?.let { exactShortcut ->
@@ -101,6 +120,10 @@ private fun rememberMessageFavoriteResolutions(
                 }
             }.toMap()
         }
+        value = PersistedMessageFavoriteResolutionState(
+            resolutions = resolutions,
+            resolved = true,
+        )
     }
     return matches
 }
@@ -117,11 +140,11 @@ internal fun rememberMessageContactAssociationState(
         favorites = favorites,
         refreshKey = refreshKey,
     )
-    val favoriteIds = remember(resolutions) {
-        resolutions.mapValues { (_, resolution) -> resolution.favoriteId }
+    val favoriteIds = remember(resolutions.resolutions) {
+        resolutions.resolutions.mapValues { (_, resolution) -> resolution.favoriteId }
     }
-    val linkedAndroidFavoriteIds = remember(resolutions) {
-        resolutions.asSequence()
+    val linkedAndroidFavoriteIds = remember(resolutions.resolutions) {
+        resolutions.resolutions.asSequence()
             .filter { (_, resolution) -> resolution.linkedAndroidClient }
             .mapNotNull { (messageId, resolution) ->
                 (resolution.favoriteId as? FavoriteContactId.Android)?.let { messageId to it }
@@ -131,6 +154,7 @@ internal fun rememberMessageContactAssociationState(
     return MessageContactAssociationState(
         favoriteIdByMessageId = favoriteIds,
         linkedAndroidFavoriteIdByMessageId = linkedAndroidFavoriteIds,
+        resolved = resolutions.resolved,
     )
 }
 

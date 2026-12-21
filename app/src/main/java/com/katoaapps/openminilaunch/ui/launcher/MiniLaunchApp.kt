@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -49,7 +50,7 @@ import com.katoaapps.openminilaunch.ui.launcher.layout.LauncherHomePager
 import com.katoaapps.openminilaunch.ui.launcher.layout.launcherPagerIndex
 import com.katoaapps.openminilaunch.ui.launcher.layout.pairForFocusedPage
 import com.katoaapps.openminilaunch.ui.launcher.layout.visibleLauncherPages
-import com.katoaapps.openminilaunch.ui.magic.rememberMagicBoxSessionState
+import com.katoaapps.openminilaunch.ui.magic.rememberLauncherMagicBoxSessionState
 import com.katoaapps.openminilaunch.ui.magic.AssistantActivity
 import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import com.katoaapps.minklauncher.todos.presentation.TodoBoardRoute
@@ -96,6 +97,7 @@ internal fun MiniLaunchApp(
     closeWorkspace: () -> Unit,
     onWorkspaceScreenChanged: (Screen) -> Unit,
 ) {
+    val configuration = LocalConfiguration.current
     var screen by rememberSaveable {
         mutableStateOf(workspaceRequest?.screen ?: Screen.HOME)
     }
@@ -134,7 +136,7 @@ internal fun MiniLaunchApp(
     var repeatSetupOnly by rememberSaveable { mutableStateOf(false) }
     var quickDrawerTourRequestToken by rememberSaveable { mutableStateOf(0L) }
     var conversationTourRequestToken by rememberSaveable { mutableStateOf(0L) }
-    val homeMagicBoxSessionState = rememberMagicBoxSessionState()
+    val homeMagicBoxSessionState = rememberLauncherMagicBoxSessionState()
     val homeTourTargetRegistry = rememberHomeTourTargetRegistry()
     val minkSpacePresentation = rememberMinkSpacePresentationState()
     var animateHomeEntrance by remember { mutableStateOf(false) }
@@ -484,7 +486,7 @@ internal fun MiniLaunchApp(
                             screen = Screen.SETTINGS
                         },
                     )
-                    Screen.CONVERSATIONS -> FontAppearanceTheme(store) {
+                    Screen.CONVERSATIONS -> FontAppearanceTheme(store, applyFontColor = true) {
                         ConversationCenterScreen(
                             store = store,
                             actions = actions,
@@ -560,7 +562,9 @@ internal fun MiniLaunchApp(
         if (showHomeFeatureTour && !showTutorial && !showUpdateNotice) {
             HomeFeatureTour(
                 registry = homeTourTargetRegistry,
-                layoutStyle = store.homeLayoutStyle,
+                layoutStyle = store.homeLayoutStyleForWindow(
+                    configuration.smallestScreenWidthDp,
+                ),
                 onComplete = {
                     store.markUpdateSeen(HOME_FEATURE_TOUR_ID)
                     showHomeFeatureTour = false

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">অ্যাপ খোলার উপায়…</string>
+    <string name="desktop_app_launch_window">উইন্ডোতে অ্যাপ খুলুন</string>
+    <string name="desktop_app_launch_bubble">অ্যাপ বাবলে অ্যাপ খুলুন</string>
+    <string name="desktop_app_launch_full_screen">পূর্ণ স্ক্রিনে অ্যাপ খুলুন</string>
+    <string name="desktop_window_capability_title">অ্যাপ উইন্ডো সমর্থন</string>
+    <string name="desktop_window_capability_ready">প্রস্তুত। Android ফ্রি-ফর্ম উইন্ডো সমর্থনের কথা জানাচ্ছে।</string>
+    <string name="desktop_window_capability_reveal_developer_options">ডেভেলপার অপশন লুকানো আছে। সিস্টেম সেটিংস খুলে “বিল্ড নম্বর” খুঁজুন এবং সেটিতে ৭ বার ট্যাপ করুন। অ্যাপ উইন্ডো সেটআপ চালিয়ে যেতে Mink-এ ফিরে আসুন।</string>
+    <string name="desktop_window_capability_setup_required">এই ডিভাইসে ডিফল্টভাবে অ্যাপ উইন্ডো সমর্থিত নয়। Developer options-এ “Enable freeform windows” চালু করুন; সাধারণ রিসাইজিং বিকল্প যথেষ্ট নয়। এই নির্দিষ্ট বিকল্পটি না থাকলে অ্যাপ বাবল বা পূর্ণ স্ক্রিন ব্যবহার করুন।</string>
+    <string name="desktop_window_capability_unavailable">এই ডিভাইসে উপলভ্য নয়। এর বদলে অ্যাপ বাবল বা পূর্ণ স্ক্রিন ব্যবহার করুন।</string>
+    <string name="open_launcher_settings">লঞ্চার সেটিংস খুলুন</string>
+    <string name="open_system_settings">সিস্টেম সেটিংস খুলুন</string>
+    <string name="desktop_window_position">উইন্ডোর অবস্থান</string>
+    <string name="desktop_window_standard">স্ট্যান্ডার্ড</string>
+    <string name="desktop_window_left">বাম পাশে খুলুন</string>
+    <string name="desktop_window_right">ডান পাশে খুলুন</string>
+    <string name="desktop_window_center">মাঝখানে খুলুন</string>
+    <string name="desktop_window_upper_center">উপরের মাঝখানে খুলুন</string>
+    <string name="desktop_window_bottom_center">নিচের মাঝখানে খুলুন</string>
+    <string name="edit_dock_item">ডক আইটেম সম্পাদনা করুন</string>
+</resources>

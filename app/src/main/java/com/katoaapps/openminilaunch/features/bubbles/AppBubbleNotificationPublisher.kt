@@ -17,6 +17,7 @@ import android.graphics.drawable.Icon
 import android.os.Build
 import android.util.Log
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.core.graphics.drawable.toBitmap
 
 /** Creates the dynamic shortcut and notification required by Android's bubble API. */
@@ -45,7 +46,11 @@ internal class AppBubbleNotificationPublisher(context: Context) {
         notificationManager.getNotificationChannel(CHANNEL_ID)?.canBubble() == true
 
     @RequiresApi(Build.VERSION_CODES.R)
-    fun publish(target: LauncherAppTarget): Boolean {
+    fun publish(
+        target: LauncherAppTarget,
+        onPublicationRejected: (() -> Unit)?,
+        @StringRes rejectionMessageRes: Int,
+    ): Boolean {
         val shortcutId = shortcutId(target)
         val bubbleIcon = targetIcon(target)
         val hostIntent = AppBubbleHostActivity.intentFor(appContext, target)
@@ -61,7 +66,9 @@ internal class AppBubbleNotificationPublisher(context: Context) {
             notificationId = NOTIFICATION_ID,
             onRejected = {
                 notificationManager.cancel(notificationTag, NOTIFICATION_ID)
+                onPublicationRejected?.invoke()
             },
+            rejectionMessageRes = rejectionMessageRes,
         )
         return true
     }

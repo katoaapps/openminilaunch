@@ -27,6 +27,7 @@ import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.smartComposeRouteRuntime
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsRepository
+import com.katoaapps.openminilaunch.features.contacts.FavoriteAndroidContactsLoadResult
 import com.katoaapps.openminilaunch.features.contacts.AndroidFavoriteMessagingContactSnapshot
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactCatalog
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
@@ -346,7 +347,14 @@ private fun FavoriteContactsContent(
             withContext(Dispatchers.IO) {
                 if (repository == null) return@withContext emptyList()
                 runCatching {
-                    val favorites = repository.favorites()
+                    val favorites = when (val result = repository.loadFavorites()) {
+                        is FavoriteAndroidContactsLoadResult.Available -> result.contacts.also {
+                            routeStore.reconcileAndroidFavoriteOwners(
+                                it.mapTo(mutableSetOf()) { contact -> contact.id },
+                            )
+                        }
+                        FavoriteAndroidContactsLoadResult.Unavailable -> emptyList()
+                    }
                     val candidates = repository.portableIdentityCandidates()
                     store.favoriteAndroidAttentionReconciler.reconcilePending { candidates }
                     store.favoriteAndroidMessagingReconciler.reconcilePending(
@@ -733,13 +741,21 @@ private fun FavoriteContactsContent(
             },
             onMessagingClientMapping = { mapping ->
                 endpointFingerprint?.let { fingerprint ->
-                    routeStore.updateMessagingClients(
+                    val saved = routeStore.updateMessagingClients(
                         contactId = contact.id,
                         endpointFingerprint = fingerprint,
                         mapping = mapping,
                         reservedShortcutKeys = topLevelFavoriteShortcutKeys,
                     )
-                    routeRevision++
+                    if (saved) {
+                        routeRevision++
+                    } else {
+                        Toast.makeText(
+                            context,
+                            R.string.favorite_messaging_preference_save_failed,
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
                 }
             },
             onOpenMessagingShortcut = { client ->
