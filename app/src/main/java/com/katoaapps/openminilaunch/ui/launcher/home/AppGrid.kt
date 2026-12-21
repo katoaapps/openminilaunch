@@ -93,7 +93,8 @@ internal fun AppGrid(
                         demoModeEnabled = demoModeEnabled,
                     )
                     val isDemoFolder = demoModeEnabled && slot == AppGridSlot.EXTRA
-                    val hasFolder = resolved.folder != null || isDemoFolder
+                    val folderToOpen = resolved.contents.folderToOpen
+                    val hasFolder = folderToOpen != null || isDemoFolder
                     val interactionModifier = Modifier.combinedClickable(
                         onClick = {
                             performAppGridSlotActivation(
@@ -134,7 +135,7 @@ internal fun AppGrid(
                                 )
                                 .clip(RoundedCornerShape(if (compact) Dimens.dp14 else Dimens.dp18))
                                 .background(
-                                    if (resolved.folder != null) Color.Transparent
+                                    if (folderToOpen != null) Color.Transparent
                                     else itemContainerColor,
                                 )
                                 .minkAppGridSwipeUp(onSwipeUp)
@@ -161,7 +162,7 @@ internal fun AppGrid(
                                         if (compact) Dimens.dp42 else Dimens.dp48,
                                     ),
                                     defaultIconSize = if (compact) Dimens.dp24 else Dimens.dp28,
-                                    folderBackgroundColor = resolved.folder?.backgroundColor(
+                                    folderBackgroundColor = folderToOpen?.backgroundColor(
                                         defaultColor = itemContainerColor,
                                         themeColor = MaterialTheme.colorScheme.primaryContainer,
                                     ) ?: itemContainerColor,

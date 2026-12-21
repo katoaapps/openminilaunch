@@ -104,7 +104,7 @@ internal data class PrunedAppGridTargets(
     val folders: List<AppFolderConfig>,
 )
 
-/** Removes matching live-install targets and collapses folders that no longer need a container. */
+/** Removes matching live-install targets without discarding a nonempty folder's metadata. */
 internal fun pruneAppGridTargets(
     assignments: Map<AppGridSlot, AppGridAssignment>,
     folders: List<AppFolderConfig>,
@@ -122,23 +122,9 @@ internal fun pruneAppGridTargets(
                 is AppGridAssignment.Folder -> {
                     val folder = foldersById[assignment.folderId] ?: return@forEach
                     val retainedTargets = folder.orderedTargetKeys.filterNot(shouldRemove)
-                    when {
-                        folder.retainAsContainer -> {
-                            val retainedFolder = folder.copy(orderedTargetKeys = retainedTargets)
-                            retainedFolders[retainedFolder.id] = retainedFolder
-                            put(slot, AppGridAssignment.Folder(retainedFolder.id))
-                        }
-                        retainedTargets.isEmpty() -> Unit
-                        retainedTargets.size == 1 -> put(
-                            slot,
-                            AppGridAssignment.Target(retainedTargets.single()),
-                        )
-                        else -> {
-                            val retainedFolder = folder.copy(orderedTargetKeys = retainedTargets)
-                            retainedFolders[retainedFolder.id] = retainedFolder
-                            put(slot, AppGridAssignment.Folder(retainedFolder.id))
-                        }
-                    }
+                    val retainedFolder = folder.withRetainedTargets(retainedTargets) ?: return@forEach
+                    retainedFolders[retainedFolder.id] = retainedFolder
+                    put(slot, assignment)
                 }
             }
         }

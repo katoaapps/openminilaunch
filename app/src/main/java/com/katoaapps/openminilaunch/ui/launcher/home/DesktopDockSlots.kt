@@ -83,7 +83,7 @@ internal fun DesktopDockSlots(
                 animationSpec = tween(durationMillis = DesktopActionScaleDurationMillis),
                 label = "${resolved.label} dock scale",
             )
-            val itemBackground = resolved.folder?.backgroundColor(
+            val itemBackground = resolved.contents.folderToOpen?.backgroundColor(
                 defaultColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 themeColor = MaterialTheme.colorScheme.primaryContainer,
             ) ?: MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = .72f)
@@ -99,7 +99,7 @@ internal fun DesktopDockSlots(
                     .background(itemBackground)
                     .semantics {
                         contentDescription = resolved.label
-                        if (resolved.folder != null || resolved.assignedTarget != null) {
+                        if (resolved.contents.savedFolder != null || resolved.assignedTarget != null) {
                             selected = dockSlotPanelActive
                         }
                     }
@@ -157,7 +157,8 @@ internal fun DesktopDockSlots(
                         },
                         onLongClick = {
                             val assignedTarget = resolved.assignedTarget
-                            if (!demoModeEnabled && resolved.folder == null && assignedTarget != null) {
+                            val savedFolder = resolved.contents.savedFolder
+                            if (!demoModeEnabled && savedFolder == null && assignedTarget != null) {
                                 toggleDesktopDockSlotPanel(
                                     closeIfActive = {
                                         DesktopPanelSession.closeIfActive(
@@ -173,7 +174,7 @@ internal fun DesktopDockSlots(
                                         interactionState.managingSlot = slot
                                     },
                                 )
-                            } else if (!demoModeEnabled && resolved.folder != null) {
+                            } else if (!demoModeEnabled && savedFolder != null) {
                                 openDesktopPanelOrFallback(
                                     openPanel = {
                                         actions.openDesktopFolderEditPanel(resolved.slot)

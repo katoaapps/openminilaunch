@@ -23,10 +23,32 @@ import com.katoaapps.openminilaunch.ui.appgrid.AppGridSelectionDialog
 import com.katoaapps.openminilaunch.ui.appgrid.UnavailableLauncherTargetDialog
 import com.katoaapps.openminilaunch.ui.appgrid.displayLabel
 
+/** Tap presentation is separate from the saved folder used by editors and Classic pages. */
+internal data class AppGridSlotContents(
+    val targetKey: String? = null,
+    val savedFolder: AppFolderConfig? = null,
+) {
+    val folderToOpen: AppFolderConfig?
+        get() = savedFolder?.takeIf { targetKey == null }
+}
+
+internal fun AppGridAssignment.resolveSlotContents(
+    folderById: (String) -> AppFolderConfig?,
+): AppGridSlotContents = when (this) {
+    AppGridAssignment.DefaultAction -> AppGridSlotContents()
+    is AppGridAssignment.Target -> AppGridSlotContents(targetKey = selectionKey)
+    is AppGridAssignment.Folder -> {
+        val folder = folderById(folderId)
+        AppGridSlotContents(
+            targetKey = folder?.orderedTargetKeys?.singleOrNull(),
+            savedFolder = folder,
+        )
+    }
+}
+
 internal data class ResolvedAppGridSlot(
     val slot: AppGridSlot,
-    val folder: AppFolderConfig?,
-    val assignedTargetKey: String?,
+    val contents: AppGridSlotContents,
     val assignedTarget: LauncherTarget?,
     val hasAssignedTarget: Boolean,
     val pausedTargetPackage: String?,
@@ -43,14 +65,14 @@ internal data class AppGridSlotAvailability(
 
 internal fun resolveAppGridSlotAvailability(
     demoModeEnabled: Boolean,
-    hasFolder: Boolean,
+    opensFolder: Boolean,
     assignedTargetPackage: String?,
     assignedTargetAvailable: Boolean?,
     assignedTargetPaused: Boolean?,
     defaultTargetPackage: String?,
     defaultTargetPaused: Boolean,
 ): AppGridSlotAvailability {
-    if (demoModeEnabled || hasFolder) {
+    if (demoModeEnabled || opensFolder) {
         return AppGridSlotAvailability(
             pausedTargetPackage = null,
             appUnavailable = false,
@@ -80,21 +102,18 @@ internal fun rememberResolvedAppGridSlot(
     } else {
         store.appGridAssignment(slot)
     }
-    val folder = (assignment as? AppGridAssignment.Folder)?.let {
-        store.appFolder(it.folderId)
-    }
-    val assignedTargetKey = if (demoModeEnabled) null else store.appGridTargetKey(slot)
+    val contents = assignment.resolveSlotContents(store::appFolder)
     val assignedTarget = remember(
-        assignedTargetKey,
+        contents.targetKey,
         launcherAppsRevision,
         launcherShortcutsRevision,
     ) {
-        assignedTargetKey?.let(actions::resolveLauncherSelection)
+        contents.targetKey?.let(actions::resolveLauncherSelection)
     }
     val defaultTargetPackage = actions.appGridSlotTargetPackage(slot, null)
     val availability = resolveAppGridSlotAvailability(
         demoModeEnabled = demoModeEnabled,
-        hasFolder = folder != null,
+        opensFolder = contents.folderToOpen != null,
         assignedTargetPackage = assignedTarget?.packageName,
         assignedTargetAvailable = assignedTarget?.isAvailable,
         assignedTargetPaused = assignedTarget?.let(appAccessState::isPaused),
@@ -104,8 +123,7 @@ internal fun rememberResolvedAppGridSlot(
 
     return ResolvedAppGridSlot(
         slot = slot,
-        folder = folder,
-        assignedTargetKey = assignedTargetKey,
+        contents = contents,
         assignedTarget = assignedTarget,
         hasAssignedTarget = slot in configurableAppGridSlots && assignedTarget != null,
         pausedTargetPackage = availability.pausedTargetPackage,
@@ -121,6 +139,7 @@ internal sealed interface AppGridSlotActivation {
     data object OpenFolder : AppGridSlotActivation
     data object EditSelection : AppGridSlotActivation
     data object LaunchDefault : AppGridSlotActivation
+    data class LaunchTarget(val target: LauncherTarget) : AppGridSlotActivation
     data class ShowUnavailable(val target: LauncherTarget) : AppGridSlotActivation
     data class ShowPaused(val packageName: String) : AppGridSlotActivation
 }
@@ -130,14 +149,17 @@ internal fun ResolvedAppGridSlot.activation(
 ): AppGridSlotActivation = when {
     demoModeEnabled && slot == AppGridSlot.DRAWER -> AppGridSlotActivation.OpenDrawer
     demoModeEnabled -> AppGridSlotActivation.None
-    folder != null -> AppGridSlotActivation.OpenFolder
+    contents.folderToOpen != null -> AppGridSlotActivation.OpenFolder
     appUnavailable && assignedTarget != null -> {
         AppGridSlotActivation.ShowUnavailable(assignedTarget)
     }
     appPaused && pausedTargetPackage != null -> {
         AppGridSlotActivation.ShowPaused(pausedTargetPackage)
     }
-    slot == AppGridSlot.EXTRA && assignedTargetKey == null -> {
+    assignedTarget != null && slot != AppGridSlot.DRAWER -> {
+        AppGridSlotActivation.LaunchTarget(assignedTarget)
+    }
+    slot == AppGridSlot.EXTRA && contents.targetKey == null -> {
         AppGridSlotActivation.EditSelection
     }
     else -> AppGridSlotActivation.LaunchDefault
@@ -190,20 +212,18 @@ internal fun performAppGridSlotActivation(
         AppGridSlotActivation.EditSelection -> {
             interactionState.editingSelectionSlot = resolvedSlot.slot
         }
+        is AppGridSlotActivation.LaunchTarget -> {
+            launchTarget?.invoke(activation.target) ?: actions.launchLauncherTarget(activation.target)
+        }
         AppGridSlotActivation.LaunchDefault -> {
-            val assignedTarget = resolvedSlot.assignedTarget
-            if (assignedTarget != null && resolvedSlot.slot != AppGridSlot.DRAWER) {
-                launchTarget?.invoke(assignedTarget) ?: actions.launchLauncherTarget(assignedTarget)
+            if (launchDefaultSlot == null) {
+                actions.launchAppGridSlot(
+                    slot = resolvedSlot.slot,
+                    assignedTarget = resolvedSlot.contents.targetKey,
+                    openDrawer = openDrawer,
+                )
             } else {
-                if (launchDefaultSlot == null) {
-                    actions.launchAppGridSlot(
-                        slot = resolvedSlot.slot,
-                        assignedTarget = resolvedSlot.assignedTargetKey,
-                        openDrawer = openDrawer,
-                    )
-                } else {
-                    launchDefaultSlot(resolvedSlot.slot)
-                }
+                launchDefaultSlot(resolvedSlot.slot)
             }
         }
         is AppGridSlotActivation.ShowPaused -> onPausedApp(activation.packageName)

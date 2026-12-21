@@ -16,15 +16,32 @@ class AppGridTargetPruningTest {
         assertEquals(emptyList<AppFolderConfig>(), result.folders)
     }
 
-    @Test fun twoItemFolderCollapsesToRemainingTarget() {
-        val folder = AppFolderConfig(FOLDER_ID, orderedTargetKeys = listOf(TARGET_ONE, TARGET_TWO))
+    @Test fun twoItemFolderKeepsItsMetadataWithOneRemainingTarget() {
+        val folder = AppFolderConfig(
+            FOLDER_ID,
+            customName = "My apps",
+            orderedTargetKeys = listOf(TARGET_ONE, TARGET_TWO),
+            colorMode = AppFolderColorMode.CUSTOM,
+            colorArgb = 0xFF123456.toInt(),
+        )
         val result = pruneAppGridTargets(
             assignments = mapOf(AppGridSlot.NOTE to AppGridAssignment.Folder(FOLDER_ID)),
             folders = listOf(folder),
             shouldRemove = { it == TARGET_ONE },
         )
 
-        assertEquals(AppGridAssignment.Target(TARGET_TWO), result.assignments[AppGridSlot.NOTE])
+        assertEquals(AppGridAssignment.Folder(FOLDER_ID), result.assignments[AppGridSlot.NOTE])
+        assertEquals(listOf(folder.copy(orderedTargetKeys = listOf(TARGET_TWO))), result.folders)
+    }
+
+    @Test fun ordinaryFolderReturnsSlotToDefaultAfterItsLastTargetIsRemoved() {
+        val result = pruneAppGridTargets(
+            assignments = mapOf(AppGridSlot.NOTE to AppGridAssignment.Folder(FOLDER_ID)),
+            folders = listOf(AppFolderConfig(FOLDER_ID, orderedTargetKeys = listOf(TARGET_ONE))),
+            shouldRemove = { it == TARGET_ONE },
+        )
+
+        assertFalse(AppGridSlot.NOTE in result.assignments)
         assertEquals(emptyList<AppFolderConfig>(), result.folders)
     }
 
