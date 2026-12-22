@@ -5,14 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SystemUpdateAlt
@@ -28,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,9 +57,7 @@ internal fun HomeHeader(
 ) {
     val context = LocalContext.current
     val headerContentColor = launcherBackgroundContentColor(store, header = true)
-    val density = LocalDensity.current
     val verticalPadding = if (qwertyHome) Dimens.dp0 else Dimens.dp8
-    val groupGap = Dimens.dp6
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides actionSize) {
         val conversations = ConversationNotificationStore.currentConversations(
             useDemoData = store.demoModeEnabled,
@@ -99,13 +91,12 @@ internal fun HomeHeader(
         CutoutAwareHomeHeaderLayout(
             modifier = Modifier
                 .fillMaxWidth()
-                .windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+                .homeHeaderStatusBarPadding()
                 .homeTourTarget(HomeTourTarget.HEADER),
-            horizontalPaddingPx = with(density) { horizontalPadding.roundToPx() },
-            verticalPaddingPx = with(density) { verticalPadding.roundToPx() },
-            rowHeightPx = with(density) { actionSize.roundToPx() },
-            minimumFlexibleWidthPx = with(density) { Dimens.dp64.roundToPx() },
-            groupGapPx = with(density) { groupGap.roundToPx() },
+            horizontalPadding = horizontalPadding,
+            verticalPadding = verticalPadding,
+            rowHeight = actionSize,
+            groupGap = Dimens.dp6,
             followHorizontalWindowOffset = followHorizontalWindowOffset,
             leadingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {

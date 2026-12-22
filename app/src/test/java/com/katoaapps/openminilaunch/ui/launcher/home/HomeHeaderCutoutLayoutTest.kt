@@ -70,10 +70,36 @@ class HomeHeaderCutoutLayoutTest {
         )
 
         assertEquals(92, plan.heightPx)
+        assertEquals(22, plan.contentTopPx)
         assertEquals(112, plan.dateLeftPx)
         assertEquals(180, plan.dateMaxWidthPx)
         assertEquals(512, plan.timeLeftPx)
         assertEquals(80, plan.timeMaxWidthPx)
+    }
+
+    @Test
+    fun desktopHeaderStaysOnOneRowWithABroadLeadingGroupAndCameraAtTheEdge() {
+        val plan = planHomeHeaderAroundCutout(
+            containerWidthPx = 1024,
+            contentStartPx = 16,
+            contentEndPx = 1008,
+            rowHeightPx = 40,
+            verticalPaddingPx = 6,
+            measuredLeadingWidthPx = 144,
+            minimumFlexibleWidthPx = 64,
+            naturalDateWidthPx = 128,
+            naturalTimeWidthPx = 64,
+            measuredTrailingWidthPx = 84,
+            groupGapPx = 4,
+            cutouts = listOf(IntRect(0, 0, 92, 48)),
+        )
+
+        assertEquals(52, plan.heightPx)
+        assertEquals(6, plan.contentTopPx)
+        assertEquals(96, plan.leadingLeftPx)
+        assertEquals(128, plan.dateMaxWidthPx)
+        assertEquals(64, plan.timeMaxWidthPx)
+        assertEquals(924, plan.trailingLeftPx)
     }
 
     @Test
