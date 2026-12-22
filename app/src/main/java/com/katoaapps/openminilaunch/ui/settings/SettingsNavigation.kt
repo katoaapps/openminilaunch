@@ -1,6 +1,7 @@
 package com.katoaapps.openminilaunch.ui.settings
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.staticCompositionLocalOf
 
 internal enum class SettingsDestination {
@@ -104,6 +105,20 @@ internal fun selectSettingsSection(
         stack.take(existingRootIndex + 1)
     } else {
         stack + sectionRoot
+    }
+}
+
+// A local function reference can compare equal even when it captures a different stack.
+// Use a lambda so the tabs replace their remembered click handler when the entry stack changes.
+internal fun settingsSectionSelectionHandler(
+    stack: MutableState<List<SettingsRoute>>,
+    onNavigatingBackChanged: (Boolean) -> Unit,
+): (SettingsSection) -> Unit = { section ->
+    val current = stack.value
+    val updated = selectSettingsSection(current, section)
+    if (updated != current) {
+        onNavigatingBackChanged(updated.size < current.size)
+        stack.value = updated
     }
 }
 
