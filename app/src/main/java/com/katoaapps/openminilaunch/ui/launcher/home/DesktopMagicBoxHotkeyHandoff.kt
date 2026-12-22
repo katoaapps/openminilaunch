@@ -19,15 +19,18 @@ internal enum class DesktopMagicBoxHotkeyHandoff {
 /** Destination state is published before the shared request so only the intended host can consume it. */
 internal fun routeDesktopMinkBarHotkey(
     trigger: Char,
+    panelAlreadyActive: Boolean,
     openPanel: () -> Boolean,
     onHandoffChanged: (DesktopMagicBoxHotkeyHandoff) -> Unit,
     expandHomeFallback: () -> Unit,
     requestHotkey: (Char) -> Unit,
 ) {
-    val handoff = if (openPanel()) {
-        DesktopMagicBoxHotkeyHandoff.PANEL_PENDING
-    } else {
-        DesktopMagicBoxHotkeyHandoff.HOME_FALLBACK
+    val panelAccepted = openPanel()
+    val handoff = when {
+        // A registered panel can still consume the request if bringing it forward fails.
+        panelAlreadyActive -> DesktopMagicBoxHotkeyHandoff.IDLE
+        panelAccepted -> DesktopMagicBoxHotkeyHandoff.PANEL_PENDING
+        else -> DesktopMagicBoxHotkeyHandoff.HOME_FALLBACK
     }
     onHandoffChanged(handoff)
     if (handoff == DesktopMagicBoxHotkeyHandoff.HOME_FALLBACK) {

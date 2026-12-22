@@ -17,6 +17,7 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.model.ContactAppRoute
 import com.katoaapps.openminilaunch.model.Screen
 import com.katoaapps.openminilaunch.platform.DeviceActions
+import com.katoaapps.openminilaunch.todoFeatureRuntime
 import com.katoaapps.openminilaunch.ui.conversations.ConversationCenterScreen
 import com.katoaapps.openminilaunch.ui.launcher.MinkHomeRequest
 import com.katoaapps.openminilaunch.ui.launcher.MinkHomeRequestIntent
@@ -64,6 +65,10 @@ internal fun DesktopMagicBoxPanel(
                 keyboardInputEnabled = true,
                 showSoftwareKeyboardOnStart = true,
                 captureActivityCommandHotkeys = true,
+                onTodoAdded = { todo, finished ->
+                    context.todoFeatureRuntime.reportDesktopTodoAdded(todo)
+                    finished()
+                },
                 onOpenTodos = {
                     context.startActivity(MinkWorkspaceActivity.todosIntent(context))
                 },

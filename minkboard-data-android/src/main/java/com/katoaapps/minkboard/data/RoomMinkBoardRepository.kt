@@ -227,7 +227,8 @@ internal class RoomMinkBoardRepository(
             )
         }
         LauncherBoundIntakeWriteResult.Added(
-            insertCardInTransaction(designation.intakeStatusId, draft),
+            cardId = insertCardInTransaction(designation.intakeStatusId, draft),
+            boardId = designation.boardId,
         )
     }
 

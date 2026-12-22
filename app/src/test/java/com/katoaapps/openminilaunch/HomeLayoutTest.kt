@@ -99,6 +99,21 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun disabledAutoHiddenOrSystemKeyboardDoesNotReserveDockedMinkSpace() {
+        for (gate in 0..3) {
+            assertFalse(
+                shouldReserveDockedMinkKeyboard(
+                    layoutReservesKeyboardSpace = true,
+                    magicExpanded = false,
+                    launcherKeyboardVisible = gate != 0,
+                    keyboardInputEnabled = gate != 1,
+                    autoOpenKeyboardOnHome = gate != 2,
+                    useMinkKeyboard = gate != 3,
+                ),
+            )
+        }
+    }
+
     @Test fun desktopShelfUsesTheActiveSoftwareKeyboardHeight() {
         assertEquals(
             280.dp,

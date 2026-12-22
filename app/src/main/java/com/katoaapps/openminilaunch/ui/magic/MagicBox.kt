@@ -25,6 +25,7 @@ import com.katoaapps.openminilaunch.features.messaging.*
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.*
 import com.katoaapps.openminilaunch.features.keyboard.insertLauncherKeyboardText
 import com.katoaapps.minkboard.core.LauncherCardAddResult
+import com.katoaapps.minklauncher.todos.home.TodoAdded
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.ui.components.*
 import com.katoaapps.openminilaunch.ui.conversations.FavoriteContactAction
@@ -151,7 +152,7 @@ internal fun MagicBoxContent(
     focusRearmToken: Int = 0,
     keyboardDismissRequestToken: Int = 0,
     enableFirstOpenTour: Boolean = false,
-    onTodoAdded: (String, onAnimationFinished: () -> Unit) -> Unit = { _, finished ->
+    onTodoAdded: (TodoAdded, onAnimationFinished: () -> Unit) -> Unit = { _, finished ->
         finished()
     },
     onOpenTodos: (() -> Unit)? = null,
@@ -768,7 +769,7 @@ internal fun MagicBoxContent(
         callback()
     }
 
-    fun beginTodoCompletion(todo: String) {
+    fun beginTodoCompletion(todo: TodoAdded) {
         clearCommand()
         keyboard?.hide()
         expanded = false
@@ -1115,10 +1116,10 @@ internal fun MagicBoxContent(
                 var completionHandedOff = false
                 var restoreEditor = true
                 try {
-                    when (minkBoardController.addToIntake(payload)) {
+                    when (val result = minkBoardController.addToIntake(payload)) {
                         is LauncherCardAddResult.Added -> {
                             completionHandedOff = true
-                            beginTodoCompletion(payload)
+                            beginTodoCompletion(TodoAdded(payload, result.boardId, result.cardId))
                         }
                         LauncherCardAddResult.InvalidText -> Unit
                         LauncherCardAddResult.Unbound,

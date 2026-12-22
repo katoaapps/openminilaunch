@@ -68,8 +68,15 @@ internal data class DesktopMiniAppSidecarState(
         if (selectedMiniApp == miniApp) {
             copy(selectedMiniApp = null)
         } else {
-            copy(selectedMiniApp = miniApp, requestToken = requestToken + 1)
+            select(miniApp)
         }
+
+    fun select(miniApp: MinkSpaceMiniApp): DesktopMiniAppSidecarState =
+        if (selectedMiniApp == miniApp) this
+        else copy(selectedMiniApp = miniApp, requestToken = requestToken + 1)
+
+    fun revealTodo(availableMiniApps: List<MinkSpaceMiniApp>): DesktopMiniAppSidecarState =
+        if (MinkSpaceMiniApp.TODO in availableMiniApps) select(MinkSpaceMiniApp.TODO) else this
 
     fun retainAvailable(availableMiniApps: List<MinkSpaceMiniApp>): DesktopMiniAppSidecarState = when {
         selectedMiniApp == null -> this
@@ -141,6 +148,9 @@ internal fun BoxScope.DesktopMiniAppSidecar(
                 state = state.toggle(miniApp)
             }
         }
+    }
+    LaunchedEffect(todoJumpToken) {
+        if (todoJumpToken > 0) state = state.revealTodo(availableMiniApps)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {

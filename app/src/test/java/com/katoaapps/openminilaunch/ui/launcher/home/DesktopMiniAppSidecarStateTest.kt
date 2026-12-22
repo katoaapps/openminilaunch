@@ -36,6 +36,23 @@ class DesktopMiniAppSidecarStateTest {
     }
 
     @Test
+    fun `new Todo opens a closed sidecar or switches it without toggling it off`() {
+        val apps = listOf(MinkSpaceMiniApp.MUSIC, MinkSpaceMiniApp.TODO)
+        val closed = DesktopMiniAppSidecarState(selectedMiniApp = null).revealTodo(apps)
+        val switched = DesktopMiniAppSidecarState(MinkSpaceMiniApp.MUSIC, 4).revealTodo(apps)
+
+        assertEquals(DesktopMiniAppSidecarState(MinkSpaceMiniApp.TODO, 1), closed)
+        assertEquals(DesktopMiniAppSidecarState(MinkSpaceMiniApp.TODO, 5), switched)
+        assertEquals(switched, switched.revealTodo(apps))
+    }
+
+    @Test
+    fun `disabled Todos does not change the sidecar selection`() {
+        val state = DesktopMiniAppSidecarState(MinkSpaceMiniApp.MUSIC, 4)
+        assertEquals(state, state.revealTodo(listOf(MinkSpaceMiniApp.MUSIC)))
+    }
+
+    @Test
     fun `removed active mini app falls back to the first available mini app`() {
         val state = DesktopMiniAppSidecarState(MinkSpaceMiniApp.TODO, requestToken = 1)
 

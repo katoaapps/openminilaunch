@@ -3,6 +3,7 @@ package com.katoaapps.minklauncher.todos.home
 import com.katoaapps.minkboard.model.BoardId
 import com.katoaapps.minkboard.model.CardId
 import com.katoaapps.minkboard.model.StatusId
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -50,3 +51,17 @@ internal data class TodoNavigationRequest(
     val cardId: CardId?,
     val statusId: StatusId?,
 )
+
+/** The normal Todos document only reveals a card for the matching, one-shot snackbar action. */
+internal class TodoCardRevealHandoff {
+    private val pending = AtomicReference<TodoNavigationRequest?>(null)
+
+    fun prepare(token: Long, todo: TodoAdded) {
+        pending.set(TodoNavigationRequest(token, todo.boardId, todo.cardId, statusId = null))
+    }
+
+    fun consume(token: Long): TodoNavigationRequest? {
+        val request = pending.get()?.takeIf { it.token == token } ?: return null
+        return request.takeIf { pending.compareAndSet(it, null) }
+    }
+}

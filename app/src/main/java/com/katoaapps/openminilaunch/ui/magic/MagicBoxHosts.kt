@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
+import com.katoaapps.minklauncher.todos.home.TodoAdded
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.model.LauncherTarget
@@ -35,7 +36,7 @@ internal fun HomeMagicBox(
     homeRequestToken: Int,
     focusRearmToken: Int = 0,
     keyboardDismissRequestToken: Int = 0,
-    onTodoAdded: (String) -> Unit,
+    onTodoAdded: (TodoAdded) -> Unit,
     onOpenTodos: () -> Unit,
     onOpenMagicBoxSettings: () -> Unit,
     onOpenKeyboardSettings: () -> Unit,
@@ -71,8 +72,8 @@ internal fun HomeMagicBox(
         focusRearmToken = focusRearmToken,
         keyboardDismissRequestToken = keyboardDismissRequestToken,
         enableFirstOpenTour = true,
-        onTodoAdded = { text, animationFinished ->
-            onTodoAdded(text)
+        onTodoAdded = { todo, animationFinished ->
+            onTodoAdded(todo)
             animationFinished()
         },
         onOpenTodos = onOpenTodos,
@@ -126,8 +127,8 @@ internal fun AssistantMagicBox(
             keyboardInputEnabled = true,
             initiallyExpanded = true,
             showSoftwareKeyboardOnStart = true,
-            onTodoAdded = { text, animationFinished ->
-                todoFeedback = AssistantTodoFeedback(text, animationFinished)
+            onTodoAdded = { todo, animationFinished ->
+                todoFeedback = AssistantTodoFeedback(todo.title, animationFinished)
             },
             onSessionComplete = onSessionComplete,
             onBubblePublished = onBubblePublished,

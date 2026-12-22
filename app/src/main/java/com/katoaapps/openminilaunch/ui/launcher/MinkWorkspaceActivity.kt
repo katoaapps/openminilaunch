@@ -6,6 +6,9 @@ import android.net.Uri
 import android.os.SystemClock
 import androidx.annotation.StringRes
 import com.katoaapps.minkboard.ui.R as MinkBoardR
+import com.katoaapps.minklauncher.todos.home.TodoAdded
+import com.katoaapps.minklauncher.todos.home.TodoCardRevealHandoff
+import com.katoaapps.minklauncher.todos.home.TodoNavigationRequest
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.model.Screen
 import com.katoaapps.openminilaunch.ui.settings.SettingsDestination
@@ -15,6 +18,7 @@ internal data class MinkWorkspaceRequest(
     val token: Long,
     val screen: Screen,
     val settingsDestination: SettingsDestination = SettingsDestination.OVERVIEW,
+    val todoReveal: TodoNavigationRequest? = null,
 )
 
 /** Localized title shown for the workspace document in Android Recents. */
@@ -46,6 +50,9 @@ class MinkWorkspaceActivity : MainActivity() {
             "com.katoaapps.openminilaunch.extra.WORKSPACE_SCREEN"
         private const val EXTRA_SETTINGS_DESTINATION =
             "com.katoaapps.openminilaunch.extra.WORKSPACE_SETTINGS_DESTINATION"
+        private const val EXTRA_TODO_REVEAL_TOKEN =
+            "com.katoaapps.openminilaunch.extra.TODO_REVEAL_TOKEN"
+        private val todoRevealHandoff = TodoCardRevealHandoff()
 
         internal fun intent(
             context: Context,
@@ -72,11 +79,20 @@ class MinkWorkspaceActivity : MainActivity() {
         internal fun todosIntent(context: Context): Intent =
             intent(context, Screen.TODOS).setAction(ACTION_OPEN_TODOS)
 
+        internal fun revealTodoIntent(context: Context, todo: TodoAdded): Intent {
+            val token = SystemClock.elapsedRealtimeNanos()
+            todoRevealHandoff.prepare(token, todo)
+            return todosIntent(context).putExtra(EXTRA_TODO_REVEAL_TOKEN, token)
+        }
+
         internal fun request(intent: Intent?): MinkWorkspaceRequest? {
             if (intent?.action == ACTION_OPEN_TODOS) {
                 return MinkWorkspaceRequest(
                     token = SystemClock.elapsedRealtimeNanos(),
                     screen = Screen.TODOS,
+                    todoReveal = todoRevealHandoff.consume(
+                        intent.getLongExtra(EXTRA_TODO_REVEAL_TOKEN, 0L),
+                    ),
                 )
             }
             if (intent?.action != ACTION_OPEN_WORKSPACE) return null
