@@ -113,6 +113,7 @@ internal fun BoardStatusPanel(
     onManageStatus: () -> Unit,
     onOpenCard: (BoardCard) -> Unit,
     revealCard: CardPlacement?,
+    externalRevealToken: Long?,
     onRevealFinished: (CardId) -> Unit,
     onMoveCard: (CardId, StatusId, Int) -> Unit,
 ) {
@@ -150,6 +151,7 @@ internal fun BoardStatusPanel(
     LaunchedEffect(
         revealCard?.cardId?.value,
         revealCard?.position,
+        externalRevealToken,
         cards.map { it.id.value },
     ) {
         val target = revealCard ?: return@LaunchedEffect
@@ -157,16 +159,21 @@ internal fun BoardStatusPanel(
         val expectedIndex = target.position.coerceIn(0, cards.lastIndex.coerceAtLeast(0))
         if (targetIndex != expectedIndex) return@LaunchedEffect
         cardListState.animateScrollToItem(targetIndex)
-        repeat(3) {
-            highlightedCardId = target.cardId
-            delay(150)
+        try {
+            repeat(3) {
+                highlightedCardId = target.cardId
+                delay(150)
+                highlightedCardId = null
+                delay(100)
+            }
+        } finally {
             highlightedCardId = null
-            delay(100)
         }
         onRevealFinished(target.cardId)
     }
 
     LaunchedEffect(keyboardHighlightedCardId?.value, cards.map { it.id.value }) {
+        if (externalRevealToken != null) return@LaunchedEffect
         val targetIndex = cards.indexOfFirst { it.id == keyboardHighlightedCardId }
         if (targetIndex >= 0) cardListState.animateScrollToItem(targetIndex)
     }

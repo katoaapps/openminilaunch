@@ -107,7 +107,8 @@ internal fun MinkSpaceHost(
         }
     }
     LaunchedEffect(todoJumpToken, activeMiniApps) {
-        if (todoJumpToken > 0) {
+        // Desktop selects the sidecar before mounting this pager and uses its direct request.
+        if (todoJumpToken > 0 && requestedMiniApp == null) {
             val todoPage = activeMiniApps.indexOf(MinkSpaceMiniApp.TODO)
             if (todoPage >= 0 && pagerState.currentPage != todoPage) {
                 pagerState.animateScrollToPage(todoPage)

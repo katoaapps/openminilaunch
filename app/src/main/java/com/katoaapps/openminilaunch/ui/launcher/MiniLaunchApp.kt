@@ -227,6 +227,7 @@ internal fun MiniLaunchApp(
     }
     val context = LocalContext.current
     val todoFeatureRuntime = remember(context) { context.todoFeatureRuntime }
+    var handledTodoRevealToken by remember { mutableStateOf<Long?>(null) }
     val todoNavigation by todoFeatureRuntime.navigationRequest.collectAsState()
     LaunchedEffect(todoNavigation?.token) {
         if (todoNavigation != null) {
@@ -479,6 +480,10 @@ internal fun MiniLaunchApp(
                     }
                     Screen.TODOS -> TodoBoardRoute(
                         runtime = todoFeatureRuntime,
+                        revealRequest = workspaceRequest?.todoReveal?.takeUnless {
+                            it.token == handledTodoRevealToken
+                        },
+                        onRevealRequestHandled = { handledTodoRevealToken = it },
                         modifier = Modifier.fillMaxSize(),
                         onOpenSettings = {
                             settingsDestination = SettingsDestination.TODOS_HOME
