@@ -31,6 +31,8 @@ import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.model.Screen
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.applyLargeDisplayOrientation
+import com.katoaapps.openminilaunch.ui.conversations.ConversationSection
+import com.katoaapps.openminilaunch.ui.conversations.ConversationSectionRequest
 import com.katoaapps.openminilaunch.ui.magic.input.MagicHardwareHotkeyHost
 import com.katoaapps.openminilaunch.ui.settings.SettingsDestination
 import com.katoaapps.openminilaunch.ui.widgets.WidgetHostActivity
@@ -116,6 +118,7 @@ open class MainActivity : WidgetHostActivity(), MagicHardwareHotkeyHost {
                     isWorkspaceHost = isWorkspaceHost,
                     workspaceRequest = workspaceRequest,
                     openWorkspace = ::openWorkspace,
+                    openConversationFavorites = ::openConversationFavorites,
                     openHome = ::openHome,
                     closeWorkspace = ::finish,
                     onWorkspaceScreenChanged = ::updateWorkspaceTaskDescription,
@@ -270,6 +273,20 @@ open class MainActivity : WidgetHostActivity(), MagicHardwareHotkeyHost {
         } else {
             startActivity(MinkWorkspaceActivity.intent(this, screen, settingsDestination))
         }
+    }
+
+    private fun openConversationFavorites() {
+        val request = ConversationSectionRequest(
+            section = ConversationSection.FAVORITES,
+            token = android.os.SystemClock.elapsedRealtimeNanos(),
+        )
+        startActivity(
+            MinkWorkspaceActivity.intent(
+                this,
+                Screen.CONVERSATIONS,
+                conversationSectionRequest = request,
+            ),
+        )
     }
 
     @Suppress("DEPRECATION")

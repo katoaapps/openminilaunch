@@ -33,8 +33,8 @@ android {
         applicationId = "com.katoaapps.openminilaunch"
         minSdk = 26
         targetSdk = 35
-        versionCode = 39
-        versionName = "4.0.2"
+        versionCode = 40
+        versionName = "4.0.3"
     }
 
     androidResources {

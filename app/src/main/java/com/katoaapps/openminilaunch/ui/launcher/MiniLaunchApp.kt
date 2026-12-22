@@ -73,7 +73,7 @@ import com.katoaapps.openminilaunch.ui.wellbeing.MinkDayScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 
-private const val FEATURE_UPDATE_ID = "v402_whats_new_v1"
+private const val FEATURE_UPDATE_ID = "v403_whats_new_v1"
 private const val HOME_FEATURE_TOUR_ID = "home_spotlight_tour_v2"
 private const val GOOGLE_PLAY_BETA_NOTICE_ID = "google_play_beta_v1"
 private const val PACKAGE_REMOVAL_CONFIRMATION_MS = 750L
@@ -93,6 +93,7 @@ internal fun MiniLaunchApp(
     isWorkspaceHost: Boolean,
     workspaceRequest: MinkWorkspaceRequest?,
     openWorkspace: (Screen, SettingsDestination) -> Unit,
+    openConversationFavorites: () -> Unit,
     openHome: (MinkHomeRequest) -> Unit,
     closeWorkspace: () -> Unit,
     onWorkspaceScreenChanged: (Screen) -> Unit,
@@ -112,11 +113,13 @@ internal fun MiniLaunchApp(
     var showTutorial by rememberSaveable {
         mutableStateOf(!isWorkspaceHost && !store.onboardingComplete)
     }
-    var showUpdateNotice by rememberSaveable {
-        mutableStateOf(
-            !isWorkspaceHost && store.onboardingComplete &&
-                !store.hasSeenUpdate(FEATURE_UPDATE_ID),
-        )
+    var showUpdateNotice by key(FEATURE_UPDATE_ID) {
+        rememberSaveable {
+            mutableStateOf(
+                !isWorkspaceHost && store.onboardingComplete &&
+                    !store.hasSeenUpdate(FEATURE_UPDATE_ID),
+            )
+        }
     }
     var showHomeFeatureTour by rememberSaveable {
         mutableStateOf(
@@ -136,6 +139,7 @@ internal fun MiniLaunchApp(
     var repeatSetupOnly by rememberSaveable { mutableStateOf(false) }
     var quickDrawerTourRequestToken by rememberSaveable { mutableStateOf(0L) }
     var conversationTourRequestToken by rememberSaveable { mutableStateOf(0L) }
+    var handledConversationSectionToken by rememberSaveable { mutableStateOf(0L) }
     val homeMagicBoxSessionState = rememberLauncherMagicBoxSessionState()
     val homeTourTargetRegistry = rememberHomeTourTargetRegistry()
     val minkSpacePresentation = rememberMinkSpacePresentationState()
@@ -522,6 +526,9 @@ internal fun MiniLaunchApp(
                                 )
                             },
                             featureTourRequestToken = conversationTourRequestToken,
+                            sectionRequest = workspaceRequest?.conversationSectionRequest
+                                ?.takeUnless { it.token == handledConversationSectionToken },
+                            onSectionRequestHandled = { handledConversationSectionToken = it },
                             onFeatureTourRequestHandled = {
                                 conversationTourRequestToken = 0L
                             },
@@ -547,16 +554,10 @@ internal fun MiniLaunchApp(
 
         if (showUpdateNotice && !showTutorial) {
             FeatureUpdateDialog(
-                onOpenConversationCenter = {
+                onManageFavorites = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)
                     showUpdateNotice = false
-                    openWorkspace(Screen.CONVERSATIONS, SettingsDestination.OVERVIEW)
-                },
-                onReviewTutorial = {
-                    store.markUpdateSeen(FEATURE_UPDATE_ID)
-                    showUpdateNotice = false
-                    tutorialRun++
-                    showTutorial = true
+                    openConversationFavorites()
                 },
                 onNotNow = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)

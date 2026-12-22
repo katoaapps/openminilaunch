@@ -3,7 +3,6 @@ package com.katoaapps.openminilaunch.ui.onboarding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -12,15 +11,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Forum
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Pets
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -43,8 +40,7 @@ import com.katoaapps.openminilaunch.ui.theme.Rust
 
 @Composable
 internal fun FeatureUpdateDialog(
-    onOpenConversationCenter: () -> Unit,
-    onReviewTutorial: () -> Unit,
+    onManageFavorites: () -> Unit,
     onNotNow: () -> Unit,
 ) {
     AlertDialog(
@@ -52,7 +48,7 @@ internal fun FeatureUpdateDialog(
         onDismissRequest = onNotNow,
         properties = MinkDialogDefaults.properties,
         icon = { Icon(Icons.Default.Pets, null, tint = Rust) },
-        title = { Text(stringResource(R.string.update_402_title)) },
+        title = { Text(stringResource(R.string.update_403_title)) },
         text = {
             Column(
                 Modifier.heightIn(max = Dimens.dp560).verticalScroll(rememberScrollState()),
@@ -60,68 +56,33 @@ internal fun FeatureUpdateDialog(
             ) {
                 UpdatePoint(
                     Icons.Default.Forum,
-                    stringResource(R.string.update_402_conversation_center_title),
-                    stringResource(R.string.update_402_conversation_center_description),
+                    stringResource(R.string.update_403_messaging_title),
+                    stringResource(R.string.update_403_messaging_description),
                 )
                 UpdatePoint(
-                    Icons.Default.AutoAwesome,
-                    stringResource(R.string.update_402_smart_compose_title),
-                    stringResource(R.string.update_402_smart_compose_description),
+                    Icons.Default.CheckCircle,
+                    stringResource(R.string.update_403_todos_title),
+                    stringResource(R.string.update_403_todos_description),
                 )
                 UpdatePoint(
-                    Icons.Default.Favorite,
-                    stringResource(R.string.update_402_favorites_title),
-                    stringResource(R.string.update_402_favorites_description),
-                )
-                UpdatePoint(
-                    Icons.Default.Keyboard,
-                    stringResource(R.string.update_402_keyboard_title),
-                    stringResource(R.string.update_402_keyboard_description),
+                    Icons.Default.DesktopWindows,
+                    stringResource(R.string.update_403_desktop_title),
+                    stringResource(R.string.update_403_desktop_description),
                 )
                 UpdatePoint(
                     Icons.Default.Home,
-                    stringResource(R.string.update_402_home_title),
-                    stringResource(R.string.update_402_home_description),
+                    stringResource(R.string.update_403_screens_title),
+                    stringResource(R.string.update_403_screens_description),
                 )
-                UpdateDisclosure(stringResource(R.string.update_402_privacy_note))
-                TextButton(onClick = onReviewTutorial, contentPadding = PaddingValues(Dimens.dp0)) {
-                    Text(stringResource(R.string.review_updated_tutorial))
-                }
             }
         },
         confirmButton = {
-            Button(onClick = onOpenConversationCenter) {
-                Text(stringResource(R.string.open_conversation_center))
+            Button(onClick = onManageFavorites) {
+                Text(stringResource(R.string.update_403_manage_favorites))
             }
         },
         dismissButton = { TextButton(onClick = onNotNow) { Text(stringResource(R.string.not_now)) } },
     )
-}
-
-@Composable
-private fun UpdateDisclosure(text: String) {
-    Surface(
-        shape = RoundedCornerShape(Dimens.dp14),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
-        Row(
-            Modifier.padding(Dimens.dp12),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Icon(
-                Icons.Default.Security,
-                contentDescription = null,
-                modifier = Modifier.size(Dimens.dp20),
-                tint = Rust,
-            )
-            Text(
-                text,
-                Modifier.padding(start = Dimens.dp10),
-                color = Muted,
-                fontSize = Dimens.sp12,
-            )
-        }
-    }
 }
 
 @Composable

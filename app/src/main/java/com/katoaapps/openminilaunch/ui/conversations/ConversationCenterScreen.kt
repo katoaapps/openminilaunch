@@ -84,6 +84,8 @@ internal fun ConversationCenterScreen(
     rootRequestToken: Int = 0,
     featureTourRequestToken: Long = 0L,
     onFeatureTourRequestHandled: () -> Unit = {},
+    sectionRequest: ConversationSectionRequest? = null,
+    onSectionRequestHandled: (Long) -> Unit = {},
     launcherKeyboardVisible: Boolean = false,
     onUiStateChanged: (ConversationCenterUiState) -> Unit = {},
 ) {
@@ -99,13 +101,18 @@ internal fun ConversationCenterScreen(
     }
     var showAccessDisclosure by remember { mutableStateOf(false) }
     var showFeatureTour by rememberSaveable(demoModeEnabled) {
-        mutableStateOf(!demoModeEnabled && !store.hasSeenUpdate(CONVERSATION_FEATURE_TOUR_ID))
+        mutableStateOf(
+            sectionRequest == null && !demoModeEnabled &&
+                !store.hasSeenUpdate(CONVERSATION_FEATURE_TOUR_ID),
+        )
     }
     val conversationTourRegistry = rememberConversationTourTargetRegistry()
     var activeTourStepIndex by rememberSaveable { mutableIntStateOf(0) }
     val activeTourStep = conversationTourSteps[activeTourStepIndex]
     var selectedMessageId by rememberSaveable { mutableStateOf<String?>(null) }
-    var selectedSection by rememberSaveable { mutableStateOf(ConversationSection.MESSAGES) }
+    var selectedSection by rememberSaveable {
+        mutableStateOf(sectionRequest?.section ?: ConversationSection.MESSAGES)
+    }
     var favoriteMutationRevision by remember { mutableIntStateOf(0) }
     var favoriteTabCenter by remember { mutableStateOf(Offset.Zero) }
     var favoriteShortcutFlight by remember { mutableStateOf<FavoriteShortcutFlight?>(null) }
@@ -286,6 +293,17 @@ internal fun ConversationCenterScreen(
             activeTourStepIndex = 0
             showFeatureTour = true
             onFeatureTourRequestHandled()
+        }
+    }
+
+    LaunchedEffect(sectionRequest) {
+        if (sectionRequest != null) {
+            selectedMessageId = null
+            selectedSection = sectionRequest.section
+            conversationKeyboardVisible = false
+            showFeatureTour = false
+            activeTourStepIndex = 0
+            onSectionRequestHandled(sectionRequest.token)
         }
     }
 
