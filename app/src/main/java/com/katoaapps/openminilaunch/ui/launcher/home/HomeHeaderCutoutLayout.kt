@@ -2,6 +2,11 @@ package com.katoaapps.openminilaunch.ui.launcher.home
 
 import android.graphics.Rect
 import android.view.View
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -15,10 +20,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.ViewCompat
+import com.katoaapps.openminilaunch.ui.theme.Dimens
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -167,20 +174,24 @@ internal fun planHomeHeaderAroundCutout(
 }
 
 @Composable
+internal fun Modifier.homeHeaderStatusBarPadding(): Modifier =
+    windowInsetsPadding(WindowInsets.statusBars.only(WindowInsetsSides.Top))
+
+@Composable
 internal fun CutoutAwareHomeHeaderLayout(
     modifier: Modifier,
-    horizontalPaddingPx: Int,
-    verticalPaddingPx: Int,
-    rowHeightPx: Int,
-    minimumFlexibleWidthPx: Int,
-    groupGapPx: Int,
-    followHorizontalWindowOffset: Boolean,
+    horizontalPadding: Dp,
+    verticalPadding: Dp,
+    rowHeight: Dp,
+    groupGap: Dp,
+    followHorizontalWindowOffset: Boolean = false,
     leadingContent: @Composable () -> Unit,
     dateContent: @Composable () -> Unit,
     timeContent: @Composable () -> Unit,
     trailingContent: @Composable () -> Unit,
 ) {
     val windowCutouts = rememberWindowCutoutBounds()
+    val minimumFlexibleWidth = Dimens.dp64
     var headerOriginInWindow by remember(followHorizontalWindowOffset) {
         mutableStateOf(IntOffset.Zero)
     }
@@ -194,6 +205,8 @@ internal fun CutoutAwareHomeHeaderLayout(
         },
     ) { constraints ->
         val width = constraints.maxWidth
+        val horizontalPaddingPx = horizontalPadding.roundToPx().coerceAtMost(width / 2)
+        val rowHeightPx = rowHeight.roundToPx()
         val localCutouts = localizeHomeHeaderCutouts(
             windowCutouts = windowCutouts,
             headerOriginInWindow = headerOriginInWindow,
@@ -217,15 +230,15 @@ internal fun CutoutAwareHomeHeaderLayout(
         val plan = planHomeHeaderAroundCutout(
             containerWidthPx = width,
             contentStartPx = horizontalPaddingPx,
-            contentEndPx = (width - horizontalPaddingPx).coerceAtLeast(horizontalPaddingPx),
+            contentEndPx = width - horizontalPaddingPx,
             rowHeightPx = rowHeightPx,
-            verticalPaddingPx = verticalPaddingPx,
+            verticalPaddingPx = verticalPadding.roundToPx(),
             measuredLeadingWidthPx = leadingPlaceable.width,
-            minimumFlexibleWidthPx = minimumFlexibleWidthPx,
+            minimumFlexibleWidthPx = minimumFlexibleWidth.roundToPx(),
             naturalDateWidthPx = naturalDateWidth,
             naturalTimeWidthPx = naturalTimeWidth,
             measuredTrailingWidthPx = trailingPlaceable.width,
-            groupGapPx = groupGapPx,
+            groupGapPx = groupGap.roundToPx(),
             cutouts = localCutouts,
         )
         val datePlaceable = dateMeasurable.measure(

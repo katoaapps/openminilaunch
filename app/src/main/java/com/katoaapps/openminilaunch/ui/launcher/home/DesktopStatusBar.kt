@@ -5,12 +5,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryFull
@@ -23,7 +21,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,82 +80,87 @@ internal fun DesktopStatusBar(
     }
 
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides actionSize) {
-        Row(
-            modifier.fillMaxWidth().statusBarsPadding()
-                .padding(horizontal = Dimens.dp16, vertical = Dimens.dp6),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MinkHomeIcon(
-                store = store,
-                isActive = minkStatusActive,
-                onClick = onMinkDay,
-                modifier = Modifier.size(actionSize),
-            )
-            if (updateAvailable) {
-                IconButton(onClick = onUpdate, modifier = Modifier.size(actionSize)) {
-                    Icon(
-                        Icons.Default.SystemUpdateAlt,
-                        stringResource(R.string.update_available),
-                        Modifier.size(iconSize),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.dp4),
-            ) {
+        CutoutAwareHomeHeaderLayout(
+            modifier = modifier.fillMaxWidth().homeHeaderStatusBarPadding(),
+            horizontalPadding = Dimens.dp16,
+            verticalPadding = Dimens.dp6,
+            rowHeight = actionSize,
+            groupGap = Dimens.dp4,
+            leadingContent = {
                 Row(
-                    Modifier.height(actionSize).padding(horizontal = Dimens.dp6),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    MinkHomeIcon(
+                        store = store,
+                        isActive = minkStatusActive,
+                        onClick = onMinkDay,
+                        modifier = Modifier.size(actionSize),
+                    )
+                    if (updateAvailable) {
+                        IconButton(onClick = onUpdate, modifier = Modifier.size(actionSize)) {
+                            Icon(
+                                Icons.Default.SystemUpdateAlt,
+                                stringResource(R.string.update_available),
+                                Modifier.size(iconSize),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    Row(
+                        Modifier.height(actionSize).padding(horizontal = Dimens.dp6),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Dimens.dp4),
+                    ) {
+                        Icon(
+                            Icons.Default.BatteryFull,
+                            contentDescription = null,
+                            modifier = Modifier.size(Dimens.dp18),
+                            tint = contentColor,
+                        )
+                        rememberBatteryPercentageText()?.let { battery ->
+                            Text(
+                                battery,
+                                color = contentColor,
+                                fontSize = Dimens.sp12,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            },
+            dateContent = {
+                DesktopDateTimeText(dateTime.date, contentColor, openClock)
+            },
+            timeContent = {
+                DesktopDateTimeText(dateTime.time, contentColor, openClock)
+            },
+            trailingContent = {
+                Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Dimens.dp4),
                 ) {
-                    Icon(
-                        Icons.Default.BatteryFull,
-                        contentDescription = null,
-                        modifier = Modifier.size(Dimens.dp18),
-                        tint = contentColor,
+                    DesktopNotificationAction(
+                        actionSize = actionSize,
+                        iconSize = iconSize,
+                        contentColor = contentColor,
+                        notificationCount = resolveDesktopNotificationCount(
+                            liveCount = SystemNotificationCountStore.count,
+                            demoModeEnabled = store.demoModeEnabled,
+                        ),
+                        onClick = onNotifications,
                     )
-                    rememberBatteryPercentageText()?.let { battery ->
-                        Text(
-                            battery,
-                            color = contentColor,
-                            fontSize = Dimens.sp12,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                        )
-                    }
+                    ConversationAttentionButton(
+                        conversationCount = conversations.size,
+                        attentionColors = favoriteAttention.map { Color(it.colorArgb) },
+                        actionSize = actionSize,
+                        iconSize = iconSize,
+                        restingColor = contentColor,
+                        onClick = onConversations,
+                    )
                 }
-                DesktopDateTimeText(dateTime.date, contentColor, openClock)
-                DesktopDateTimeText(dateTime.time, contentColor, openClock)
-            }
-
-            Spacer(Modifier.weight(1f))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Dimens.dp4),
-            ) {
-                DesktopNotificationAction(
-                    actionSize = actionSize,
-                    iconSize = iconSize,
-                    contentColor = contentColor,
-                    notificationCount = resolveDesktopNotificationCount(
-                        liveCount = SystemNotificationCountStore.count,
-                        demoModeEnabled = store.demoModeEnabled,
-                    ),
-                    onClick = onNotifications,
-                )
-                ConversationAttentionButton(
-                    conversationCount = conversations.size,
-                    attentionColors = favoriteAttention.map { Color(it.colorArgb) },
-                    actionSize = actionSize,
-                    iconSize = iconSize,
-                    restingColor = contentColor,
-                    onClick = onConversations,
-                )
-            }
-        }
+            },
+        )
     }
 }
 
