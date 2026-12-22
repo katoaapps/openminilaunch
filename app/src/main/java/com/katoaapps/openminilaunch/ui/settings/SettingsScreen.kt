@@ -210,7 +210,7 @@ internal fun SettingsScreen(
             store.resetPreferredCallingApp()
         }
     }
-    var settingsStack by remember(initialDestination, initialDestinationIsRoot) {
+    val settingsStackState = remember(initialDestination, initialDestinationIsRoot) {
         mutableStateOf(
             settingsEntryRoutes(
                 destination = initialDestination,
@@ -218,7 +218,11 @@ internal fun SettingsScreen(
             ),
         )
     }
+    var settingsStack by settingsStackState
     var navigatingBack by remember { mutableStateOf(false) }
+    val onSectionSelected = remember(settingsStackState) {
+        settingsSectionSelectionHandler(settingsStackState) { navigatingBack = it }
+    }
     val settingsScrollStates = remember {
         SettingsDestination.entries.associateWith { ScrollState(0) }
     }
@@ -242,13 +246,6 @@ internal fun SettingsScreen(
             section = selectedSection,
             destination = next,
         )
-    }
-
-    fun selectSection(next: SettingsSection) {
-        val updatedStack = selectSettingsSection(settingsStack, next)
-        if (updatedStack == settingsStack) return
-        navigatingBack = updatedStack.size < settingsStack.size
-        settingsStack = updatedStack
     }
 
     fun navigateBack() {
@@ -318,7 +315,7 @@ internal fun SettingsScreen(
         twoPanelEnabled = store.twoPanelModeForLargeDisplays,
         destination = destination,
         selectedSection = selectedSection,
-        onSectionSelected = ::selectSection,
+        onSectionSelected = onSectionSelected,
         navigatingBack = navigatingBack,
         showPageBackButton = settingsStack.size > 1,
         overviewContent = { destinationContent(SettingsDestination.OVERVIEW) },

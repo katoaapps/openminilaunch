@@ -1,21 +1,42 @@
 package com.katoaapps.openminilaunch
 
+import androidx.compose.runtime.MutableState
 import com.katoaapps.openminilaunch.ui.settings.SettingsDestination
-import com.katoaapps.openminilaunch.ui.settings.SettingsSection
 import com.katoaapps.openminilaunch.ui.settings.SettingsRoute
-import com.katoaapps.openminilaunch.ui.settings.popSettingsRoute
+import com.katoaapps.openminilaunch.ui.settings.SettingsSection
 import com.katoaapps.openminilaunch.ui.settings.openSettingsDestinationFromOverview
+import com.katoaapps.openminilaunch.ui.settings.popSettingsRoute
 import com.katoaapps.openminilaunch.ui.settings.pushSettingsRoute
+import com.katoaapps.openminilaunch.ui.settings.selectSettingsSection
 import com.katoaapps.openminilaunch.ui.settings.settingsEntryRoutes
 import com.katoaapps.openminilaunch.ui.settings.settingsPathTo
-import com.katoaapps.openminilaunch.ui.settings.settingsSectionFor
 import com.katoaapps.openminilaunch.ui.settings.settingsRoutesTo
-import com.katoaapps.openminilaunch.ui.settings.selectSettingsSection
+import com.katoaapps.openminilaunch.ui.settings.settingsSectionFor
+import com.katoaapps.openminilaunch.ui.settings.settingsSectionSelectionHandler
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SettingsNavigationTest {
+    @Test fun tabClickTargetsTheCurrentStackAfterSettingsReopensAtAnotherDestination() {
+        val initialRoutes = settingsRoutesTo(SettingsDestination.OVERVIEW)
+        val newEntryRoutes = settingsRoutesTo(SettingsDestination.MAGIC_BOX)
+        val originalStack = TestState(initialRoutes)
+        val reopenedStack = TestState(newEntryRoutes)
+        val originalHandler = settingsSectionSelectionHandler(originalStack) {}
+        val reopenedHandler = settingsSectionSelectionHandler(reopenedStack) {}
+
+        // Tab click handlers are remembered by equality across changes to the entry destination.
+        val tabClick = if (reopenedHandler == originalHandler) originalHandler else reopenedHandler
+        tabClick(SettingsSection.MINI_APPS)
+
+        assertEquals(
+            newEntryRoutes + SettingsRoute(SettingsSection.MINI_APPS, SettingsDestination.OVERVIEW),
+            reopenedStack.value,
+        )
+        assertEquals(initialRoutes, originalStack.value)
+    }
+
     @Test fun featureOwnedSettingsCanUseTheirDestinationAsTheEntryRoot() {
         assertEquals(
             listOf(
@@ -243,5 +264,10 @@ class SettingsNavigationTest {
             listOf(home, advanced),
             selectSettingsSection(listOf(home), SettingsSection.ADVANCED),
         )
+    }
+
+    private class TestState<T>(override var value: T) : MutableState<T> {
+        override fun component1(): T = value
+        override fun component2(): (T) -> Unit = { value = it }
     }
 }
