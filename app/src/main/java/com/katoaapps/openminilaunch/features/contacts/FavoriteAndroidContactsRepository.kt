@@ -21,6 +21,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
+internal sealed interface FavoriteAndroidContactsLoadResult {
+    data class Available(val contacts: List<FavoriteAndroidContact>) :
+        FavoriteAndroidContactsLoadResult
+
+    data object Unavailable : FavoriteAndroidContactsLoadResult
+}
+
 /** Local, read-only access to contacts starred in Android Contacts. */
 internal class FavoriteAndroidContactsRepository(context: Context) : Closeable {
     private val appContext = context.applicationContext
@@ -39,32 +46,44 @@ internal class FavoriteAndroidContactsRepository(context: Context) : Closeable {
         registerObserverIfPermitted()
     }
 
-    fun favorites(): List<FavoriteAndroidContact> {
-        if (!hasContactsPermission()) return emptyList()
+    fun loadFavorites(): FavoriteAndroidContactsLoadResult {
+        if (!hasContactsPermission()) return FavoriteAndroidContactsLoadResult.Unavailable
         return try {
             val records = queryFavoriteRecords()
-            if (records.isEmpty()) return emptyList()
+                ?: return FavoriteAndroidContactsLoadResult.Unavailable
+            if (records.isEmpty()) {
+                return FavoriteAndroidContactsLoadResult.Available(emptyList())
+            }
             val contactIds = records.map(FavoriteRecord::contactId).toSet()
             val phones = queryPhones(contactIds)
             val organizations = queryOrganizations(contactIds)
             val locale = appContext.resources.configuration.locales[0]
             val collator = Collator.getInstance(locale)
-            records.map { record ->
-                FavoriteAndroidContact(
-                    id = FavoriteContactId.Android(record.lookupKey),
-                    contactUri = ContactsContract.Contacts.getLookupUri(
-                        record.contactId,
-                        record.lookupKey,
-                    ).toString(),
-                    displayName = record.displayName,
-                    photoUri = record.photoUri,
-                    organization = organizations[record.contactId],
-                    phones = phones[record.contactId].orEmpty(),
-                )
-            }.sortedWith { first, second -> collator.compare(first.displayName, second.displayName) }
+            FavoriteAndroidContactsLoadResult.Available(
+                records.map { record ->
+                    FavoriteAndroidContact(
+                        id = FavoriteContactId.Android(record.lookupKey),
+                        contactUri = ContactsContract.Contacts.getLookupUri(
+                            record.contactId,
+                            record.lookupKey,
+                        ).toString(),
+                        displayName = record.displayName,
+                        photoUri = record.photoUri,
+                        organization = organizations[record.contactId],
+                        phones = phones[record.contactId].orEmpty(),
+                    )
+                }.sortedWith { first, second ->
+                    collator.compare(first.displayName, second.displayName)
+                },
+            )
         } catch (_: SecurityException) {
-            emptyList()
+            FavoriteAndroidContactsLoadResult.Unavailable
         }
+    }
+
+    fun favorites(): List<FavoriteAndroidContact> = when (val result = loadFavorites()) {
+        is FavoriteAndroidContactsLoadResult.Available -> result.contacts
+        FavoriteAndroidContactsLoadResult.Unavailable -> emptyList()
     }
 
     /**
@@ -111,21 +130,22 @@ internal class FavoriteAndroidContactsRepository(context: Context) : Closeable {
         ContextCompat.checkSelfPermission(appContext, Manifest.permission.READ_CONTACTS) ==
             PackageManager.PERMISSION_GRANTED
 
-    private fun queryFavoriteRecords(): List<FavoriteRecord> {
+    private fun queryFavoriteRecords(): List<FavoriteRecord>? {
         val projection = arrayOf(
             ContactsContract.Contacts._ID,
             ContactsContract.Contacts.LOOKUP_KEY,
             ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
             ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
         )
+        val cursor = resolver.query(
+            ContactsContract.Contacts.CONTENT_URI,
+            projection,
+            "${ContactsContract.Contacts.STARRED} = 1",
+            null,
+            null,
+        ) ?: return null
         return buildList {
-            resolver.query(
-                ContactsContract.Contacts.CONTENT_URI,
-                projection,
-                "${ContactsContract.Contacts.STARRED} = 1",
-                null,
-                null,
-            )?.use { cursor ->
+            cursor.use {
                 val idIndex = cursor.getColumnIndexOrThrow(projection[0])
                 val lookupIndex = cursor.getColumnIndexOrThrow(projection[1])
                 val nameIndex = cursor.getColumnIndexOrThrow(projection[2])

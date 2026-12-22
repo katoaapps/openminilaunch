@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -49,7 +50,7 @@ import com.katoaapps.openminilaunch.ui.launcher.layout.LauncherHomePager
 import com.katoaapps.openminilaunch.ui.launcher.layout.launcherPagerIndex
 import com.katoaapps.openminilaunch.ui.launcher.layout.pairForFocusedPage
 import com.katoaapps.openminilaunch.ui.launcher.layout.visibleLauncherPages
-import com.katoaapps.openminilaunch.ui.magic.rememberMagicBoxSessionState
+import com.katoaapps.openminilaunch.ui.magic.rememberLauncherMagicBoxSessionState
 import com.katoaapps.openminilaunch.ui.magic.AssistantActivity
 import com.katoaapps.openminilaunch.ui.magic.communication.SelectedMessageRecipient
 import com.katoaapps.minklauncher.todos.presentation.TodoBoardRoute
@@ -72,7 +73,7 @@ import com.katoaapps.openminilaunch.ui.wellbeing.MinkDayScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
 
-private const val FEATURE_UPDATE_ID = "v402_whats_new_v1"
+private const val FEATURE_UPDATE_ID = "v403_whats_new_v1"
 private const val HOME_FEATURE_TOUR_ID = "home_spotlight_tour_v2"
 private const val GOOGLE_PLAY_BETA_NOTICE_ID = "google_play_beta_v1"
 private const val PACKAGE_REMOVAL_CONFIRMATION_MS = 750L
@@ -92,10 +93,12 @@ internal fun MiniLaunchApp(
     isWorkspaceHost: Boolean,
     workspaceRequest: MinkWorkspaceRequest?,
     openWorkspace: (Screen, SettingsDestination) -> Unit,
+    openConversationFavorites: () -> Unit,
     openHome: (MinkHomeRequest) -> Unit,
     closeWorkspace: () -> Unit,
     onWorkspaceScreenChanged: (Screen) -> Unit,
 ) {
+    val configuration = LocalConfiguration.current
     var screen by rememberSaveable {
         mutableStateOf(workspaceRequest?.screen ?: Screen.HOME)
     }
@@ -110,11 +113,13 @@ internal fun MiniLaunchApp(
     var showTutorial by rememberSaveable {
         mutableStateOf(!isWorkspaceHost && !store.onboardingComplete)
     }
-    var showUpdateNotice by rememberSaveable {
-        mutableStateOf(
-            !isWorkspaceHost && store.onboardingComplete &&
-                !store.hasSeenUpdate(FEATURE_UPDATE_ID),
-        )
+    var showUpdateNotice by key(FEATURE_UPDATE_ID) {
+        rememberSaveable {
+            mutableStateOf(
+                !isWorkspaceHost && store.onboardingComplete &&
+                    !store.hasSeenUpdate(FEATURE_UPDATE_ID),
+            )
+        }
     }
     var showHomeFeatureTour by rememberSaveable {
         mutableStateOf(
@@ -134,7 +139,8 @@ internal fun MiniLaunchApp(
     var repeatSetupOnly by rememberSaveable { mutableStateOf(false) }
     var quickDrawerTourRequestToken by rememberSaveable { mutableStateOf(0L) }
     var conversationTourRequestToken by rememberSaveable { mutableStateOf(0L) }
-    val homeMagicBoxSessionState = rememberMagicBoxSessionState()
+    var handledConversationSectionToken by rememberSaveable { mutableStateOf(0L) }
+    val homeMagicBoxSessionState = rememberLauncherMagicBoxSessionState()
     val homeTourTargetRegistry = rememberHomeTourTargetRegistry()
     val minkSpacePresentation = rememberMinkSpacePresentationState()
     var animateHomeEntrance by remember { mutableStateOf(false) }
@@ -225,6 +231,7 @@ internal fun MiniLaunchApp(
     }
     val context = LocalContext.current
     val todoFeatureRuntime = remember(context) { context.todoFeatureRuntime }
+    var handledTodoRevealToken by remember { mutableStateOf<Long?>(null) }
     val todoNavigation by todoFeatureRuntime.navigationRequest.collectAsState()
     LaunchedEffect(todoNavigation?.token) {
         if (todoNavigation != null) {
@@ -477,6 +484,10 @@ internal fun MiniLaunchApp(
                     }
                     Screen.TODOS -> TodoBoardRoute(
                         runtime = todoFeatureRuntime,
+                        revealRequest = workspaceRequest?.todoReveal?.takeUnless {
+                            it.token == handledTodoRevealToken
+                        },
+                        onRevealRequestHandled = { handledTodoRevealToken = it },
                         modifier = Modifier.fillMaxSize(),
                         onOpenSettings = {
                             settingsDestination = SettingsDestination.TODOS_HOME
@@ -484,7 +495,7 @@ internal fun MiniLaunchApp(
                             screen = Screen.SETTINGS
                         },
                     )
-                    Screen.CONVERSATIONS -> FontAppearanceTheme(store) {
+                    Screen.CONVERSATIONS -> FontAppearanceTheme(store, applyFontColor = true) {
                         ConversationCenterScreen(
                             store = store,
                             actions = actions,
@@ -515,6 +526,9 @@ internal fun MiniLaunchApp(
                                 )
                             },
                             featureTourRequestToken = conversationTourRequestToken,
+                            sectionRequest = workspaceRequest?.conversationSectionRequest
+                                ?.takeUnless { it.token == handledConversationSectionToken },
+                            onSectionRequestHandled = { handledConversationSectionToken = it },
                             onFeatureTourRequestHandled = {
                                 conversationTourRequestToken = 0L
                             },
@@ -540,16 +554,10 @@ internal fun MiniLaunchApp(
 
         if (showUpdateNotice && !showTutorial) {
             FeatureUpdateDialog(
-                onOpenConversationCenter = {
+                onManageFavorites = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)
                     showUpdateNotice = false
-                    openWorkspace(Screen.CONVERSATIONS, SettingsDestination.OVERVIEW)
-                },
-                onReviewTutorial = {
-                    store.markUpdateSeen(FEATURE_UPDATE_ID)
-                    showUpdateNotice = false
-                    tutorialRun++
-                    showTutorial = true
+                    openConversationFavorites()
                 },
                 onNotNow = {
                     store.markUpdateSeen(FEATURE_UPDATE_ID)
@@ -560,7 +568,9 @@ internal fun MiniLaunchApp(
         if (showHomeFeatureTour && !showTutorial && !showUpdateNotice) {
             HomeFeatureTour(
                 registry = homeTourTargetRegistry,
-                layoutStyle = store.homeLayoutStyle,
+                layoutStyle = store.homeLayoutStyleForWindow(
+                    configuration.smallestScreenWidthDp,
+                ),
                 onComplete = {
                     store.markUpdateSeen(HOME_FEATURE_TOUR_ID)
                     showHomeFeatureTour = false

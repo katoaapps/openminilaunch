@@ -79,7 +79,7 @@ sealed interface LauncherExistingBoardDesignationResult {
 
 /** Result of atomically resolving the launcher designation and inserting into its intake. */
 sealed interface LauncherBoundIntakeWriteResult {
-    data class Added(val cardId: CardId) : LauncherBoundIntakeWriteResult
+    data class Added(val cardId: CardId, val boardId: BoardId) : LauncherBoundIntakeWriteResult
     data object Unbound : LauncherBoundIntakeWriteResult
     data class BrokenBinding(val problem: LauncherBindingProblem) : LauncherBoundIntakeWriteResult
 }

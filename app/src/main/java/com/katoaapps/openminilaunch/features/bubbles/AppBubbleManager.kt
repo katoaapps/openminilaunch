@@ -12,7 +12,9 @@ import android.provider.Settings
 import android.util.Log
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
+import com.katoaapps.openminilaunch.R
 
 internal enum class AppBubbleLaunchResult {
     PUBLISHED,
@@ -67,14 +69,18 @@ internal class AppBubbleManager private constructor(context: Context) {
         }
     }
 
-    fun launch(target: LauncherAppTarget): AppBubbleLaunchResult {
+    fun launch(
+        target: LauncherAppTarget,
+        onPublicationRejected: (() -> Unit)? = null,
+        @StringRes rejectionMessageRes: Int = R.string.app_bubble_launch_failed,
+    ): AppBubbleLaunchResult {
         if (target.selectionKey == com.katoaapps.openminilaunch.features.minkpad.MinkPadLauncherEntry.KEY) return AppBubbleLaunchResult.UNSUPPORTED
         if (!isSupported()) return AppBubbleLaunchResult.UNSUPPORTED
         if (!target.isAvailable) return AppBubbleLaunchResult.APP_UNAVAILABLE
         if (target.isWorkProfile) return AppBubbleLaunchResult.WORK_PROFILE_UNSUPPORTED
         if (!notificationsGranted()) return AppBubbleLaunchResult.NOTIFICATION_PERMISSION_REQUIRED
 
-        return publishBubble(target)
+        return publishBubble(target, onPublicationRejected, rejectionMessageRes)
     }
 
     fun dismiss(target: LauncherAppTarget) {
@@ -82,11 +88,21 @@ internal class AppBubbleManager private constructor(context: Context) {
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun publishBubble(target: LauncherAppTarget): AppBubbleLaunchResult {
+    private fun publishBubble(
+        target: LauncherAppTarget,
+        onPublicationRejected: (() -> Unit)?,
+        @StringRes rejectionMessageRes: Int,
+    ): AppBubbleLaunchResult {
         if (!bubblesAllowedBySystem()) return AppBubbleLaunchResult.BUBBLES_DISABLED
 
         return runCatching {
-            if (publisher.publish(target)) {
+            if (
+                publisher.publish(
+                    target = target,
+                    onPublicationRejected = onPublicationRejected,
+                    rejectionMessageRes = rejectionMessageRes,
+                )
+            ) {
                 AppBubbleLaunchResult.PUBLISHED
             } else {
                 AppBubbleLaunchResult.FAILED

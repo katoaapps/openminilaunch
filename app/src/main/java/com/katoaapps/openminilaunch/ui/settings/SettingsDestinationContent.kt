@@ -54,6 +54,7 @@ internal fun SettingsDestinationContent(
         SettingsDestination.LANGUAGE -> AppLanguageSettingsPage(goBack = onNavigateBack)
         SettingsDestination.LAUNCHER -> LauncherSettingsPage(
             store = store,
+            actions = actions,
             onNavigate = onNavigate,
             onHomeLayoutApplied = onHomeLayoutApplied,
             goBack = onNavigateBack,

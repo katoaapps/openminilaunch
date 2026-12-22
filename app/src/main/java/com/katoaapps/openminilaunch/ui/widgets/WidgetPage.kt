@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -43,7 +45,6 @@ import com.katoaapps.openminilaunch.model.WidgetEntry
 import com.katoaapps.openminilaunch.model.WidgetGridSize
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.components.CenteredActionPrompt
-import com.katoaapps.openminilaunch.ui.launcher.MainActivity
 import com.katoaapps.openminilaunch.ui.launcher.home.launcherBackgroundContentColor
 import com.katoaapps.openminilaunch.ui.theme.Dimens
 import kotlin.math.roundToInt
@@ -71,10 +72,11 @@ internal fun WidgetPage(
     actions: DeviceActions,
     goHome: () -> Unit,
     embedded: Boolean = false,
+    showCloseAction: Boolean = false,
     horizontalDragHandler: WidgetHorizontalDragHandler? = null,
 ) {
     val context = LocalContext.current
-    val activity = context as MainActivity
+    val activity = context as WidgetHostActivity
     val density = LocalDensity.current.density
     val widgetHorizontalPaddingDp = Dimens.dp20.value + Dimens.dp48.value
     val manager = remember { AppWidgetManager.getInstance(context) }
@@ -228,6 +230,11 @@ internal fun WidgetPage(
                     }
                 },
             ) { Icon(Icons.Default.Add, stringResource(R.string.add_widget)) }
+            if (showCloseAction) {
+                IconButton(onClick = goHome) {
+                    Icon(Icons.Default.Close, stringResource(R.string.close))
+                }
+            }
         }
 
         if (store.widgetEntries.isEmpty()) {

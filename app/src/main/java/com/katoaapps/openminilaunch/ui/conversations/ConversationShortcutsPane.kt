@@ -42,11 +42,10 @@ import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.data.conversationShortcutProviderKey
 import com.katoaapps.openminilaunch.features.contacts.FavoriteContactRouteStore
-import com.katoaapps.openminilaunch.features.contacts.conversationShortcutSelectionKeys
 import com.katoaapps.openminilaunch.features.contacts.findExactConversationShortcutFavoriteId
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.SmartComposeRoutePreference
 import com.katoaapps.openminilaunch.model.FavoriteContact
-import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
+import com.katoaapps.openminilaunch.model.FavoriteContactId
 import com.katoaapps.openminilaunch.model.LauncherShortcutTarget
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.smartComposeRouteRuntime
@@ -71,14 +70,22 @@ private data class ConversationShortcutActionTarget(
     val sourceCenter: Offset,
 )
 
-internal fun List<ConversationShortcutPublisher>.withoutClaimedShortcuts(
-    claimedShortcutKeys: Set<String>,
-): List<ConversationShortcutPublisher> = mapNotNull { publisher ->
-    publisher.copy(
-        shortcuts = publisher.shortcuts.filterNot { shortcut ->
-            shortcut.selectionKey in claimedShortcutKeys
-        },
-    ).takeIf { it.shortcuts.isNotEmpty() }
+internal data class ConversationShortcutFavoriteOwner(
+    val favoriteId: FavoriteContactId,
+    val displayName: String?,
+)
+
+internal fun resolveConversationShortcutFavoriteOwner(
+    shortcutKey: String,
+    favoritesById: Map<FavoriteContactId, FavoriteContact>,
+    linkedOwnerIds: Map<String, FavoriteContactId.Android>,
+    exactOwnerId: FavoriteContactId?,
+): ConversationShortcutFavoriteOwner? {
+    val favoriteId = linkedOwnerIds[shortcutKey] ?: exactOwnerId ?: return null
+    return ConversationShortcutFavoriteOwner(
+        favoriteId = favoriteId,
+        displayName = favoritesById[favoriteId]?.displayName,
+    )
 }
 
 /** Available integrated conversation shortcuts, grouped and filtered by app/profile provider. */
@@ -102,6 +109,12 @@ internal fun ConversationShortcutsPane(
     val routeRuntime = remember(context) { context.smartComposeRouteRuntime }
     val favoriteRoutes = remember(context) { FavoriteContactRouteStore(context) }
     val favoriteRouteRevision by favoriteRoutes.revision.collectAsState()
+    LaunchedEffect(Unit) {
+        // Some providers update Direct Share targets without reliably notifying launcher hosts.
+        // Refresh once whenever the tab enters composition so app search, linking, and this list
+        // all resolve against the same current LauncherApps snapshot.
+        actions.refreshLauncherShortcuts()
+    }
     val shortcuts = remember(shortcutsRevision) {
         actions.recentConversationShortcuts(
             sendAutomatically = false,
@@ -120,60 +133,36 @@ internal fun ConversationShortcutsPane(
                 )
             }
     }
-    val favoriteShortcutKeys by produceState(
-        initialValue = emptySet(),
+    val shortcutFavoriteOwners by produceState<Map<String, ConversationShortcutFavoriteOwner>?>(
+        initialValue = null,
         shortcuts,
         favorites,
         favoriteRouteRevision,
     ) {
         value = withContext(Dispatchers.IO) {
+            val favoritesById = favorites.associateBy(FavoriteContact::id)
+            val linkedOwnerIds = favoriteRoutes.linkedMessagingShortcutOwnerIds()
             shortcuts.mapNotNull { shortcut ->
                 val preference = routeRuntime.preferenceForConversation(shortcut)
                     as? SmartComposeRoutePreference.Integration
-                    ?: return@mapNotNull null
-                shortcut.selectionKey.takeIf {
-                    findExactConversationShortcutFavoriteId(
-                        shortcut = shortcut,
-                        exactPreference = preference,
-                        favorites = favorites,
-                        preferenceForFavorite = { favoriteId ->
-                            favoriteRoutes.routes(favoriteId).message
-                        },
-                    ) != null
-                }
-            }.toSet()
+                val exactOwnerId = findExactConversationShortcutFavoriteId(
+                    shortcut = shortcut,
+                    exactPreference = preference,
+                    favorites = favorites,
+                    preferenceForFavorite = { favoriteId ->
+                        favoriteRoutes.routes(favoriteId).message
+                    },
+                )
+                resolveConversationShortcutFavoriteOwner(
+                    shortcutKey = shortcut.selectionKey,
+                    favoritesById = favoritesById,
+                    linkedOwnerIds = linkedOwnerIds,
+                    exactOwnerId = exactOwnerId,
+                )?.let { owner -> shortcut.selectionKey to owner }
+            }.toMap()
         }
     }
-    val linkedShortcutKeys by produceState<Set<String>?>(
-        initialValue = null,
-        key1 = favoriteRouteRevision,
-    ) {
-        value = withContext(Dispatchers.IO) {
-            favoriteRoutes.linkedMessagingShortcutKeys()
-        }
-    }
-    val topLevelFavoriteShortcutKeys = remember(favorites) {
-        favorites.filterIsInstance<FavoriteIntegratedContact>()
-            .conversationShortcutSelectionKeys()
-    }
-
-    val claimedShortcutKeys = remember(
-        favoriteShortcutKeys,
-        topLevelFavoriteShortcutKeys,
-        linkedShortcutKeys,
-        pendingFavoriteShortcutKeys,
-    ) {
-        favoriteShortcutKeys + topLevelFavoriteShortcutKeys +
-            linkedShortcutKeys.orEmpty() + pendingFavoriteShortcutKeys
-    }
-    val availablePublishers = remember(publishers, claimedShortcutKeys, linkedShortcutKeys) {
-        if (linkedShortcutKeys == null) {
-            emptyList()
-        } else {
-            publishers.withoutClaimedShortcuts(claimedShortcutKeys)
-        }
-    }
-    val visiblePublishers = availablePublishers.filter { publisher ->
+    val visiblePublishers = publishers.filter { publisher ->
         store.isConversationShortcutProviderVisible(
             packageName = publisher.packageName,
             userSerial = publisher.userSerial,
@@ -255,16 +244,13 @@ internal fun ConversationShortcutsPane(
             }
         }
         when {
-            linkedShortcutKeys == null -> Box(
+            shortcutFavoriteOwners == null -> Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center,
             ) {
                 CircularProgressIndicator()
             }
             publishers.isEmpty() -> ShortcutEmptyState(
-                message = stringResource(R.string.no_app_shortcuts_found),
-            )
-            availablePublishers.isEmpty() -> ShortcutEmptyState(
                 message = stringResource(R.string.no_app_shortcuts_found),
             )
             visiblePublishers.isEmpty() -> ShortcutEmptyState(
@@ -326,6 +312,11 @@ internal fun ConversationShortcutsPane(
                                 shortcut = shortcut,
                                 actions = actions,
                                 shortcutsRevision = shortcutsRevision,
+                                linkedFavoriteName = shortcutFavoriteOwners
+                                    ?.get(shortcut.selectionKey)
+                                    ?.displayName,
+                                linkedToFavorite = shortcut.selectionKey in
+                                    shortcutFavoriteOwners.orEmpty(),
                                 keyboardSelected = keyboardSelected,
                                 onCenterChanged = { center ->
                                     shortcutCenters[shortcut.selectionKey] = center
@@ -356,15 +347,20 @@ internal fun ConversationShortcutsPane(
     }
 
     actionTarget?.let { target ->
+        val favoriteOwner = shortcutFavoriteOwners?.get(target.shortcut.selectionKey)
+        val favoriteOwnerLabel = favoriteOwner?.let { owner ->
+            owner.displayName ?: stringResource(R.string.favorites)
+        }
         ConversationShortcutActionDialog(
             title = target.shortcut.label,
             shortcut = target.shortcut,
             actions = actions,
             shortcutsRevision = shortcutsRevision,
-            showAddToFavorites = true,
+            linkedFavoriteName = favoriteOwnerLabel,
+            showAddToFavorites = favoriteOwner == null,
             addToFavoritesPending =
                 target.shortcut.selectionKey in pendingFavoriteShortcutKeys,
-            showLinkToContact = true,
+            showLinkToContact = favoriteOwner == null,
             onOpenChat = {
                 actionTarget = null
                 if (!actions.launchLauncherTarget(target.shortcut)) {

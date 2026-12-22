@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">ایپس کھولنے کا طریقہ…</string>
+    <string name="desktop_app_launch_window">ایپس کو ونڈو میں کھولیں</string>
+    <string name="desktop_app_launch_bubble">ایپس کو ایپ ببل میں کھولیں</string>
+    <string name="desktop_app_launch_full_screen">ایپس کو فل اسکرین میں کھولیں</string>
+    <string name="desktop_window_capability_title">ایپ ونڈو سپورٹ</string>
+    <string name="desktop_window_capability_ready">تیار۔ Android فری فارم ونڈو سپورٹ کی اطلاع دیتا ہے۔</string>
+    <string name="desktop_window_capability_reveal_developer_options">ڈیولپر آپشنز چھپے ہوئے ہیں۔ سسٹم سیٹنگز کھولیں، “بلڈ نمبر” تلاش کریں، پھر اسے 7 بار ٹیپ کریں۔ ایپ ونڈو سیٹ اپ جاری رکھنے کے لیے Mink پر واپس آئیں۔</string>
+    <string name="desktop_window_capability_setup_required">یہ ڈیوائس ڈیفالٹ طور پر ایپ ونڈوز کو سپورٹ نہیں کرتی۔ ڈیولپر آپشنز میں “فری فارم ونڈوز فعال کریں” آن کریں؛ عام سائز تبدیل کرنے کے آپشنز کافی نہیں ہیں۔ اگر یہی آپشن موجود نہ ہو تو ایپ ببلز یا فل اسکرین استعمال کریں۔</string>
+    <string name="desktop_window_capability_unavailable">اس ڈیوائس پر دستیاب نہیں۔ اس کے بجائے ایپ ببلز یا فل اسکرین استعمال کریں۔</string>
+    <string name="open_launcher_settings">لانچر کی ترتیبات کھولیں</string>
+    <string name="open_system_settings">سسٹم کی ترتیبات کھولیں</string>
+    <string name="desktop_window_position">ونڈو کی جگہ</string>
+    <string name="desktop_window_standard">معیاری</string>
+    <string name="desktop_window_left">بائیں جانب کھولیں</string>
+    <string name="desktop_window_right">دائیں جانب کھولیں</string>
+    <string name="desktop_window_center">درمیان میں کھولیں</string>
+    <string name="desktop_window_upper_center">اوپر درمیان میں کھولیں</string>
+    <string name="desktop_window_bottom_center">نیچے درمیان میں کھولیں</string>
+    <string name="edit_dock_item">ڈاک آئٹم میں ترمیم کریں</string>
+</resources>

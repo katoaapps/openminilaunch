@@ -14,10 +14,11 @@ Never use this shared passphrase for real user data.
 | `house-chores-demo.minkboard` | House Chores | 4 | 16 |
 | `weekly-assignments-demo.minkboard` | Weekly Assignments | 5 | 15 |
 | `quarterly-goals-demo.minkboard` | Quarterly Goals | 6 | 18 |
+| `recipe-board-demo.minkboard` | Recipe Board | 5 | 15 |
 | `product-launch-command-center-demo.minkboard` | Product Launch Command Center | 9 | 28 |
 | `massive-product-roadmap-demo.minkboard` | Massive Product Roadmap | 8 | 347 |
 
-The seven template fixtures preserve their canonical status names, colors, order, and Done flags.
+The eight template fixtures preserve their canonical status names, colors, order, and Done flags.
 The custom command-center fixture exercises a larger board. The massive product roadmap supplies
 eight intentionally uneven statuses for overview and performance testing. Across the set, cards also cover due
 dates, major-card markers, details, subtasks, and completed subtasks.

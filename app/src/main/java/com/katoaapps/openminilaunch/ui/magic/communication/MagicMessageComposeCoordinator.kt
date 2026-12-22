@@ -154,7 +154,7 @@ internal class MagicMessageComposeCoordinator(
         if (openProvider) {
             val openedConversation = confirmation.sourceNotificationKey
                 ?.let { key ->
-                    ConversationNotificationStore.activeNotifications
+                    ConversationNotificationStore.retainedNotifications
                         .firstOrNull { notification -> notification.key == key }
                 }
                 ?.let { notification ->

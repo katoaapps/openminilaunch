@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">Ouvrir les applis via…</string>
+    <string name="desktop_app_launch_window">Ouvrir les applis dans une fenêtre</string>
+    <string name="desktop_app_launch_bubble">Ouvrir les applis dans une bulle</string>
+    <string name="desktop_app_launch_full_screen">Ouvrir les applis en plein écran</string>
+    <string name="desktop_window_capability_title">Prise en charge des fenêtres d’apps</string>
+    <string name="desktop_window_capability_ready">Prêt. Android indique que les fenêtres libres sont prises en charge.</string>
+    <string name="desktop_window_capability_reveal_developer_options">Les options pour les développeurs sont masquées. Ouvrez les paramètres système, recherchez « Numéro de build », puis appuyez dessus 7 fois. Revenez dans Mink pour continuer la configuration des fenêtres.</string>
+    <string name="desktop_window_capability_setup_required">Cet appareil ne prend pas en charge les fenêtres d’apps par défaut. Dans les options pour les développeurs, activez « Activer les fenêtres de forme libre » ; les options générales de redimensionnement ne suffisent pas. Si cette option précise n’est pas proposée, utilisez les bulles d’apps ou le plein écran.</string>
+    <string name="desktop_window_capability_unavailable">Indisponible sur cet appareil. Utilisez plutôt les bulles d’apps ou le plein écran.</string>
+    <string name="open_launcher_settings">Ouvrir les paramètres du lanceur</string>
+    <string name="open_system_settings">Ouvrir les paramètres système</string>
+    <string name="desktop_window_position">Position de la fenêtre</string>
+    <string name="desktop_window_standard">Standard</string>
+    <string name="desktop_window_left">Ouvrir à gauche</string>
+    <string name="desktop_window_right">Ouvrir à droite</string>
+    <string name="desktop_window_center">Ouvrir au centre</string>
+    <string name="desktop_window_upper_center">Ouvrir en haut au centre</string>
+    <string name="desktop_window_bottom_center">Ouvrir en bas au centre</string>
+    <string name="edit_dock_item">Modifier l’élément du dock</string>
+</resources>

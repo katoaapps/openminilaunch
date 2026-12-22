@@ -25,6 +25,7 @@ import com.katoaapps.openminilaunch.features.messaging.*
 import com.katoaapps.openminilaunch.features.messaging.smartcompose.*
 import com.katoaapps.openminilaunch.features.keyboard.insertLauncherKeyboardText
 import com.katoaapps.minkboard.core.LauncherCardAddResult
+import com.katoaapps.minklauncher.todos.home.TodoAdded
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
 import com.katoaapps.openminilaunch.ui.components.*
 import com.katoaapps.openminilaunch.ui.conversations.FavoriteContactAction
@@ -120,6 +121,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -138,6 +140,9 @@ internal fun MagicBoxContent(
     sessionState: MagicBoxSessionState? = null,
     modifier: Modifier = Modifier,
     collapsedModifier: Modifier = Modifier,
+    collapsedAlignment: Alignment = Alignment.BottomCenter,
+    collapsedMinimumHeight: Dp = Dimens.dp64,
+    collapsedSystemInsetsHandledByHost: Boolean = false,
     keyboardInputEnabled: Boolean = true,
     initiallyExpanded: Boolean = false,
     showSoftwareKeyboardOnStart: Boolean = false,
@@ -147,7 +152,7 @@ internal fun MagicBoxContent(
     focusRearmToken: Int = 0,
     keyboardDismissRequestToken: Int = 0,
     enableFirstOpenTour: Boolean = false,
-    onTodoAdded: (String, onAnimationFinished: () -> Unit) -> Unit = { _, finished ->
+    onTodoAdded: (TodoAdded, onAnimationFinished: () -> Unit) -> Unit = { _, finished ->
         finished()
     },
     onOpenTodos: (() -> Unit)? = null,
@@ -159,10 +164,14 @@ internal fun MagicBoxContent(
     appBubbleHost: MagicAppBubbleHost = MagicAppBubbleHost.HOME,
     appAccessState: MinkAppAccessState? = null,
     companionHotkeyBarEnabled: Boolean = false,
+    collapsedCompanionHotkeyBarEnabled: Boolean = companionHotkeyBarEnabled,
+    companionHotkeyRequestConsumerEnabled: Boolean = true,
     onCollapsedMagicCenterChanged: (Offset) -> Unit = {},
     onLauncherKeyboardVisibilityChanged: (Boolean) -> Unit = {},
+    launchAppTarget: ((LauncherTarget) -> Boolean)? = null,
+    onCollapsedOpenRequest: (() -> Boolean)? = null,
+    onExpandedFromCollapsed: (() -> Unit)? = null,
 ) {
-    val magicBoxMinimumHeight = Dimens.dp64
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
     val minkBoardController = remember(context) {
@@ -585,7 +594,6 @@ internal fun MagicBoxContent(
         sourceNotificationKey: String? = null,
         sentAsSms: Boolean,
     ) {
-        editorSession.showMessageHandoffConfirmation()
         messageComposeCoordinator.confirmHandoff(
             providerLabel = providerLabel,
             destinationLabel = destinationLabel,
@@ -761,7 +769,7 @@ internal fun MagicBoxContent(
         callback()
     }
 
-    fun beginTodoCompletion(todo: String) {
+    fun beginTodoCompletion(todo: TodoAdded) {
         clearCommand()
         keyboard?.hide()
         expanded = false
@@ -836,6 +844,10 @@ internal fun MagicBoxContent(
         }
 
         override fun prepareForHandoff() {
+            // Every successful message route, including an Ask Every Time selection, reaches this
+            // boundary through the coordinator. Hold the Home Magic Box host long enough to show
+            // the same provider-labeled countdown in Classic and Mink layouts.
+            editorSession.showMessageHandoffConfirmation()
             clearCommand()
             keyboard?.hide()
             expanded = false
@@ -1032,9 +1044,13 @@ internal fun MagicBoxContent(
     fun selectApp(app: LauncherTarget) {
         if (store.demoModeEnabled) {
             Toast.makeText(context, R.string.demo_preview_action, Toast.LENGTH_SHORT).show()
-        } else if (app is LauncherAppTarget && appBubbleFlow.opensAutomatically(app)) {
+        } else if (
+            launchAppTarget == null &&
+            app is LauncherAppTarget &&
+            appBubbleFlow.opensAutomatically(app)
+        ) {
             appBubbleFlow.launchInBubble(app)
-        } else if (actions.launchLauncherTarget(app)) {
+        } else if (launchAppTarget?.invoke(app) ?: actions.launchLauncherTarget(app)) {
             store.addSearchQuery("?${app.label}")
             dismiss()
         } else {
@@ -1100,10 +1116,10 @@ internal fun MagicBoxContent(
                 var completionHandedOff = false
                 var restoreEditor = true
                 try {
-                    when (minkBoardController.addToIntake(payload)) {
+                    when (val result = minkBoardController.addToIntake(payload)) {
                         is LauncherCardAddResult.Added -> {
                             completionHandedOff = true
-                            beginTodoCompletion(payload)
+                            beginTodoCompletion(TodoAdded(payload, result.boardId, result.cardId))
                         }
                         LauncherCardAddResult.InvalidText -> Unit
                         LauncherCardAddResult.Unbound,
@@ -1339,7 +1355,10 @@ internal fun MagicBoxContent(
             !expanded &&
             messageHandoffConfirmation == null &&
             !todoCompletionPending,
-        onHotkey = ::beginCollapsedHardwareInput,
+        onHotkey = { typedText, keyCode ->
+            beginCollapsedHardwareInput(typedText, keyCode)
+            onExpandedFromCollapsed?.invoke()
+        },
     )
 
     val resolvedLauncherKeyboardHeight = resolveLauncherKeyboardHeightDp(
@@ -1434,6 +1453,21 @@ internal fun MagicBoxContent(
         refocus()
     }
 
+    val companionHotkeyRequest = sessionState?.companionHotkeyRequestState?.value
+    LaunchedEffect(
+        companionHotkeyRequest?.serial,
+        companionHotkeyRequestConsumerEnabled,
+    ) {
+        val request = companionHotkeyRequest ?: return@LaunchedEffect
+        if (!companionHotkeyRequestConsumerEnabled) return@LaunchedEffect
+        // The request comes from an intentional companion-surface tap. Its destination must still
+        // consume it when Mink Keyboard temporarily hides that surface during panel startup.
+        val wasCollapsed = !expanded
+        handleCompanionHotkey(request.trigger)
+        if (wasCollapsed && expanded) onExpandedFromCollapsed?.invoke()
+        sessionState.consumeCompanionHotkeyRequest(request.serial)
+    }
+
     BackHandler(enabled = (expanded || showLauncherKeyboard) && !featureTourActive) {
         if (!todoCompletionPending) {
             if (showLauncherKeyboard) minimizeMinkKeyboard() else requestDismiss()
@@ -1454,21 +1488,26 @@ internal fun MagicBoxContent(
             )
         }
 
+        val hostOwnsCollapsedSystemInsets =
+            collapsedSystemInsetsHandledByHost && !expanded
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .statusBarsPadding()
-                .then(
-                    if (!showLauncherKeyboard) {
-                        Modifier
-                            .navigationBarsPadding()
-                            .then(
-                                if (!useMinkKeyboard) Modifier.imePadding() else Modifier,
-                            )
-                    } else {
-                        Modifier
-                    },
-                ),
+            modifier = Modifier.matchParentSize().then(
+                if (hostOwnsCollapsedSystemInsets) {
+                    Modifier
+                } else {
+                    Modifier.statusBarsPadding().then(
+                        if (!showLauncherKeyboard) {
+                            Modifier
+                                .navigationBarsPadding()
+                                .then(
+                                    if (!useMinkKeyboard) Modifier.imePadding() else Modifier,
+                                )
+                        } else {
+                            Modifier
+                        },
+                    )
+                },
+            ),
         ) {
             Column(
                 modifier = Modifier
@@ -1707,7 +1746,7 @@ internal fun MagicBoxContent(
                 settingsVisible = text.text.isEmpty() && route == MagicBoxRoute.SEARCH,
                 visible = expanded,
                 modifier = Modifier.fillMaxWidth().then(
-                    if (noteMode) Modifier.weight(1f) else Modifier.heightIn(min = magicBoxMinimumHeight),
+                    if (noteMode) Modifier.weight(1f) else Modifier.heightIn(min = Dimens.dp64),
                 ),
             )
 
@@ -1750,7 +1789,7 @@ internal fun MagicBoxContent(
                             Modifier
                         },
                     )
-                    .align(Alignment.BottomCenter),
+                    .align(collapsedAlignment),
                 verticalArrangement = Arrangement.spacedBy(Dimens.dp8),
             ) {
                 CollapsedMagicBar(
@@ -1765,12 +1804,13 @@ internal fun MagicBoxContent(
                                 ),
                             )
                         },
-                    minimumHeight = magicBoxMinimumHeight,
+                    minimumHeight = collapsedMinimumHeight,
                     armedFocusRequester = armedFocusRequester,
                     onArmedPlaced = { armedTargetPlaced = true },
                     onPrintableKeyDown = { typedText, keyCode ->
                         if (!expanded) {
                             beginCollapsedHardwareInput(typedText, keyCode)
+                            onExpandedFromCollapsed?.invoke()
                         } else {
                             val updatedText = text.text + typedText
                             text = TextFieldValue(
@@ -1780,15 +1820,17 @@ internal fun MagicBoxContent(
                         }
                     },
                     onOpen = {
-                        clearCommand()
-                        expanded = true
-                        refocus(showSoftwareKeyboard = !useMinkKeyboard)
+                        if (onCollapsedOpenRequest?.invoke() != true) {
+                            clearCommand()
+                            expanded = true
+                            refocus(showSoftwareKeyboard = !useMinkKeyboard)
+                        }
                     },
                     onOpenSettings = onOpenMagicBoxSettings,
                     settingsEnabled = !featureTourActive,
                     onOpenTotalScreen = onOpenTotalScreen,
                 )
-                if (showCompanionHotkeyBar) {
+                if (showCompanionHotkeyBar && collapsedCompanionHotkeyBarEnabled) {
                     LauncherKeyboardHotkeyBar(
                         preferences = launcherKeyboardPreferences,
                         themePrimaryArgb = store.effectiveHomePanelColorArgb,

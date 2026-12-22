@@ -11,6 +11,10 @@ import com.katoaapps.openminilaunch.model.AppFolderAnimationStyle
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.CompactHomeLayoutStyle
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
+import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FavoriteIntegratedContact
 import com.katoaapps.openminilaunch.model.IconAppearance
@@ -66,6 +70,7 @@ internal data class LauncherBackupLayout(
     val drawerTargets: List<String>,
     val libraryShortcutTargets: List<String>,
     val iconOverrides: Map<String, LauncherIconOverride> = emptyMap(),
+    val desktopWindowPlacements: Map<String, DesktopWindowPlacement> = emptyMap(),
 )
 
 internal data class LauncherBackupSettings(
@@ -86,6 +91,8 @@ internal data class LauncherBackupSettings(
     val appBackgroundPresetId: String?,
     val iconAppearance: IconAppearance,
     val openSoftwareKeyboardOnHome: Boolean,
+    /** Null means this backup predates Desktop Home's independent keyboard preference. */
+    val openSoftwareKeyboardOnDesktopHome: Boolean? = null,
     /** Null means this backup predates the launcher-owned keyboard. */
     val launcherKeyboardPreferences: LauncherKeyboardPreferences? = null,
     val includeAppShortcutsInDiscovery: Boolean,
@@ -123,6 +130,14 @@ internal data class LauncherBackupSettings(
     val folderAnimationStyle: AppFolderAnimationStyle? = null,
     /** Null means this backup predates the optional Classic Home layout. */
     val homeLayoutStyle: HomeLayoutStyle? = null,
+    /** Null means this backup predates separate compact-screen Home layouts. */
+    val compactHomeLayoutStyle: CompactHomeLayoutStyle? = null,
+    /** Null means this backup predates Desktop Home's app-presentation preference. */
+    val desktopAppLaunchMode: DesktopAppLaunchMode? = null,
+    /** Null means this backup predates persistent Desktop Mini-App rail placement. */
+    val desktopMiniAppBarPlacement: DesktopEdgeBarPlacement? = null,
+    /** Null means this backup predates persistent Desktop MinkBar placement. */
+    val desktopMinkBarPlacement: DesktopEdgeBarPlacement? = null,
     /** Null wrapper means this backup predates the Classic default-folder preference. */
     val classicHomeSlot: ClassicHomeSlotBackup? = null,
 )

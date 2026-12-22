@@ -286,6 +286,7 @@ class MinkBoardLauncherFacadeTest {
 
         val result = fixture.facade.addToIntake("Milk") as LauncherCardAddResult.Added
         assertEquals(CardId("added-card"), result.cardId)
+        assertEquals(fixture.designation.boardId, result.boardId)
         assertEquals(fixture.designation.intakeStatusId, fixture.integration.lastAddedStatus)
         assertEquals(CardDraft("Milk"), fixture.integration.lastAddedDraft)
         assertEquals(LauncherCardAddResult.InvalidText, fixture.facade.addToIntake("   "))
@@ -1054,7 +1055,10 @@ class MinkBoardLauncherFacadeTest {
             }
             lastAddedStatus = intake.id
             lastAddedDraft = draft
-            return LauncherBoundIntakeWriteResult.Added(CardId("added-card"))
+            return LauncherBoundIntakeWriteResult.Added(
+                cardId = CardId("added-card"),
+                boardId = currentDesignation.boardId,
+            )
         }
 
         override suspend fun toggleBoundCardCompletion(

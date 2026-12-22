@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.RestartAlt
@@ -79,9 +79,9 @@ internal fun ProfileScreen(store: LauncherStore, goBack: () -> Unit) {
         portraitPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = Dimens.dp720).fillMaxWidth().fillMaxHeight().statusBarsPadding(),
+            Modifier.widthIn(max = Dimens.dp720).fillMaxWidth().fillMaxHeight(),
         ) {
             PageHeader(stringResource(R.string.profile), goBack)
             when (state) {

@@ -174,6 +174,8 @@ fun MinkBoardApp(
     onCapabilityUnavailable: (MinkBoardCapability) -> Unit,
     onOpenSettings: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    cardRevealRequest: MinkBoardCardRevealRequest? = null,
+    onCardRevealFinished: (MinkBoardCardRevealRequest) -> Unit = {},
 ) {
     if (isLoading && fatalError == null) {
         BoardLoadingScreen(modifier)
@@ -304,6 +306,17 @@ fun MinkBoardApp(
         actionErrorMessage?.let { message ->
             snackbarHostState.showSnackbar(message)
             actions.clearActionError()
+        }
+    }
+
+    val requestedCardPlacement = remember(cardRevealRequest, visibleSelectedBoard) {
+        visibleSelectedBoard?.let { cardRevealRequest?.resolveIn(it) }
+    }
+    LaunchedEffect(cardRevealRequest, requestedCardPlacement != null, isSelectedBoardAccessible) {
+        if (requestedCardPlacement != null && isSelectedBoardAccessible) {
+            showCalendar = false
+            showBoardMap = false
+            pendingCardReveal = null
         }
     }
 
@@ -515,12 +528,15 @@ fun MinkBoardApp(
                         addAll(canonicalStatuses)
                     }
                 }
+                val reveal = requestedCardPlacement ?: pendingCardReveal
+                val externalReveal = cardRevealRequest.takeIf { requestedCardPlacement != null }
                 LaunchedEffect(
-                    pendingCardReveal?.statusId?.value,
+                    reveal?.statusId?.value,
+                    externalReveal?.token,
                     visibleStatuses.map { it.id.value },
                 ) {
-                    val reveal = pendingCardReveal ?: return@LaunchedEffect
-                    val statusIndex = visibleStatuses.indexOfFirst { it.id == reveal.statusId }
+                    val statusId = reveal?.statusId ?: return@LaunchedEffect
+                    val statusIndex = visibleStatuses.indexOfFirst { it.id == statusId }
                     if (statusIndex >= 0) {
                         statusListState.animateScrollToItem(statusIndex)
                     }
@@ -866,10 +882,13 @@ fun MinkBoardApp(
                                             boardKeyboardNavigation.select(status.id, card.id)
                                             actions.openCard(visibleSelectedBoard.board.id, card.id)
                                         },
-                                        revealCard = pendingCardReveal
-                                            ?.takeIf { it.statusId == status.id },
+                                        revealCard = reveal?.takeIf { it.statusId == status.id },
+                                        externalRevealToken = externalReveal?.token
+                                            ?.takeIf { reveal?.statusId == status.id },
                                         onRevealFinished = { revealedCardId ->
-                                            if (pendingCardReveal?.cardId == revealedCardId) {
+                                            if (externalReveal?.cardId == revealedCardId) {
+                                                onCardRevealFinished(externalReveal)
+                                            } else if (pendingCardReveal?.cardId == revealedCardId) {
                                                 pendingCardReveal = null
                                             }
                                         },

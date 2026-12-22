@@ -29,6 +29,18 @@ Reorderable 3.1.0 by Calvin Liang
   Drag-and-drop ordering in Compose lists and grids
   Apache License 2.0 — https://github.com/Calvin-LL/Reorderable
 
+Taskbar by Braden Farmer
+  The Desktop freeform-window capability detection, ActivityOptions windowing-mode request, and
+  centered launch-bounds approach are selectively adapted from Taskbar commit
+  e2a00b9a3f3adda069059abb9aebcb8b4e18954f. No Taskbar UI, overlay, service, or external-display
+  runtime is included.
+  Apache License 2.0 — https://github.com/farmerbb/Taskbar
+  The complete Taskbar license and notice are bundled under licenses/taskbar/.
+
+Android Hidden API Bypass 3.0 by LSPosed
+  Enables the Taskbar-derived ActivityOptions windowing-mode request on supported Android versions
+  Apache License 2.0 — https://github.com/LSPosed/AndroidHiddenApiBypass
+
 Geist
   OpenMink interface typeface
   SIL Open Font License 1.1 — https://github.com/vercel/geist-font

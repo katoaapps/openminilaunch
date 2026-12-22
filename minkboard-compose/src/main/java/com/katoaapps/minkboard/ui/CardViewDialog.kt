@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Checklist
@@ -17,7 +18,7 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
 import androidx.compose.material.icons.outlined.VerticalAlignTop
@@ -25,6 +26,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,6 +52,7 @@ internal fun CardViewDialog(
     status: BoardStatus,
     isFocusRunningForCard: Boolean,
     onDismiss: () -> Unit,
+    onToggleMajor: () -> Unit,
     onEdit: () -> Unit,
     onManageSubtasks: () -> Unit,
     onFocus: () -> Unit,
@@ -72,14 +75,31 @@ internal fun CardViewDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (card.isMajor) {
+                Text(card.title, modifier = Modifier.weight(1f))
+                IconToggleButton(
+                    checked = card.isMajor,
+                    onCheckedChange = { onToggleMajor() },
+                ) {
                     Icon(
-                        Icons.Outlined.Star,
-                        contentDescription = stringResource(R.string.important),
-                        tint = IMPORTANT_COLOR,
+                        imageVector = if (card.isMajor) {
+                            Icons.Filled.Star
+                        } else {
+                            Icons.Outlined.StarOutline
+                        },
+                        contentDescription = stringResource(
+                            if (card.isMajor) {
+                                R.string.mark_as_not_important
+                            } else {
+                                R.string.major_card
+                            },
+                        ),
+                        tint = if (card.isMajor) {
+                            IMPORTANT_COLOR
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
                     )
                 }
-                Text(card.title, modifier = Modifier.weight(1f))
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Outlined.Edit,

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">開啟應用程式方式…</string>
+    <string name="desktop_app_launch_window">喺視窗開啟應用程式</string>
+    <string name="desktop_app_launch_bubble">喺應用程式泡泡開啟應用程式</string>
+    <string name="desktop_app_launch_full_screen">全螢幕開啟應用程式</string>
+    <string name="desktop_window_capability_title">應用程式視窗支援</string>
+    <string name="desktop_window_capability_ready">已就緒。Android 已回報支援自由形式視窗。</string>
+    <string name="desktop_window_capability_reveal_developer_options">開發人員選項已隱藏。請開啟系統設定，搜尋「版本號碼」，再撳 7 次。返回 Mink 繼續設定應用程式視窗。</string>
+    <string name="desktop_window_capability_setup_required">呢部裝置預設唔支援應用程式視窗。請喺開發人員選項開啟「啟用自由形式視窗」；一般調整大小選項並不足夠。如果搵唔到呢個確實選項，請用應用程式泡泡或全螢幕。</string>
+    <string name="desktop_window_capability_unavailable">呢部裝置唔支援。請改用應用程式泡泡或全螢幕。</string>
+    <string name="open_launcher_settings">開啟啟動器設定</string>
+    <string name="open_system_settings">開啟系統設定</string>
+    <string name="desktop_window_position">視窗位置</string>
+    <string name="desktop_window_standard">標準</string>
+    <string name="desktop_window_left">喺左邊開啟</string>
+    <string name="desktop_window_right">喺右邊開啟</string>
+    <string name="desktop_window_center">喺中間開啟</string>
+    <string name="desktop_window_upper_center">喺上方中間開啟</string>
+    <string name="desktop_window_bottom_center">喺下方中間開啟</string>
+    <string name="edit_dock_item">編輯 Dock 項目</string>
+</resources>

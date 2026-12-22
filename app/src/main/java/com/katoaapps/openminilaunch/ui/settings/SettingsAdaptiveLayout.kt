@@ -11,10 +11,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -67,6 +72,13 @@ internal fun SettingsAdaptiveLayout(
             fold = fold,
         )
         val useSideNavigation = configuration.smallestScreenWidthDp >= 600
+        val miniAppInsets = miniAppSettingsInsetSides(
+            destination = destination,
+            selectedSection = selectedSection,
+            hasBottomNavigation = geometry == null && !useSideNavigation,
+        )
+        val pageInsets = if (miniAppInsets == null) Modifier else
+            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(miniAppInsets))
 
         when {
             geometry != null -> {
@@ -93,7 +105,8 @@ internal fun SettingsAdaptiveLayout(
                 Box(
                     Modifier.offset { IntOffset(contentX, 0) }
                         .width(paneWidth)
-                        .fillMaxHeight(),
+                        .fillMaxHeight()
+                        .then(pageInsets),
                 ) {
                     pageContent()
                 }
@@ -103,15 +116,30 @@ internal fun SettingsAdaptiveLayout(
                 Box(Modifier.width(Dimens.dp240).fillMaxHeight()) {
                     SettingsSideNavigation(selectedSection, onSectionSelected)
                 }
-                Box(Modifier.weight(1f).fillMaxHeight()) { pageContent() }
+                Box(Modifier.weight(1f).fillMaxHeight().then(pageInsets)) { pageContent() }
             }
 
             else -> Column(Modifier.fillMaxSize()) {
-                Box(Modifier.weight(1f).fillMaxSize()) { pageContent() }
+                Box(Modifier.weight(1f).fillMaxSize().then(pageInsets)) { pageContent() }
                 SettingsBottomNavigation(selectedSection, onSectionSelected)
             }
         }
     }
+}
+
+internal fun miniAppSettingsInsetSides(
+    destination: SettingsDestination,
+    selectedSection: SettingsSection,
+    hasBottomNavigation: Boolean,
+): WindowInsetsSides? {
+    val isMiniAppPage = destination == SettingsDestination.MINK_SPACE ||
+        destination == SettingsDestination.TODOS_HOME ||
+        (destination == SettingsDestination.OVERVIEW && selectedSection == SettingsSection.MINI_APPS)
+    if (!isMiniAppPage) return null
+
+    val sides = WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+    // On compact screens the bottom tab bar already reserves the navigation-bar area.
+    return if (hasBottomNavigation) sides else sides + WindowInsetsSides.Bottom
 }
 
 @Composable

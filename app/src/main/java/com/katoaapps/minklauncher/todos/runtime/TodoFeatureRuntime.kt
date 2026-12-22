@@ -1,6 +1,7 @@
 package com.katoaapps.minklauncher.todos.runtime
 
 import com.katoaapps.minklauncher.todos.backend.minkboard.MinkBoardTodoBackend
+import com.katoaapps.minklauncher.todos.home.TodoAdded
 import com.katoaapps.minklauncher.todos.home.TodoCompactHomePosition
 import com.katoaapps.minklauncher.todos.home.TodoInitializationState
 import com.katoaapps.minklauncher.todos.home.TodoNavigationState
@@ -24,6 +25,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -49,6 +51,8 @@ internal class TodoFeatureRuntime(
         defaultBoardName = defaultBoardName,
     )
     private val navigationState = TodoNavigationState()
+    private val desktopTodoCompletions = Channel<TodoAdded>(Channel.CONFLATED)
+    val desktopTodosAdded = desktopTodoCompletions.receiveAsFlow()
     val focusRuntime by lazy(LazyThreadSafetyMode.SYNCHRONIZED) {
         focusRuntimeFactory(applicationContext, graph.minkBoard.focus)
     }
@@ -91,6 +95,10 @@ internal class TodoFeatureRuntime(
 
     fun markBoardAccessChanged() {
         mutableBoardAccessRevision.value++
+    }
+
+    fun reportDesktopTodoAdded(todo: TodoAdded) {
+        desktopTodoCompletions.trySend(todo)
     }
 
     fun handleNavigationIntent(intent: Intent?) {

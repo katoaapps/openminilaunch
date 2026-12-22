@@ -1,6 +1,7 @@
 package com.katoaapps.minklauncher.todos.presentation
 
 import com.katoaapps.minklauncher.todos.home.TodoCardController
+import com.katoaapps.minklauncher.todos.home.TodoNavigationRequest
 import com.katoaapps.minklauncher.todos.runtime.TodoFeatureRuntime
 
 import android.Manifest
@@ -34,6 +35,7 @@ import com.katoaapps.minkboard.model.FocusTimerId
 import com.katoaapps.minkboard.model.StatusId
 import com.katoaapps.minkboard.ui.MinkBoardActions
 import com.katoaapps.minkboard.ui.MinkBoardApp
+import com.katoaapps.minkboard.ui.MinkBoardCardRevealRequest
 import com.katoaapps.minkboard.ui.MinkBoardEditorState
 import com.katoaapps.minkboard.ui.MinkBoardTheme
 import com.katoaapps.minklauncher.todos.access.AndroidBoardAuthenticator
@@ -57,6 +59,8 @@ private data class PendingFocusRequest(
 internal fun TodoBoardRoute(
     runtime: TodoFeatureRuntime,
     modifier: Modifier = Modifier,
+    revealRequest: TodoNavigationRequest? = null,
+    onRevealRequestHandled: (Long) -> Unit = {},
     onOpenSettings: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -71,6 +75,7 @@ internal fun TodoBoardRoute(
     var selectedBoardIdValue by rememberSaveable { mutableStateOf<String?>(null) }
     var openCardIdValue by rememberSaveable { mutableStateOf<String?>(null) }
     var openStatusIdValue by rememberSaveable { mutableStateOf<String?>(null) }
+    var cardReveal by remember { mutableStateOf<MinkBoardCardRevealRequest?>(null) }
     var editorState by remember { mutableStateOf<MinkBoardEditorState>(MinkBoardEditorState.None) }
     var actionError by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
@@ -98,7 +103,8 @@ internal fun TodoBoardRoute(
         .catch { emit(null) }
         .collectAsState(initial = null)
     val boardAccessRevision by runtime.boardAccessRevision.collectAsState()
-    val navigationRequest by runtime.navigationRequest.collectAsState()
+    val focusNavigationRequest by runtime.navigationRequest.collectAsState()
+    val navigationRequest = revealRequest ?: focusNavigationRequest
 
     val activity = context as? FragmentActivity
     val boardAuthenticator = remember(activity) {
@@ -234,8 +240,13 @@ internal fun TodoBoardRoute(
             ?.let(runtime.uiPreferences::writeLastOpenBoardId)
     }
 
-    LaunchedEffect(navigationRequest?.token) {
+    LaunchedEffect(navigationRequest?.token, revealRequest != null) {
         val request = navigationRequest ?: return@LaunchedEffect
+        val revealOnly = revealRequest != null
+        fun consume() {
+            if (revealOnly) onRevealRequestHandled(request.token)
+            else runtime.consumeNavigationRequest(request.token)
+        }
         navigationLoading = true
         val targetBoard = try {
             val board = runtime.minkBoard.boards.board(request.boardId)
@@ -247,12 +258,12 @@ internal fun TodoBoardRoute(
                 (request.cardId == null || requestedCard != null) &&
                 (requestedStatusId == null || board.statuses.any { it.id == requestedStatusId })
             if (!targetExists) {
-                runtime.consumeNavigationRequest(request.token)
+                consume()
                 actionError = context.getString(
-                    if (request.cardId != null) {
-                        runtime.resources.focusCardUnavailable
-                    } else {
-                        runtime.resources.changeFailed
+                    when {
+                        revealOnly -> runtime.resources.cardUnavailable
+                        request.cardId != null -> runtime.resources.focusCardUnavailable
+                        else -> runtime.resources.changeFailed
                     },
                 )
                 return@LaunchedEffect
@@ -264,14 +275,22 @@ internal fun TodoBoardRoute(
         selectedBoardIdValue = request.boardId.value
         openCardIdValue = null
         openStatusIdValue = null
+        cardReveal = null
         editorState = MinkBoardEditorState.None
+        if (revealOnly) consume()
         requestBoardAccess(targetBoard.board) {
-            openStatusIdValue = request.statusId?.value
-                ?: request.cardId?.let { requestedId ->
-                    targetBoard.cards.firstOrNull { it.id == requestedId }?.statusId?.value
+            if (revealOnly) {
+                request.cardId?.let {
+                    cardReveal = MinkBoardCardRevealRequest(request.token, request.boardId, it)
                 }
-            openCardIdValue = request.cardId?.value
-            runtime.consumeNavigationRequest(request.token)
+            } else {
+                openStatusIdValue = request.statusId?.value
+                    ?: request.cardId?.let { requestedId ->
+                        targetBoard.cards.firstOrNull { it.id == requestedId }?.statusId?.value
+                    }
+                openCardIdValue = request.cardId?.value
+                consume()
+            }
         }
     }
 
@@ -306,6 +325,7 @@ internal fun TodoBoardRoute(
                     selectedBoardIdValue = boardId.value
                     openCardIdValue = null
                     openStatusIdValue = null
+                    cardReveal = null
                     editorState = MinkBoardEditorState.None
                 }
             }
@@ -525,6 +545,8 @@ internal fun TodoBoardRoute(
             hostAccess = runtime.hostAccess,
             openCardId = openCardId,
             openStatusId = openStatusIdValue?.let(::StatusId),
+            cardRevealRequest = cardReveal,
+            onCardRevealFinished = { revealed -> if (cardReveal == revealed) cardReveal = null },
             isBoardAccessible = { boardId ->
                 // Capturing the revision makes access grants observable to this stateless shell.
                 boardAccessRevision.let {

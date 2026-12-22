@@ -161,6 +161,39 @@ internal data class FavoriteMessagingClientMapping(
         preferredClientKey = clientKey.takeIf { key -> linkedClients.any { it.key == key } },
     ).normalized()
 
+    /** Adds or replaces one client as needed, then makes that exact client authoritative. */
+    fun selectPreferred(client: FavoriteMessagingClient): FavoriteMessagingClientMapping {
+        if (linkedClients.any { it.key == client.key }) return prefer(client.key)
+        val conflictingClient = when (client) {
+            is FavoriteMessagingClient.App ->
+                linkedClients.filterIsInstance<FavoriteMessagingClient.App>().singleOrNull()
+            is FavoriteMessagingClient.Shortcut ->
+                linkedClients.filterIsInstance<FavoriteMessagingClient.Shortcut>().firstOrNull {
+                    it.packageName == client.packageName && it.userSerial == client.userSerial
+                }
+        }
+        val clients = linkedClients.filterNot { it.key == conflictingClient?.key } + client
+        return FavoriteMessagingClientMapping(
+            linkedClients = clients,
+            preferredClientKey = client.key,
+        )
+    }
+
+    /** Keeps every linked client while requiring an explicit choice at compose time. */
+    fun askEveryTime(): FavoriteMessagingClientMapping = if (linkedClients.size > 1) {
+        copy(preferredClientKey = null)
+    } else {
+        this
+    }
+
+    /** Removes only the app-level override; exact linked chats remain user-owned. */
+    fun withoutAppClient(): FavoriteMessagingClientMapping = replaceClients(
+        clients = linkedClients.filterNot { it is FavoriteMessagingClient.App },
+        requestedPreferredKey = preferredClientKey?.takeUnless { preferred ->
+            linkedClients.any { it.key == preferred && it is FavoriteMessagingClient.App }
+        },
+    )
+
     private fun replaceClients(
         clients: List<FavoriteMessagingClient>,
         requestedPreferredKey: String? = preferredClientKey,

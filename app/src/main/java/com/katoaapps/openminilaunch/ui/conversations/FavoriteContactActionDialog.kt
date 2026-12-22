@@ -115,13 +115,14 @@ internal fun FavoriteAndroidContactActionDialog(
                     phones = availablePhones,
                     preferredPhone = preferredPhone,
                     messagingClientMapping = messagingClientMapping,
+                    messagingAppClients = messagingAppClients,
+                    messagingEndpointReady = messagingEndpointReady,
+                messagingProviderLabel = actions::appLabel,
                     callingOptions = callingOptions,
                     attentionColorArgb = attentionColorArgb,
                     showActionRoutes = showActionRoutes && availablePhones.isNotEmpty(),
                     onPreferredPhone = onPreferredPhone,
-                    onPreferredMessagingClient = { client ->
-                        onMessagingClientMapping(messagingClientMapping.prefer(client.key))
-                    },
+                    onMessagingClientMapping = onMessagingClientMapping,
                     onCallRoute = onCallRoute,
                     onAttentionColor = onAttentionColor,
                     modifier = Modifier.padding(top = Dimens.dp14),
@@ -252,11 +253,14 @@ private fun ContactActionAppsSection(
     phones: List<AndroidContactPhone>,
     preferredPhone: AndroidContactPhone?,
     messagingClientMapping: FavoriteMessagingClientMapping,
+    messagingAppClients: List<FavoriteMessagingClient.App>,
+    messagingEndpointReady: Boolean,
+    messagingProviderLabel: (String) -> String,
     callingOptions: List<CallingAppOption>,
     attentionColorArgb: Int?,
     showActionRoutes: Boolean,
     onPreferredPhone: (AndroidContactPhone?) -> Unit,
-    onPreferredMessagingClient: (FavoriteMessagingClient) -> Unit,
+    onMessagingClientMapping: (FavoriteMessagingClientMapping) -> Unit,
     onCallRoute: (ContactAppRoute) -> Unit,
     onAttentionColor: (Int?) -> Unit,
     modifier: Modifier = Modifier,
@@ -272,7 +276,10 @@ private fun ContactActionAppsSection(
         }
         PreferredMessagingClientPicker(
             mapping = messagingClientMapping,
-            onPreferred = onPreferredMessagingClient,
+            appClients = messagingAppClients,
+            enabled = messagingEndpointReady,
+            appLabel = messagingProviderLabel,
+            onMappingChange = onMessagingClientMapping,
             modifier = Modifier.padding(top = if (showPreferredPhone) Dimens.dp10 else Dimens.dp0),
         )
         if (showActionRoutes) {

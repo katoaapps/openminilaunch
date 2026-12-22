@@ -37,10 +37,15 @@ internal fun MinkSpaceHost(
     presentationState: MinkSpacePresentationState,
     expandedPresentation: Boolean,
     active: Boolean,
+    requestedMiniApp: MinkSpaceMiniApp? = null,
+    miniAppRequestToken: Int = 0,
+    includeSettingsPage: Boolean = true,
+    onVisibleMiniAppChanged: (MinkSpaceMiniApp?) -> Unit = {},
     onPagePositionChanged: (MinkSpacePagePosition) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val currentOnPagePositionChanged = rememberUpdatedState(onPagePositionChanged)
+    val currentOnVisibleMiniAppChanged = rememberUpdatedState(onVisibleMiniAppChanged)
     val dependencies = remember(
         store,
         actions,
@@ -67,21 +72,18 @@ internal fun MinkSpaceHost(
     }
     // A capture scene must not inherit a live widget, media grant, vCard, or media session.
     // Keep the real MinkSpace configuration untouched and substitute only safe built-in pages.
-    val activeMiniApps = if (store.demoModeEnabled) {
-        listOf(MinkSpaceMiniApp.TODO, MinkSpaceMiniApp.CALCULATOR)
-    } else {
-        store.minkSpaceMiniAppOrder.filter { miniApp ->
-            miniApp.readyForHome && miniApp in store.enabledMinkSpaceMiniApps
-        }
-    }
+    val activeMiniApps = activeMinkSpaceMiniApps(store)
+    val hasSettingsPage = includeSettingsPage || activeMiniApps.isEmpty()
     val settingsPage = activeMiniApps.size
+    val pageCount = activeMiniApps.size + if (hasSettingsPage) 1 else 0
+    val requestedInitialPage = activeMiniApps.indexOf(requestedMiniApp).takeIf { it >= 0 }
     val pagerState = rememberPagerState(
-        initialPage = initialMinkSpacePage(
+        initialPage = requestedInitialPage ?: initialMinkSpacePage(
             settingsPage = settingsPage,
-            shouldStartOnManager = store.shouldStartMinkSpaceOnManager,
+            shouldStartOnManager = hasSettingsPage && store.shouldStartMinkSpaceOnManager,
             demoModeEnabled = store.demoModeEnabled,
         ),
-        pageCount = { activeMiniApps.size + 1 },
+        pageCount = { pageCount },
     )
 
     BackHandler(enabled = presentationState.isExpanded) {
@@ -89,33 +91,52 @@ internal fun MinkSpaceHost(
     }
 
     LaunchedEffect(activeMiniApps) {
-        if (pagerState.currentPage > settingsPage) {
-            pagerState.scrollToPage(settingsPage)
+        if (pagerState.currentPage >= pageCount) {
+            pagerState.scrollToPage((pageCount - 1).coerceAtLeast(0))
         }
     }
     LaunchedEffect(active, store.shouldStartMinkSpaceOnManager) {
-        if (active && store.shouldStartMinkSpaceOnManager && !store.demoModeEnabled) {
+        if (
+            active &&
+            hasSettingsPage &&
+            store.shouldStartMinkSpaceOnManager &&
+            !store.demoModeEnabled
+        ) {
             if (pagerState.currentPage != settingsPage) pagerState.scrollToPage(settingsPage)
             store.markInitialMinkSpaceManagerShown()
         }
     }
     LaunchedEffect(todoJumpToken, activeMiniApps) {
-        if (todoJumpToken > 0) {
+        // Desktop selects the sidecar before mounting this pager and uses its direct request.
+        if (todoJumpToken > 0 && requestedMiniApp == null) {
             val todoPage = activeMiniApps.indexOf(MinkSpaceMiniApp.TODO)
             if (todoPage >= 0 && pagerState.currentPage != todoPage) {
                 pagerState.animateScrollToPage(todoPage)
             }
         }
     }
+    LaunchedEffect(miniAppRequestToken, requestedMiniApp, activeMiniApps) {
+        val requestedPage = activeMiniApps.indexOf(requestedMiniApp)
+        if (requestedPage >= 0 && pagerState.currentPage != requestedPage) {
+            // Rail icons are direct destinations. Do not visibly traverse intermediate Mini-Apps:
+            // an animated multi-page jump publishes those pages while settling and can restart the
+            // request before it reaches the selected destination.
+            pagerState.scrollToPage(requestedPage)
+        }
+    }
     LaunchedEffect(pagerState.currentPage, activeMiniApps, presentationState.expandedMiniApp) {
         val currentMiniApp = activeMiniApps.getOrNull(pagerState.currentPage)
         presentationState.retainOnly(currentMiniApp)
+    }
+    LaunchedEffect(pagerState.settledPage, activeMiniApps) {
+        val currentMiniApp = activeMiniApps.getOrNull(pagerState.settledPage)
+        currentOnVisibleMiniAppChanged.value(currentMiniApp)
     }
     LaunchedEffect(pagerState.currentPage, activeMiniApps) {
         currentOnPagePositionChanged.value(
             MinkSpacePagePosition(
                 currentPage = pagerState.currentPage,
-                pageCount = activeMiniApps.size + 1,
+                pageCount = pageCount,
             ),
         )
     }
@@ -158,6 +179,16 @@ internal fun MinkSpaceHost(
         }
     }
 }
+
+/** One shared projection for the Mini-Apps currently available in every MinkSpace host. */
+internal fun activeMinkSpaceMiniApps(store: LauncherStore): List<MinkSpaceMiniApp> =
+    if (store.demoModeEnabled) {
+        listOf(MinkSpaceMiniApp.TODO, MinkSpaceMiniApp.CALCULATOR)
+    } else {
+        store.minkSpaceMiniAppOrder.filter { miniApp ->
+            miniApp.readyForHome && miniApp in store.enabledMinkSpaceMiniApps
+        }
+    }
 
 /** Current vertical page within MinkSpace, including its trailing management page. */
 internal data class MinkSpacePagePosition(

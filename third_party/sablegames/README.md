@@ -16,3 +16,22 @@ OpenMink configures the console as a closed bundled library. The standalone Sabl
 load Lua games from a user-selected folder; that capability is disabled in the embedded launcher.
 
 The exact imported tag and commit are recorded in `/sablegames-source.properties`. OpenMink intentionally keeps the launcher name **Tilt Games**, its Android 26-compatible system-bar host, and the closed embedded-console policy rather than adopting the standalone app wrappers.
+
+## Update checklist
+
+When refreshing the embedded Sable modules:
+
+1. Keep `SableGames.catalog` as the only game list consumed by OpenMink surfaces. Every stable game
+   ID must appear exactly once.
+2. Preserve the `internal:sable-game:<id>` launcher route. Do not import standalone package or
+   Activity identities into folders, Magic Box, Quick Apps, or All Apps.
+3. Keep `LauncherAppRepository`'s embedded-component filter for `org.sableos.games.*`. The Sable
+   task Activities may remain launcher-capable for independent Android tasks and Recents, but task
+   Activities published by another installed Mink host must not be rediscovered beside OpenMink's
+   canonical catalog targets.
+4. Run `LauncherAppRepositoryTest` and `SableGamesTest`. Then test All Apps with another Mink host
+   installed and confirm that every catalog game appears once while standalone non-embedded apps
+   remain discoverable.
+
+This boundary prevents a Sable source refresh from reintroducing duplicate game tiles when a device
+contains OpenMink alongside PlayMink, release/debug variants, or another app embedding the modules.

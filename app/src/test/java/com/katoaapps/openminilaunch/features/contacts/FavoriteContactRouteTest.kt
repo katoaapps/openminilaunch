@@ -224,8 +224,17 @@ class FavoriteContactRouteTest {
         val mapping = FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key)
 
         assertTrue(store.updateMessagingClients(firstContact, "first-endpoint", mapping))
-        assertFalse(store.updateMessagingClients(secondContact, "second-endpoint", mapping))
+        assertEquals(
+            FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.SHORTCUT_UNAVAILABLE,
+            ),
+            store.updateMessagingClientsResult(secondContact, "second-endpoint", mapping),
+        )
         assertEquals(setOf(shortcut.key), store.linkedMessagingShortcutKeys())
+        assertEquals(
+            mapOf(shortcut.key to firstContact),
+            store.linkedMessagingShortcutOwnerIds(),
+        )
         assertEquals(
             setOf(shortcut.key),
             store.linkedMessagingShortcutKeys(excludingContactId = secondContact),
@@ -233,6 +242,82 @@ class FavoriteContactRouteTest {
         assertTrue(
             store.linkedMessagingShortcutKeys(excludingContactId = firstContact).isEmpty(),
         )
+    }
+
+    @Test fun removedAndroidFavoriteReleasesItsLinkedShortcuts() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val removedContact = FavoriteContactId.Android("removed")
+        val remainingContact = FavoriteContactId.Android("remaining")
+        val shortcut = shortcutClient("released")
+        val mapping = FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key)
+        assertTrue(store.updateMessagingClients(removedContact, "old-endpoint", mapping))
+
+        assertEquals(
+            FavoriteContactRouteMutationResult.Saved,
+            store.reconcileAndroidFavoriteOwners(setOf(remainingContact)),
+        )
+        assertTrue(store.linkedMessagingShortcutKeys().isEmpty())
+        assertTrue(store.linkedMessagingShortcutOwnerIds().isEmpty())
+        assertEquals(
+            FavoriteContactRouteMutationResult.Saved,
+            store.updateMessagingClientsResult(remainingContact, "new-endpoint", mapping),
+        )
+        assertEquals(setOf(shortcut.key), store.linkedMessagingShortcutKeys())
+    }
+
+    @Test fun androidFavoriteReconciliationPreservesActiveAndIntegratedRoutes() {
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(MemoryRouteStorage(), testCipher()),
+        )
+        val activeContact = FavoriteContactId.Android("active")
+        val removedContact = FavoriteContactId.Android("removed")
+        val integratedContact = FavoriteContactId.Integrated("integrated")
+        assertTrue(store.updateMessage(activeContact, SmartComposeRoutePreference.SystemMessages))
+        assertTrue(store.updateMessage(removedContact, SmartComposeRoutePreference.SystemMessages))
+        assertTrue(
+            store.updateMessage(integratedContact, SmartComposeRoutePreference.SystemMessages),
+        )
+
+        assertEquals(
+            FavoriteContactRouteMutationResult.Saved,
+            store.reconcileAndroidFavoriteOwners(setOf(activeContact)),
+        )
+        assertEquals(SmartComposeRoutePreference.SystemMessages, store.routes(activeContact).message)
+        assertEquals(
+            SmartComposeRoutePreference.SystemMessages,
+            store.routes(integratedContact).message,
+        )
+        assertEquals(
+            SmartComposeRoutePreference.Inherit,
+            store.routes(removedContact).message,
+        )
+    }
+
+    @Test fun failedAndroidFavoriteReconciliationKeepsShortcutClaimed() {
+        val storage = MemoryRouteStorage()
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(storage, testCipher()),
+        )
+        val removedContact = FavoriteContactId.Android("removed")
+        val shortcut = shortcutClient("still-claimed")
+        assertTrue(
+            store.updateMessagingClients(
+                removedContact,
+                "endpoint",
+                FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key),
+            ),
+        )
+        storage.failWrite = true
+
+        assertEquals(
+            FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.PERSISTENCE_FAILED,
+            ),
+            store.reconcileAndroidFavoriteOwners(emptySet()),
+        )
+        assertEquals(setOf(shortcut.key), store.linkedMessagingShortcutKeys())
     }
 
     @Test fun topLevelFavoriteReservationPreventsNewAndroidContactLink() {
@@ -349,7 +434,9 @@ class FavoriteContactRouteTest {
         val shortcut = launcherShortcut("existing-favorite")
 
         assertEquals(
-            FavoriteConversationShortcutLinkResult.Unavailable,
+            FavoriteConversationShortcutLinkResult.Unavailable(
+                FavoriteConversationShortcutLinkResult.Failure.RESERVED_SHORTCUT,
+            ),
             linker.link(
                 contact = contact,
                 phone = contact.phones.single(),
@@ -359,6 +446,69 @@ class FavoriteContactRouteTest {
             ),
         )
         assertTrue(store.linkedMessagingShortcutKeys().isEmpty())
+    }
+
+    @Test fun routeMutationRetriesATransientReadFailureWithoutOverwritingExistingRoutes() {
+        val storage = MemoryRouteStorage()
+        val persistence = EncryptedFavoriteContactRoutePersistence(storage, testCipher())
+        val existingContact = FavoriteContactId.Android("existing")
+        assertTrue(
+            persistence.save(
+                mapOf(
+                    existingContact.storageKey to FavoriteContactActionRoutes(
+                        message = SmartComposeRoutePreference.SystemMessages,
+                    ),
+                ),
+            ),
+        )
+        val store = FavoriteContactRouteStore(persistence)
+        storage.failRead = true
+        assertEquals(FavoriteContactActionRoutes(), store.routes(existingContact))
+
+        storage.failRead = false
+        val linkedContact = FavoriteContactId.Android("linked")
+        val shortcut = shortcutClient("recovered")
+        assertEquals(
+            FavoriteContactRouteMutationResult.Saved,
+            store.updateMessagingClientsResult(
+                contactId = linkedContact,
+                endpointFingerprint = "linked-endpoint",
+                mapping = FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key),
+            ),
+        )
+
+        assertEquals(
+            SmartComposeRoutePreference.SystemMessages,
+            store.routes(existingContact).message,
+        )
+        assertEquals(
+            setOf(shortcut.key),
+            store.routes(linkedContact).messagingClientsByEndpoint
+                .getValue("linked-endpoint")
+                .linkedShortcutKeys,
+        )
+    }
+
+    @Test fun routeMutationReportsPersistentWriteFailureWithoutChangingCachedState() {
+        val storage = MemoryRouteStorage()
+        val store = FavoriteContactRouteStore(
+            EncryptedFavoriteContactRoutePersistence(storage, testCipher()),
+        )
+        storage.failWrite = true
+        val contact = FavoriteContactId.Android("contact")
+        val shortcut = shortcutClient("write-failure")
+
+        assertEquals(
+            FavoriteContactRouteMutationResult.Failed(
+                FavoriteContactRouteMutationFailure.PERSISTENCE_FAILED,
+            ),
+            store.updateMessagingClientsResult(
+                contactId = contact,
+                endpointFingerprint = "endpoint",
+                mapping = FavoriteMessagingClientMapping(listOf(shortcut), shortcut.key),
+            ),
+        )
+        assertEquals(FavoriteContactActionRoutes(), store.routes(contact))
     }
 
     @Test fun clearingOneStoreInstanceIsVisibleToOtherLiveInstances() {
@@ -596,6 +746,7 @@ class FavoriteContactRouteTest {
 private class MemoryRouteStorage : ContactDataBlobStorage {
     var bytes: ByteArray? = null
     var failRead = false
+    var failWrite = false
 
     override fun read(): ByteArray? {
         if (failRead) error("read failure")
@@ -603,6 +754,7 @@ private class MemoryRouteStorage : ContactDataBlobStorage {
     }
 
     override fun write(bytes: ByteArray) {
+        if (failWrite) error("write failure")
         this.bytes = bytes.copyOf()
     }
 

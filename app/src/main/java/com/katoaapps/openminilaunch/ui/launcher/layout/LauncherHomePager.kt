@@ -99,11 +99,15 @@ internal fun LauncherHomePager(
             density = density.density,
             fold = fold,
         )
-        val classicLayout = store.homeLayoutStyle == HomeLayoutStyle.CLASSIC
-        val twoPanelActive = geometry != null && !classicLayout
+        val activeHomeLayout = store.homeLayoutStyleForWindow(
+            configuration.smallestScreenWidthDp,
+        )
+        val classicLayout = activeHomeLayout == HomeLayoutStyle.CLASSIC
+        val desktopLayout = activeHomeLayout == HomeLayoutStyle.DESKTOP
+        val twoPanelActive = geometry != null && !classicLayout && !desktopLayout
 
-        LaunchedEffect(classicLayout) {
-            if (classicLayout) onFocusedPageChange(HOME_PAGE)
+        LaunchedEffect(classicLayout, desktopLayout) {
+            if (classicLayout || desktopLayout) onFocusedPageChange(HOME_PAGE)
         }
 
         LaunchedEffect(geometry, store.showMinkDayTab) {
@@ -172,7 +176,7 @@ internal fun LauncherHomePager(
             }
         }
         val goToMinkDay: () -> Unit = {
-            if (classicLayout || !store.showMinkDayTab) {
+            if (classicLayout || desktopLayout || !store.showMinkDayTab) {
                 openMinkDay()
             } else {
                 onFocusedPageChange(MINK_DAY_PAGE)
@@ -221,6 +225,30 @@ internal fun LauncherHomePager(
                 onQuickDrawerTourRequestHandled = onQuickDrawerTourRequestHandled,
                 magicBoxSessionState = magicBoxSessionState,
                 minkSpacePresentation = minkSpacePresentation,
+                classicLayout = true,
+            )
+        } else if (desktopLayout) {
+            HomeScreen(
+                store = store,
+                actions = actions,
+                openSettings = openSettings,
+                openTodos = openTodos,
+                openVCardSettings = openVCardSettings,
+                openConversations = openConversations,
+                openWhatsNew = openWhatsNew,
+                openMinkDay = goToMinkDay,
+                onComposeMessage = onComposeMessage,
+                onComposeConversationMessage = onComposeConversationMessage,
+                minkStatusActive = true,
+                onMagicExpandedChange = {},
+                onMinkSpaceExpandedChange = { minkSpaceExpanded = it },
+                keyboardInputEnabled = keyboardInputEnabled,
+                homeRequestToken = homeRequestToken,
+                quickDrawerTourRequestToken = quickDrawerTourRequestToken,
+                onQuickDrawerTourRequestHandled = onQuickDrawerTourRequestHandled,
+                magicBoxSessionState = magicBoxSessionState,
+                minkSpacePresentation = minkSpacePresentation,
+                desktopLayout = true,
             )
         } else if (geometry != null) {
             LauncherTwoPanel(

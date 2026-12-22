@@ -14,6 +14,12 @@ import com.katoaapps.openminilaunch.model.AppFolderColorMode
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.CompactHomeLayoutStyle
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarPlacement
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarSide
+import com.katoaapps.openminilaunch.model.DesktopEdgeBarVerticalAnchor
+import com.katoaapps.openminilaunch.model.DesktopWindowPlacement
 import com.katoaapps.openminilaunch.model.FontAppearance
 import com.katoaapps.openminilaunch.model.FontSource
 import com.katoaapps.openminilaunch.model.IconAppearance
@@ -344,6 +350,11 @@ internal object LauncherBackupCodec {
                 )
             }
         })
+        put("desktopWindowPlacements", JSONObject().apply {
+            layout.desktopWindowPlacements.forEach { (selectionKey, placement) ->
+                put(selectionKey, placement.name)
+            }
+        })
     }
 
     private fun decodeLauncher(json: JSONObject): LauncherBackupLayout {
@@ -382,6 +393,8 @@ internal object LauncherBackupCodec {
             drawerTargets = json.optJSONArray("drawerTargets").safeTargets(),
             libraryShortcutTargets = json.optJSONArray("libraryShortcutTargets").safeTargets(),
             iconOverrides = json.optJSONObject("iconOverrides").launcherIconOverrides(),
+            desktopWindowPlacements = json.optJSONObject("desktopWindowPlacements")
+                .desktopWindowPlacements(),
         )
     }
 
@@ -411,6 +424,9 @@ internal object LauncherBackupCodec {
         })
         put("magicBox", JSONObject().apply {
             put("openSoftwareKeyboardOnHome", settings.openSoftwareKeyboardOnHome)
+            settings.openSoftwareKeyboardOnDesktopHome?.let {
+                put("openSoftwareKeyboardOnDesktopHome", it)
+            }
             put("includeAppShortcutsInDiscovery", settings.includeAppShortcutsInDiscovery)
             put("automaticAppBubbleTargets", settings.automaticAppBubbleTargets.stringsJsonArray())
             putNullable("preferredAiPackage", settings.preferredAiPackage)
@@ -487,12 +503,26 @@ internal object LauncherBackupCodec {
             settings.folderIndicatorStyle != null ||
             settings.folderAnimationStyle != null ||
             settings.homeLayoutStyle != null ||
+            settings.compactHomeLayoutStyle != null ||
+            settings.desktopAppLaunchMode != null ||
+            settings.desktopMiniAppBarPlacement != null ||
+            settings.desktopMinkBarPlacement != null ||
             settings.classicHomeSlot != null
         ) {
             put("appGrid", JSONObject().apply {
                 settings.folderIndicatorStyle?.let { put("folderIndicatorStyle", it.name) }
                 settings.folderAnimationStyle?.let { put("folderAnimationStyle", it.name) }
                 settings.homeLayoutStyle?.let { put("homeLayoutStyle", it.name) }
+                settings.compactHomeLayoutStyle?.let {
+                    put("compactHomeLayoutStyle", it.name)
+                }
+                settings.desktopAppLaunchMode?.let { put("desktopAppLaunchMode", it.name) }
+                settings.desktopMiniAppBarPlacement?.let { placement ->
+                    put("desktopMiniAppBarPlacement", encodeDesktopEdgeBarPlacement(placement))
+                }
+                settings.desktopMinkBarPlacement?.let { placement ->
+                    put("desktopMinkBarPlacement", encodeDesktopEdgeBarPlacement(placement))
+                }
                 settings.classicHomeSlot?.let { putNullable("classicHomeSlot", it.slot?.name) }
             })
         }
@@ -582,7 +612,15 @@ internal object LauncherBackupCodec {
                 colorArgb = appearance.optNullableInt("fontColorArgb"),
                 customFontName = appearance.optNullableString("customFontName")?.safeText(120),
             ),
+            // Backups created before this preference existed preserve their historical behavior.
+            // Fresh installs use GeneralPreferenceStore's current default instead.
             openSoftwareKeyboardOnHome = magicBox.optBoolean("openSoftwareKeyboardOnHome", true),
+            openSoftwareKeyboardOnDesktopHome =
+                if (magicBox.has("openSoftwareKeyboardOnDesktopHome")) {
+                    magicBox.getBoolean("openSoftwareKeyboardOnDesktopHome")
+                } else {
+                    null
+                },
             launcherKeyboardPreferences = launcherKeyboard?.let { keyboard ->
                 val heightDp = normalizeLauncherKeyboardHeight(
                     keyboard.optDouble("heightDp", DEFAULT_KEYBOARD_HEIGHT_DP.toDouble()).toFloat(),
@@ -655,6 +693,14 @@ internal object LauncherBackupCodec {
                 ?.enumValueOrNull<AppFolderAnimationStyle>("folderAnimationStyle"),
             homeLayoutStyle = appGrid
                 ?.enumValueOrNull<HomeLayoutStyle>("homeLayoutStyle"),
+            compactHomeLayoutStyle = appGrid
+                ?.enumValueOrNull<CompactHomeLayoutStyle>("compactHomeLayoutStyle"),
+            desktopAppLaunchMode = appGrid
+                ?.enumValueOrNull<DesktopAppLaunchMode>("desktopAppLaunchMode"),
+            desktopMiniAppBarPlacement = appGrid
+                ?.desktopEdgeBarPlacement("desktopMiniAppBarPlacement"),
+            desktopMinkBarPlacement = appGrid
+                ?.desktopEdgeBarPlacement("desktopMinkBarPlacement"),
             classicHomeSlot = appGrid
                 ?.takeIf { it.has("classicHomeSlot") }
                 ?.let { grid ->
@@ -765,6 +811,26 @@ internal object LauncherBackupCodec {
         }
     }
 
+    private fun JSONObject?.desktopWindowPlacements(): Map<String, DesktopWindowPlacement> =
+        buildMap {
+            val source = this@desktopWindowPlacements ?: return@buildMap
+            val keys = source.keys()
+            while (keys.hasNext() && size < MAX_TARGETS) {
+                val rawSelectionKey = keys.next()
+                val selectionKey = rawSelectionKey.safeText(MAX_TARGET_LENGTH)
+                val placement = runCatching {
+                    enumValueOf<DesktopWindowPlacement>(source.optString(rawSelectionKey))
+                }.getOrNull()
+                if (
+                    selectionKey.isNotBlank() &&
+                    placement != null &&
+                    placement != DesktopWindowPlacement.STANDARD
+                ) {
+                    put(selectionKey, placement)
+                }
+            }
+        }
+
     private inline fun <reified T : Enum<T>> JSONObject.enumValue(key: String, fallback: T): T =
         runCatching { enumValueOf<T>(optString(key)) }.getOrDefault(fallback)
 
@@ -772,6 +838,21 @@ internal object LauncherBackupCodec {
         optString(key)
             .takeIf(String::isNotBlank)
             ?.let { runCatching { enumValueOf<T>(it) }.getOrNull() }
+
+    private fun encodeDesktopEdgeBarPlacement(
+        placement: DesktopEdgeBarPlacement,
+    ): JSONObject = JSONObject().apply {
+        put("side", placement.side.name)
+        put("verticalAnchor", placement.verticalAnchor.name)
+    }
+
+    private fun JSONObject.desktopEdgeBarPlacement(key: String): DesktopEdgeBarPlacement? {
+        val placement = optJSONObject(key) ?: return null
+        val side = placement.enumValueOrNull<DesktopEdgeBarSide>("side") ?: return null
+        val anchor = placement.enumValueOrNull<DesktopEdgeBarVerticalAnchor>("verticalAnchor")
+            ?: return null
+        return DesktopEdgeBarPlacement(side = side, verticalAnchor = anchor)
+    }
 
     private fun JSONArray?.safeTargets(): List<String> = safeStrings(MAX_TARGET_LENGTH)
 

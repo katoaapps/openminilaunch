@@ -10,11 +10,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.Window
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,18 +26,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.data.LauncherStore
+import com.katoaapps.openminilaunch.features.apps.DesktopFreeformCapability
+import com.katoaapps.openminilaunch.features.apps.DesktopFreeformSetupStep
 import com.katoaapps.openminilaunch.features.localization.SupportedAppLanguages
 import com.katoaapps.openminilaunch.model.AppFolderAnimationStyle
 import com.katoaapps.openminilaunch.model.AppFolderIndicatorStyle
 import com.katoaapps.openminilaunch.model.AppGridAssignment
 import com.katoaapps.openminilaunch.model.AppGridSlot
+import com.katoaapps.openminilaunch.model.CompactHomeLayoutStyle
+import com.katoaapps.openminilaunch.model.DesktopAppLaunchMode
 import com.katoaapps.openminilaunch.model.HomeLayoutStyle
 import com.katoaapps.openminilaunch.model.LauncherTarget
+import com.katoaapps.openminilaunch.model.launcherWindowWidthClass
+import com.katoaapps.openminilaunch.model.supportsDesktopHome
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.appgrid.FolderAnimationInlinePreview
 import com.katoaapps.openminilaunch.ui.appgrid.AppGridOrderEditor
@@ -51,35 +64,99 @@ import kotlinx.coroutines.withContext
 
 private const val HOME_LAYOUT_APPLY_FEEDBACK_MILLIS = 650L
 
+private sealed interface HomeLayoutApplyRequest {
+    val displayStyle: HomeLayoutStyle
+
+    data class Compact(val style: CompactHomeLayoutStyle) : HomeLayoutApplyRequest {
+        override val displayStyle = style.asHomeLayoutStyle()
+    }
+
+    data class Larger(val style: HomeLayoutStyle) : HomeLayoutApplyRequest {
+        override val displayStyle = style
+    }
+}
+
 @Composable
 internal fun LauncherSettingsPage(
     store: LauncherStore,
+    actions: DeviceActions,
     onNavigate: (SettingsDestination) -> Unit,
     onHomeLayoutApplied: () -> Unit,
     goBack: () -> Unit,
 ) {
-    var applyingHomeLayout by remember { mutableStateOf<HomeLayoutStyle?>(null) }
-    val applyingStyle = applyingHomeLayout
-    if (applyingStyle != null) {
-        LaunchedEffect(applyingStyle) {
-            store.updateHomeLayoutStyle(applyingStyle)
+    var applyingHomeLayout by remember { mutableStateOf<HomeLayoutApplyRequest?>(null) }
+    val applyingRequest = applyingHomeLayout
+    if (applyingRequest != null) {
+        LaunchedEffect(applyingRequest) {
+            when (applyingRequest) {
+                is HomeLayoutApplyRequest.Compact ->
+                    store.updateCompactHomeLayoutStyle(applyingRequest.style)
+                is HomeLayoutApplyRequest.Larger ->
+                    store.updateHomeLayoutStyle(applyingRequest.style)
+            }
             delay(HOME_LAYOUT_APPLY_FEEDBACK_MILLIS)
             onHomeLayoutApplied()
         }
         AppearanceApplyingScreen(
             title = stringResource(R.string.applying_icon_style),
             selectionLabel = stringResource(
-                if (applyingStyle == HomeLayoutStyle.MINK) {
-                    R.string.home_layout_mink
-                } else {
-                    R.string.home_layout_classic
+                when (applyingRequest.displayStyle) {
+                    HomeLayoutStyle.MINK -> R.string.home_layout_mink
+                    HomeLayoutStyle.CLASSIC -> R.string.home_layout_classic
+                    HomeLayoutStyle.DESKTOP -> R.string.home_layout_desktop
                 },
             ),
-            description = stringResource(R.string.home_layout),
+            description = stringResource(
+                when (applyingRequest) {
+                    is HomeLayoutApplyRequest.Compact -> R.string.home_layout_compact_screens
+                    is HomeLayoutApplyRequest.Larger -> R.string.home_layout_larger_screens
+                },
+            ),
         )
         return
     }
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val largerScreen = launcherWindowWidthClass(
+        configuration.smallestScreenWidthDp.toFloat(),
+    ).supportsDesktopHome()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var desktopFreeformStatus by remember(actions) {
+        mutableStateOf(actions.desktopFreeformStatus())
+    }
+    DisposableEffect(lifecycleOwner, actions) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                desktopFreeformStatus = actions.desktopFreeformStatus()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val desktopLaunchOptions = buildList {
+        if (desktopFreeformStatus.capability == DesktopFreeformCapability.READY) {
+            add(
+                SettingsDropdownOption(
+                    DesktopAppLaunchMode.WINDOW,
+                    stringResource(R.string.desktop_app_launch_window),
+                ),
+            )
+        }
+        if (actions.supportsAppBubbles()) {
+            add(
+                SettingsDropdownOption(
+                    DesktopAppLaunchMode.APP_BUBBLE,
+                    stringResource(R.string.desktop_app_launch_bubble),
+                ),
+            )
+        }
+        add(
+            SettingsDropdownOption(
+                DesktopAppLaunchMode.FULL_SCREEN,
+                stringResource(R.string.desktop_app_launch_full_screen),
+            ),
+        )
+    }
     val languageSummary = if (SupportedAppLanguages.isSupportedByDevice()) {
         SupportedAppLanguages.selectedLanguageTag(context)?.let { selected ->
             SupportedAppLanguages.all.firstOrNull {
@@ -90,33 +167,65 @@ internal fun LauncherSettingsPage(
         stringResource(R.string.app_language_requires_android_13_short)
     }
     SettingsPage(stringResource(R.string.settings_section_home), goBack) {
-        SectionLabel(stringResource(R.string.home_layout))
-        Surface(
-            shape = RoundedCornerShape(Dimens.dp16),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {
-            Column {
-                HomeLayoutChoiceRow(
-                    title = stringResource(R.string.home_layout_mink),
-                    subtitle = stringResource(R.string.home_layout_mink_description),
-                    selected = store.homeLayoutStyle == HomeLayoutStyle.MINK,
-                    onClick = {
-                        if (store.homeLayoutStyle != HomeLayoutStyle.MINK) {
-                            applyingHomeLayout = HomeLayoutStyle.MINK
-                        }
-                    },
-                )
-                HomeLayoutChoiceRow(
-                    title = stringResource(R.string.home_layout_classic),
-                    subtitle = stringResource(R.string.home_layout_classic_description),
-                    selected = store.homeLayoutStyle == HomeLayoutStyle.CLASSIC,
-                    onClick = {
-                        if (store.homeLayoutStyle != HomeLayoutStyle.CLASSIC) {
-                            applyingHomeLayout = HomeLayoutStyle.CLASSIC
-                        }
-                    },
-                )
-            }
+        if (largerScreen) {
+            LargerScreenHomeLayoutSettings(
+                selected = store.homeLayoutStyle,
+                onSelect = { style ->
+                    applyingHomeLayout = HomeLayoutApplyRequest.Larger(style)
+                },
+            )
+        } else {
+            CompactScreenHomeLayoutSettings(
+                selected = store.compactHomeLayoutStyle,
+                onSelect = { style ->
+                    applyingHomeLayout = HomeLayoutApplyRequest.Compact(style)
+                },
+            )
+        }
+        if (largerScreen && store.homeLayoutStyle == HomeLayoutStyle.DESKTOP) {
+            SectionLabel(stringResource(R.string.home_layout_desktop))
+            val selectedLaunchMode = store.desktopAppLaunchMode
+                .takeIf { selected -> desktopLaunchOptions.any { it.value == selected } }
+                ?: DesktopAppLaunchMode.FULL_SCREEN
+            SettingsDropdownRow(
+                title = stringResource(R.string.desktop_app_launch_mode),
+                selectedValue = selectedLaunchMode,
+                options = desktopLaunchOptions,
+                onValueSelected = store::updateDesktopAppLaunchMode,
+            )
+            val capabilityDescription = stringResource(
+                when (desktopFreeformStatus.capability) {
+                    DesktopFreeformCapability.READY ->
+                        R.string.desktop_window_capability_ready
+                    DesktopFreeformCapability.SETUP_REQUIRED -> when (
+                        desktopFreeformStatus.setupStep
+                    ) {
+                        DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS ->
+                            R.string.desktop_window_capability_reveal_developer_options
+                        DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS, null ->
+                            R.string.desktop_window_capability_setup_required
+                    }
+                    DesktopFreeformCapability.UNAVAILABLE ->
+                        R.string.desktop_window_capability_unavailable
+                },
+            )
+            SettingsRow(
+                title = stringResource(R.string.desktop_window_capability_title),
+                subtitle = capabilityDescription,
+                icon = Icons.Default.Window,
+                enabled = desktopFreeformStatus.capability ==
+                    DesktopFreeformCapability.SETUP_REQUIRED,
+                subtitleMaxLines = 4,
+                onClick = {
+                    when (desktopFreeformStatus.setupStep) {
+                        DesktopFreeformSetupStep.REVEAL_DEVELOPER_OPTIONS ->
+                            actions.openSystemSettings()
+                        DesktopFreeformSetupStep.ENABLE_FREEFORM_WINDOWS ->
+                            actions.openDesktopDeveloperOptions()
+                        null -> Unit
+                    }
+                },
+            )
         }
         SectionLabel(stringResource(R.string.customize))
         SettingsRow(
@@ -133,18 +242,94 @@ internal fun LauncherSettingsPage(
 }
 
 @Composable
+private fun CompactScreenHomeLayoutSettings(
+    selected: CompactHomeLayoutStyle,
+    onSelect: (CompactHomeLayoutStyle) -> Unit,
+) {
+    SectionLabel(stringResource(R.string.home_layout_compact_screens))
+    Surface(
+        shape = RoundedCornerShape(Dimens.dp16),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column {
+            HomeLayoutChoiceRow(
+                title = stringResource(R.string.home_layout_mink),
+                subtitle = stringResource(R.string.home_layout_mink_description),
+                selected = selected == CompactHomeLayoutStyle.MINK,
+                onClick = {
+                    if (selected != CompactHomeLayoutStyle.MINK) {
+                        onSelect(CompactHomeLayoutStyle.MINK)
+                    }
+                },
+            )
+            HomeLayoutChoiceRow(
+                title = stringResource(R.string.home_layout_classic),
+                subtitle = stringResource(R.string.home_layout_classic_description),
+                selected = selected == CompactHomeLayoutStyle.CLASSIC,
+                onClick = {
+                    if (selected != CompactHomeLayoutStyle.CLASSIC) {
+                        onSelect(CompactHomeLayoutStyle.CLASSIC)
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LargerScreenHomeLayoutSettings(
+    selected: HomeLayoutStyle,
+    onSelect: (HomeLayoutStyle) -> Unit,
+) {
+    SectionLabel(stringResource(R.string.home_layout_larger_screens))
+    Surface(
+        shape = RoundedCornerShape(Dimens.dp16),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column {
+            HomeLayoutChoiceRow(
+                title = stringResource(R.string.home_layout_mink),
+                subtitle = stringResource(R.string.home_layout_mink_description),
+                selected = selected == HomeLayoutStyle.MINK,
+                onClick = {
+                    if (selected != HomeLayoutStyle.MINK) onSelect(HomeLayoutStyle.MINK)
+                },
+            )
+            HomeLayoutChoiceRow(
+                title = stringResource(R.string.home_layout_classic),
+                subtitle = stringResource(R.string.home_layout_classic_description),
+                selected = selected == HomeLayoutStyle.CLASSIC,
+                onClick = {
+                    if (selected != HomeLayoutStyle.CLASSIC) onSelect(HomeLayoutStyle.CLASSIC)
+                },
+            )
+            HomeLayoutChoiceRow(
+                title = stringResource(R.string.home_layout_desktop),
+                subtitle = stringResource(R.string.home_layout_desktop_description),
+                selected = selected == HomeLayoutStyle.DESKTOP,
+                onClick = {
+                    if (selected != HomeLayoutStyle.DESKTOP) onSelect(HomeLayoutStyle.DESKTOP)
+                },
+            )
+        }
+    }
+}
+
+@Composable
 private fun HomeLayoutChoiceRow(
     title: String,
     subtitle: String,
     selected: Boolean,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick)
+        Modifier.fillMaxWidth().clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else .48f)
             .padding(horizontal = Dimens.dp12, vertical = Dimens.dp8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, enabled = enabled, onClick = onClick)
         Column(Modifier.padding(start = Dimens.dp8)) {
             Text(title, fontWeight = FontWeight.SemiBold)
             Text(subtitle, color = Muted, fontSize = Dimens.sp11)

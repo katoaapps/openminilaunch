@@ -59,7 +59,7 @@ sealed interface LauncherNormalizationResult {
 }
 
 sealed interface LauncherCardAddResult {
-    data class Added(val cardId: CardId) : LauncherCardAddResult
+    data class Added(val cardId: CardId, val boardId: BoardId) : LauncherCardAddResult
     data object Unbound : LauncherCardAddResult
     data object InvalidText : LauncherCardAddResult
     data class BrokenBinding(val problem: LauncherBindingProblem) : LauncherCardAddResult
@@ -182,7 +182,8 @@ class MinkBoardLauncherFacade(
             LauncherBoundIntakeWriteResult.Unbound -> LauncherCardAddResult.Unbound
             is LauncherBoundIntakeWriteResult.BrokenBinding ->
                 LauncherCardAddResult.BrokenBinding(result.problem)
-            is LauncherBoundIntakeWriteResult.Added -> LauncherCardAddResult.Added(result.cardId)
+            is LauncherBoundIntakeWriteResult.Added ->
+                LauncherCardAddResult.Added(result.cardId, result.boardId)
         }
     }
 

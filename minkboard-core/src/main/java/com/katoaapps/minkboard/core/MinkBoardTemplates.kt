@@ -17,8 +17,8 @@ data class BoardTemplate(
 )
 
 /**
- * Canonical board seeds inherited from Spencer. Keeping them as immutable data makes template
- * creation testable and prevents UI/controller branches from becoming the template definition.
+ * Canonical immutable board seeds. The original catalog is inherited from Spencer; new templates
+ * retain the same status-only contract so selecting a template never inserts surprise card data.
  */
 object MinkBoardTemplates {
     val Simple = BoardTemplate(
@@ -112,6 +112,19 @@ object MinkBoardTemplates {
         ),
     )
 
+    val RecipeBoard = BoardTemplate(
+        id = BoardTemplateId("recipe-board"),
+        name = "Recipe Board",
+        description = "Plan a recipe such as Rotel Dip from ingredients through serving.",
+        statuses = listOf(
+            status("Ingredients", 0xFFFF8A65),
+            status("Prep", 0xFFFFD54F),
+            status("Cooking", 0xFFEF5350),
+            status("Ready to Serve", 0xFF66BB6A),
+            status("Done", 0xFFA1D6B2, done = true),
+        ),
+    )
+
     val all: List<BoardTemplate> = listOf(
         Simple,
         WeeklyClientAppointments,
@@ -120,6 +133,7 @@ object MinkBoardTemplates {
         HouseChores,
         WeeklyAssignments,
         QuarterlyGoals,
+        RecipeBoard,
     )
 
     fun require(id: BoardTemplateId): BoardTemplate = all.firstOrNull { it.id == id }

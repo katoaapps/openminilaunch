@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.messaging.MessageDraft
+import com.katoaapps.openminilaunch.platform.DirectSmsSentResult
 import com.katoaapps.openminilaunch.platform.DirectSmsResult
 import com.katoaapps.openminilaunch.features.messaging.PreferredMessageDraftResult
 import com.katoaapps.openminilaunch.platform.DeviceActions
@@ -95,10 +96,33 @@ internal fun rememberMagicSmsFlow(
             ).show()
         }
 
-        when (actions.sendSmsDirect(draft.recipient.address, draft.body)) {
-            DirectSmsResult.QUEUED -> {
-                flow.sending = false
-                currentOnHandedOff(draft)
+        when (
+            actions.sendSmsDirect(draft.recipient.address, draft.body) { sentResult ->
+                when (sentResult) {
+                    DirectSmsSentResult.SENT -> {
+                        flow.sending = false
+                        currentOnHandedOff(draft)
+                    }
+                    DirectSmsSentResult.FAILED -> {
+                        flow.sending = false
+                        openComposerFallback(context.getString(R.string.direct_sms_unavailable))
+                        currentOnSessionComplete()
+                    }
+                    DirectSmsSentResult.UNCONFIRMED -> {
+                        flow.sending = false
+                        Toast.makeText(
+                            context,
+                            context.getString(R.string.direct_sms_unconfirmed),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        currentOnSessionComplete()
+                    }
+                }
+            }
+        ) {
+            DirectSmsResult.SUBMITTED -> {
+                // The platform accepted the request. Keep the send locked until Android reports
+                // the sent-result; submission alone is not proof that an SMS was sent.
             }
             DirectSmsResult.NO_DEFAULT_SUBSCRIPTION -> {
                 flow.sending = false

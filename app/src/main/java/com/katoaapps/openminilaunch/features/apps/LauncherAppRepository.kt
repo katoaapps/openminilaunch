@@ -6,9 +6,12 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.drawable.Drawable
+import android.os.Build
+import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.Printer
 import com.katoaapps.openminilaunch.R
 import com.katoaapps.openminilaunch.features.minkpad.MinkPadLauncherEntry
 import com.katoaapps.openminilaunch.features.privatespace.AndroidProfileClassifier
@@ -89,21 +92,26 @@ internal class LauncherAppRepository private constructor(context: Context) {
                 // OpenMink's existing work-style presentation and isolation behavior.
                 val workProfile = serial != personalSerial
                 val quiet = runCatching { userManager?.isQuietModeEnabled(user) == true }.getOrDefault(false)
-                runCatching { service.getActivityList(null, user) }.getOrDefault(emptyList()).map { info ->
-                    val available = !quiet && runCatching {
-                        service.isActivityEnabled(info.componentName, user)
-                    }.getOrDefault(true)
-                    LauncherAppTarget(
-                        label = info.label.toString(),
-                        packageName = info.applicationInfo.packageName,
-                        componentName = info.componentName,
-                        userSerial = serial,
-                        isWorkProfile = workProfile,
-                        isAvailable = available,
-                    ).also { target ->
-                        activityCache[target.selectionKey] = info
+                runCatching { service.getActivityList(null, user) }
+                    .getOrDefault(emptyList())
+                    .filterNot { info ->
+                        isEmbeddedSableLauncherActivity(info.componentName.className)
                     }
-                }
+                    .map { info ->
+                        val available = !quiet && runCatching {
+                            service.isActivityEnabled(info.componentName, user)
+                        }.getOrDefault(true)
+                        LauncherAppTarget(
+                            label = info.label.toString(),
+                            packageName = info.applicationInfo.packageName,
+                            componentName = info.componentName,
+                            userSerial = serial,
+                            isWorkProfile = workProfile,
+                            isAvailable = available,
+                        ).also { target ->
+                            activityCache[target.selectionKey] = info
+                        }
+                    }
             }.filterNot { it.packageName == appContext.packageName }
                 .plus(MinkPadLauncherEntry.target(appContext, personalSerial))
                 .distinctBy(LauncherAppTarget::selectionKey)
@@ -147,6 +155,21 @@ internal class LauncherAppRepository private constructor(context: Context) {
         activityInfo(target.selectionKey)?.applicationInfo?.category
             ?: ApplicationInfo.CATEGORY_UNDEFINED
 
+    /**
+     * Returns true only when Android explicitly marks the launch activity as non-resizable.
+     * Unknown metadata and Android 10/11 fail open so OEM freeform support still gets a chance.
+     */
+    fun explicitlyRejectsFreeformWindow(target: LauncherAppTarget): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        val info = activityInfo(target.selectionKey)?.activityInfo ?: return false
+        val dump = runCatching {
+            buildString {
+                info.dump(Printer { line -> appendLine(line) }, "")
+            }
+        }.getOrNull() ?: return false
+        return activityInfoExplicitlyRejectsFreeform(dump)
+    }
+
     fun icon(target: LauncherAppTarget): Drawable? {
         if (target.selectionKey == MinkPadLauncherEntry.KEY) return appContext.getDrawable(R.drawable.ic_minkpad_notification)
         dynamicCalendarIcons.iconFor(target)?.let { return it }
@@ -156,13 +179,13 @@ internal class LauncherAppRepository private constructor(context: Context) {
         return runCatching { appContext.packageManager.getApplicationIcon(target.packageName) }.getOrNull()
     }
 
-    fun launch(target: LauncherAppTarget): Boolean {
+    fun launch(target: LauncherAppTarget, options: Bundle? = null): Boolean {
         if (target.selectionKey == MinkPadLauncherEntry.KEY) return MinkPadLauncherEntry.open(appContext)
         if (!target.isAvailable) return false
         val service = launcherApps ?: return false
         val user = userManager?.getUserForSerialNumber(target.userSerial) ?: return false
         return runCatching {
-            service.startMainActivity(target.componentName, user, null, null)
+            service.startMainActivity(target.componentName, user, null, options)
             true
         }.getOrDefault(false)
     }
@@ -225,3 +248,19 @@ internal class LauncherAppRepository private constructor(context: Context) {
         }
     }
 }
+
+internal fun activityInfoExplicitlyRejectsFreeform(activityInfoDump: String): Boolean =
+    activityInfoDump.lineSequence().any { line ->
+        line.trim() == "resizeMode=RESIZE_MODE_UNRESIZEABLE"
+    }
+
+/**
+ * Embedded Sable task hosts are published as launcher activities so Android can give every game an
+ * independent task identity. Another installed Mink host may publish the same hosts, but OpenMink
+ * already exposes one canonical in-process target per game through its Sable game catalog.
+ * Re-ingesting a sibling host's task activities would therefore duplicate the catalog in All Apps.
+ */
+internal fun isEmbeddedSableLauncherActivity(className: String): Boolean =
+    className.startsWith(EMBEDDED_SABLE_COMPONENT_PREFIX)
+
+private const val EMBEDDED_SABLE_COMPONENT_PREFIX = "org.sableos.games."

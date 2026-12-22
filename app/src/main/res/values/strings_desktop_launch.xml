@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="desktop_app_launch_mode">Open apps via…</string>
+    <string name="desktop_app_launch_window">Open apps in window</string>
+    <string name="desktop_app_launch_bubble">Open apps in app bubble</string>
+    <string name="desktop_app_launch_full_screen">Open apps in full screen</string>
+    <string name="desktop_window_capability_title">App window support</string>
+    <string name="desktop_window_capability_ready">Ready. Android reports freeform window support.</string>
+    <string name="desktop_window_capability_reveal_developer_options">Developer options are hidden. Open System Settings, search for “Build number,” and tap it 7 times. Return to Mink to continue app-window setup.</string>
+    <string name="desktop_window_capability_setup_required">This device doesn’t support app windows by default. Turn on “Enable freeform windows” in Developer options. Other resizing switches do not enable it; if this exact switch is missing, use App bubbles or Full screen.</string>
+    <string name="desktop_window_capability_unavailable">Unavailable on this device. Use App bubbles or Full screen instead.</string>
+    <string name="open_launcher_settings">Open launcher settings</string>
+    <string name="open_system_settings">Open system settings</string>
+    <string name="desktop_window_position">Window position</string>
+    <string name="desktop_window_standard">Standard</string>
+    <string name="desktop_window_left">Open left side</string>
+    <string name="desktop_window_right">Open right side</string>
+    <string name="desktop_window_center">Open center</string>
+    <string name="desktop_window_upper_center">Open upper center</string>
+    <string name="desktop_window_bottom_center">Open bottom center</string>
+    <string name="edit_dock_item">Edit dock item</string>
+</resources>

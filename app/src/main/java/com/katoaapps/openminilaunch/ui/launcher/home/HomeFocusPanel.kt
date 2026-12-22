@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.katoaapps.openminilaunch.data.LauncherStore
 import com.katoaapps.openminilaunch.features.wellbeing.MinkAppAccessState
+import com.katoaapps.openminilaunch.features.minkspace.MinkSpaceMiniApp
 import com.katoaapps.openminilaunch.platform.DeviceActions
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpaceHost
 import com.katoaapps.openminilaunch.ui.minkspace.core.MinkSpacePagePosition
@@ -64,6 +65,13 @@ internal fun BoxScope.HomeFocusPanel(
     onPausedApp: (String) -> Unit,
     onOpenDrawer: () -> Unit,
     active: Boolean,
+    showAppGrid: Boolean = true,
+    forceCompactMiniApps: Boolean = false,
+    requestedMiniApp: MinkSpaceMiniApp? = null,
+    miniAppRequestToken: Int = 0,
+    includeMinkSpaceSettingsPage: Boolean = true,
+    showMiniAppPageIndicator: Boolean = true,
+    onVisibleMiniAppChanged: (MinkSpaceMiniApp?) -> Unit = {},
 ) {
     val minkSpaceExpanded = minkSpacePresentation.isExpanded
     val configuration = LocalConfiguration.current
@@ -101,7 +109,7 @@ internal fun BoxScope.HomeFocusPanel(
         fontScale = fontScale,
     )
     val focusModifier = if (expandToAvailableHeight) {
-        Modifier.fillMaxSize()
+        Modifier.fillMaxSize().align(Alignment.Center)
     } else {
         Modifier.fillMaxWidth().height(panelHeight).align(
             if (store.alignHomePanelBottom) Alignment.BottomCenter else Alignment.TopCenter,
@@ -151,7 +159,7 @@ internal fun BoxScope.HomeFocusPanel(
                     todoJumpToken = todoJumpToken,
                     todoItemsPerPage = itemsPerPage,
                     todoTextMetrics = todoTextMetrics,
-                    compact = qwertyHome,
+                    compact = qwertyHome || forceCompactMiniApps,
                     contentColor = contentColor,
                     mutedContentColor = mutedColor,
                     insetColor = insetColor,
@@ -159,8 +167,13 @@ internal fun BoxScope.HomeFocusPanel(
                     openVCardSettings = openVCardSettings,
                     openMinkSpaceSettings = openMinkSpaceSettings,
                     presentationState = minkSpacePresentation,
-                    expandedPresentation = expansionLayout.expandedPresentation,
+                    expandedPresentation = !forceCompactMiniApps &&
+                        (!showAppGrid || expansionLayout.expandedPresentation),
                     active = active,
+                    requestedMiniApp = requestedMiniApp,
+                    miniAppRequestToken = miniAppRequestToken,
+                    includeSettingsPage = includeMinkSpaceSettingsPage,
+                    onVisibleMiniAppChanged = onVisibleMiniAppChanged,
                     onPagePositionChanged = { minkSpacePagePosition = it },
                     modifier = Modifier
                         .weight(1f)
@@ -176,7 +189,7 @@ internal fun BoxScope.HomeFocusPanel(
                             )
                         },
                 )
-                if (expansionLayout.appGridWidth > Dimens.dp1) {
+                if (showAppGrid && expansionLayout.appGridWidth > Dimens.dp1) {
                     Box(
                         Modifier
                             .width(expansionLayout.appGridWidth)
@@ -199,15 +212,19 @@ internal fun BoxScope.HomeFocusPanel(
                 }
             }
 
-            HomeMiniAppPageIndicator(
-                position = minkSpacePagePosition,
-                contentColor = contentColor,
-                compact = qwertyHome,
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .width(expansionLayout.contentPadding)
-                    .graphicsLayer { alpha = expansionLayout.appGridAlpha },
-            )
+            if (showMiniAppPageIndicator) {
+                HomeMiniAppPageIndicator(
+                    position = minkSpacePagePosition,
+                    contentColor = contentColor,
+                    compact = qwertyHome || forceCompactMiniApps,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(expansionLayout.contentPadding)
+                        .graphicsLayer {
+                            alpha = if (showAppGrid) expansionLayout.appGridAlpha else 1f
+                        },
+                )
+            }
         }
     }
 }

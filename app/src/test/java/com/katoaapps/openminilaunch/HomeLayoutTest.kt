@@ -99,6 +99,57 @@ class HomeLayoutTest {
         )
     }
 
+    @Test fun disabledAutoHiddenOrSystemKeyboardDoesNotReserveDockedMinkSpace() {
+        for (gate in 0..3) {
+            assertFalse(
+                shouldReserveDockedMinkKeyboard(
+                    layoutReservesKeyboardSpace = true,
+                    magicExpanded = false,
+                    launcherKeyboardVisible = gate != 0,
+                    keyboardInputEnabled = gate != 1,
+                    autoOpenKeyboardOnHome = gate != 2,
+                    useMinkKeyboard = gate != 3,
+                ),
+            )
+        }
+    }
+
+    @Test fun desktopShelfUsesTheActiveSoftwareKeyboardHeight() {
+        assertEquals(
+            280.dp,
+            desktopTaskbarKeyboardLift(
+                desktopLayout = true,
+                imeBottom = 304.dp,
+                navigationBottom = 24.dp,
+                dockedMinkKeyboardHeight = 0.dp,
+            ),
+        )
+        assertEquals(
+            320.dp,
+            desktopTaskbarKeyboardLift(
+                desktopLayout = true,
+                imeBottom = 24.dp,
+                navigationBottom = 24.dp,
+                dockedMinkKeyboardHeight = 320.dp,
+            ),
+        )
+        assertEquals(
+            0.dp,
+            desktopTaskbarKeyboardLift(
+                desktopLayout = false,
+                imeBottom = 304.dp,
+                navigationBottom = 24.dp,
+                dockedMinkKeyboardHeight = 320.dp,
+            ),
+        )
+    }
+
+    @Test fun desktopMagicBoxUsesResponsiveSingleLineRoomWithoutHidingTheDock() {
+        assertEquals(320.dp, desktopMagicBoxWidth(600.dp))
+        assertEquals(360.78f, desktopMagicBoxWidth(859.dp).value, .01f)
+        assertEquals(440.dp, desktopMagicBoxWidth(1_200.dp))
+    }
+
     @Test fun bottomAlignedMinkPanelReservesExpandedMinkKeyboardHeight() {
         assertEquals(
             320.dp,
