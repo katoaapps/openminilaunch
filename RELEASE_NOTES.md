@@ -1,20 +1,10 @@
-OpenMink 4.0.3 adds Desktop Home for larger screens, gives foldables separate Home layouts for the cover and inner screens, and improves To-Dos, messaging, and Settings.
+OpenMink 4.0.4 fixes a crash that could prevent the launcher from opening on some devices after updating to 4.0.3.
 
-## Desktop Home
+If you installed the 4.0.3 APK from GitHub, install this APK over it without uninstalling to keep your settings and data.
 
-- A taskbar brings together your dock, All Apps, Widgets, and Magic Box. Open launcher tools in separate panels and position the Mini-App and MinkBar rails independently.
-- Choose Mink or Classic on the cover screen and Desktop on the larger screen, or use Mink or Classic on both.
-- Launch apps in floating windows where supported and save a starting position per app. When a window can’t open, Mink can try an app bubble and then open the app normally. Desktop Home is still available on larger screens without floating window support.
-- From Desktop Home, use `Shift+Space` for Magic Box, `Shift+Enter` for Conversation Center, and `Shift+Delete` for MinkSpace. TalkBack follows the same order as keyboard focus.
+## Also included from 4.0.3
 
-## To-Dos
-
-- New and Edit Card start in the title field, with keyboard navigation between Title and Details. Star a card to mark it as Major, or create a board from the new Recipe Board template.
-- After adding a Todo, the **Open Todos** action scrolls to and highlights that exact card without opening its details.
-
-## Messaging, Home, and Settings fixes
-
-- Edit a Favorite’s preferred messenger or use **Ask every time** for multiple linked chats. Linked chats stay visible in Shortcuts, and clearing an Android notification doesn’t automatically dismiss a Favorite message from Conversation Center.
-- Smart Compose shows feedback after you choose a chat. Mink only shows **Sent as SMS** after Android confirms the send, not when the message is merely submitted.
-- In Mink and Desktop, a folder with one app opens it directly while keeping the folder’s name and color for later.
-- Classic and Desktop headers make room for camera cutouts. Mini-App settings keep controls clear of the system bars. Settings tabs no longer get stuck when you reopen Settings from a different entry point.
+- **Clearer messaging choices:** Set a preferred messenger for a Favorite, or choose **Ask every time** when they have multiple linked chats. Linked chats stay visible in Shortcuts, and dismissing an Android notification no longer dismisses the Favorite’s message from Conversation Center.
+- **Get back to your To-Dos:** After adding a Todo, **Open Todos** takes you straight to that card. New and Edit Card start in the title field, important cards can be starred as Major, and there’s a new Recipe Board template.
+- **Desktop Home:** Larger screens get a taskbar, windowed launcher tools, and movable Mini-App and MinkBar rails. On supported devices, apps can open in floating windows with saved starting positions. Desktop also supports keyboard shortcuts for Magic Box, Conversation Center, and MinkSpace.
+- **Make each screen yours:** Choose separate Home layouts for a foldable’s cover and inner screens, such as Classic on the cover and Desktop inside. Classic and Desktop headers make room for camera cutouts, and Mini-App settings controls stay clear of system bars.

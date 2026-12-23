@@ -1,4 +1,14 @@
 pluginManagement {
+    // Isolate the 4.0.4 startup VerifyError without changing AGP or app code.
+    buildscript {
+        repositories {
+            google()
+            mavenCentral()
+        }
+        dependencies {
+            classpath("com.android.tools:r8:9.3.38")
+        }
+    }
     repositories {
         google()
         mavenCentral()
